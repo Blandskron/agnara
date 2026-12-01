@@ -157,7 +157,7 @@ this audit; the other paths existed already.
 | An idempotency selector is bound to capability, principal and fingerprint, with atomic in-flight behavior | `tests/unit/execution/test_idempotency.py` |
 | A streaming invocation refuses an idempotency selector instead of discarding it | `tests/security/test_trust_boundaries.py` |
 | Slow SSE/WebSocket consumers exert pull backpressure and disconnect/unexpected-frame/cancellation close the owned stream | `tests/http/test_sse.py`, `tests/http/test_websocket.py` |
-| WebSocket connections without an exact matching `Origin` header or failing pre-accept policy/input/first-pull checks close with `1008`/`1011` before `websocket.accept` and DI open | `tests/http/test_websocket.py` |
+| WebSocket connections without an exact matching `Origin` header or failing pre-accept policy/input/first-pull checks close with `1008`/`1011` before `websocket.accept` and DI open | `tests/http/test_websocket.py`, `tests/property/test_websocket_adversarial.py` |
 | Host fixtures retain host identity, lifespan and transaction ownership while the core re-evaluates policy | `tests/conformance/test_host_harness.py`, `tests/integration/persistence/test_sqlalchemy_sqlite.py` |
 | The optional OpenTelemetry bridge omits payloads, claims and idempotent results, including in a shared host | `tests/integration/telemetry/test_opentelemetry_shared_host.py` |
 | Reviewed files and built distributions are checked for recognized credential signatures; this does not prove absence of every secret format | `tests/security/test_repository_secrets.py`, `scripts/check_distributions.py` |
