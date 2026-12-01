@@ -23,6 +23,7 @@ STRUCTURED_GUIDES = (
     ("mcp_tools.py", "mcp_guide.py", "MCP_GUIDE_ARTIFACT_OK"),
     ("http_mcp.py", "http_mcp_guide.py", "HTTP_MCP_GUIDE_ARTIFACT_OK"),
     ("http_sse.py", "sse_guide.py", "SSE_GUIDE_ARTIFACT_OK"),
+    ("http_websocket.py", "websocket_guide.py", "WEBSOCKET_GUIDE_ARTIFACT_OK"),
     ("schema_contracts.py", "schema_guide.py", "SCHEMA_GUIDE_ARTIFACT_OK"),
     ("dependencies.py", "dependencies_guide.py", "DEPENDENCIES_GUIDE_ARTIFACT_OK"),
     ("invocation_telemetry.py", "telemetry_guide.py", "TELEMETRY_GUIDE_ARTIFACT_OK"),
