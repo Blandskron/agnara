@@ -390,6 +390,10 @@ kernel nor `Http.sse` fabricates server policy.
 
 ## WebSocket streaming (experimental)
 
+The [runnable WebSocket guide](HTTP_WEBSOCKET.md) demonstrates completion,
+fail-closed `Origin` rejection, pre-accept refusal, redacted interruption and
+disconnect cancellation.
+
 `Http.websocket` projects one `streaming=True` capability over an ASGI 3.0
 `websocket` scope (ADR 0104):
 
