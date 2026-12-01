@@ -10,7 +10,7 @@
 | [0010 · A2A](0010-a2a-initial-projection.md) | Profiles beyond the [provisional complete-result surface](../adr/0099-a2a-provisional-public-surface.md). |
 | [0011 · Events](0011-event-initial-projection.md) | Implemented as provisional inbound profile under accepted [ADR 0101](../adr/0101-initial-inbound-event-projection.md) and proposed [ADR 0103](../adr/0103-events-provisional-public-surface.md); outbound publishing, batching and stability promotion remain open. |
 | [0012 · Durable execution](0012-durable-execution-boundary.md) | Boundary settled by accepted [ADR 0102](../adr/0102-durable-execution-ownership.md); future task/workflow runtime projections remain separate work. |
-| [0013 · WebSocket streaming](0013-websocket-streaming-projection.md) | Feasibility and boundary questions for projecting ADR 0084 capability streams over ASGI WebSockets. |
+| [0013 · WebSocket streaming](0013-websocket-streaming-projection.md) | Answered by proposed [ADR 0104](../adr/0104-initial-websocket-streaming-projection.md) backed by [WS-01](../../experiments/websocket/README.md); runtime implementation and Option B / bidirectional profiles remain open. |
 
 ## Answered proposals
 
