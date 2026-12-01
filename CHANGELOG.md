@@ -7,6 +7,14 @@ full history are available through Git tags and GitHub Releases.
 
 ### Added
 
+- Accept ADR 0104 and add the experimental `Http.websocket` ASGI 3.0
+  streaming projection in `agnara-http` with fail-closed `allowed_origins`
+  validation, handshake-bound inputs (`PATH`, `QUERY`, `HEADER`, `COOKIE`),
+  pre-accept first pull, UTF-8 JSON text frames (`unit`, `terminal`,
+  `interrupted`), `max_frame_bytes=65_536` default ceiling, pull-coupled
+  disconnect/unexpected-frame cancellation, and `tests/http/test_websocket.py`
+  (in-memory ASGI conformance and RFC 6455 TCP loopback verification).
+
 - Add the searchable Agnara 1.0.4 manual at the repository root for GitHub
   Pages and consolidate duplicate navigation and planning documentation.
 

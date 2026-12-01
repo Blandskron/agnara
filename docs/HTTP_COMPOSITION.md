@@ -15,7 +15,7 @@ Fourteen names, from `agnara_http`:
 
 | Name | What it is |
 | --- | --- |
-| `Http` | Declare which capabilities one named HTTP surface exposes, and compile it. `get`, `post`, `put`, `patch`, `delete` and `route` project a complete result; `sse` projects a stream. |
+| `Http` | Declare which capabilities one named HTTP surface exposes, and compile it. `get`, `post`, `put`, `patch`, `delete` and `route` project a complete result; `sse` and `websocket` project a stream. |
 | `HttpApplication` | The compiled result: an immutable ASGI 3 application. |
 | `Binding` | Read one capability input from one place in the request. |
 | `BindingSource` | Which place: `PATH`, `QUERY`, `HEADER`, `BODY`, `COOKIE`, `FORM`, `UPLOAD`. |
@@ -388,6 +388,31 @@ reverse-proxy buffering and process memory ceilings belong to the ASGI server
 or reverse proxy that owns those resources. Configure them there; neither the
 kernel nor `Http.sse` fabricates server policy.
 
+## WebSocket streaming (experimental)
+
+`Http.websocket` projects one `streaming=True` capability over an ASGI 3.0
+`websocket` scope (ADR 0104):
+
+```python
+http.websocket(
+    "/events/{topic}",
+    events,
+    Binding("topic", BindingSource.PATH),
+    allowed_origins=["https://app.example.com"],
+)
+```
+
+`allowed_origins` is required and fail-closed: empty sets, wildcards (`*`) and
+invalid origins are rejected at compile time, and requests without a single
+matching `Origin` header close with `1008` before `websocket.accept` or DI
+activation. Only handshake-bound inputs (`PATH`, `QUERY`, `HEADER`, `COOKIE`)
+are permitted; `BODY`, `FORM`, `UPLOAD` and `OpenApiOperation` are rejected at
+compile time, and WebSocket routes are excluded from OpenAPI. The first stream
+unit is pulled before `websocket.accept`, outbound frames are finite UTF-8 JSON
+(`unit`, `terminal`, `interrupted`) bounded by `max_frame_bytes` (default
+`65_536`), and client disconnect or unexpected inbound frames cancel the owned
+producer.
+
 ## OpenAPI
 
 `OpenApiInfo` supplies document metadata; `OpenApiOperation` on a route is the
@@ -609,7 +634,7 @@ deferred request feature rather than leaving it implicit.
 | Multiple files, repeated form fields | Both need a collection binding, which ADR 0026 deferred deliberately and which decides how a list arrives through *every* transport. Use distinct part names. |
 | Client filename, per-part content type | Both need a public upload value type, and that is a core-visible schema shape MCP and introspection project too. Ask for a filename as a form field if you need one. |
 | Streaming request bodies, large uploads | Not part of the current request contract. An upload remains bounded `bytes`; a future input-streaming design needs its own cross-surface decision. |
-| **WebSocket**s, SSE replay and `Last-Event-ID` | The ASGI boundary handles no `websocket` scope. Replay requires a separate contract. Use `Http.sse` for live streaming responses. |
+| SSE replay and `Last-Event-ID` | Replay requires a separate contract. Use `Http.sse` for live streaming responses. |
 | CORS, compression, trusted hosts, proxy header trust | Put them in the reverse proxy or ASGI server in front of the application, or wrap the `HttpApplication` in any third-party ASGI middleware — it is an ASGI 3 callable, so they compose. |
 | Static files | A web server or CDN. Agnara serves capabilities. |
 | Middleware / interceptor hook | Wrap the compiled application at the ASGI layer to keep transport objects out of capability handlers. See [ADR 0072](adr/0072-http-request-surface-scope.md). |

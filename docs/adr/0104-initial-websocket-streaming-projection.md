@@ -1,8 +1,8 @@
 # ADR 0104 — Initial WebSocket streaming projection
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-01
-- Tracking: GitHub Issue #821 (WS-02)
+- Tracking: GitHub Issue #821 (WS-02), #823 (WS-03)
 - Initiative: Protocol Projections
 - Answers: RFC 0013 Q1–Q9
 - Related: ADR 0026, ADR 0029, ADR 0041, ADR 0045, ADR 0046, ADR 0070, ADR 0071, ADR 0072, ADR 0084, ADR 0085, ADR 0086, ADR 0087, ADR 0091, RFC 0009, RFC 0013
