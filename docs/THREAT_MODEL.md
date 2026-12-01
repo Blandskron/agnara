@@ -156,7 +156,8 @@ this audit; the other paths existed already.
 | A nested child has a detached actor, new execution identity and no inherited confirmation or idempotency selector | `tests/unit/execution/test_nested_composition.py` |
 | An idempotency selector is bound to capability, principal and fingerprint, with atomic in-flight behavior | `tests/unit/execution/test_idempotency.py` |
 | A streaming invocation refuses an idempotency selector instead of discarding it | `tests/security/test_trust_boundaries.py` |
-| Slow SSE consumers exert pull backpressure and disconnect/cancellation close the owned stream | `tests/http/test_sse.py` |
+| Slow SSE/WebSocket consumers exert pull backpressure and disconnect/unexpected-frame/cancellation close the owned stream | `tests/http/test_sse.py`, `tests/http/test_websocket.py` |
+| WebSocket connections without an exact matching `Origin` header or failing pre-accept policy/input/first-pull checks close with `1008`/`1011` before `websocket.accept` and DI open | `tests/http/test_websocket.py` |
 | Host fixtures retain host identity, lifespan and transaction ownership while the core re-evaluates policy | `tests/conformance/test_host_harness.py`, `tests/integration/persistence/test_sqlalchemy_sqlite.py` |
 | The optional OpenTelemetry bridge omits payloads, claims and idempotent results, including in a shared host | `tests/integration/telemetry/test_opentelemetry_shared_host.py` |
 | Reviewed files and built distributions are checked for recognized credential signatures; this does not prove absence of every secret format | `tests/security/test_repository_secrets.py`, `scripts/check_distributions.py` |
@@ -321,7 +322,7 @@ supply-chain controls. The following are specific reproducible checks:
 | Caller metadata cannot choose runtime execution identity | `tests/unit/execution/test_execution_identity.py` |
 | A streaming invocation refuses an idempotency selector | `tests/security/test_trust_boundaries.py` |
 | Method case and malformed request input cannot bypass routing or redaction | `tests/property/test_routing.py`, `tests/security/test_http_protocol_robustness.py` |
-| Slow SSE consumers apply pull backpressure and disconnect closes owned work | `tests/http/test_sse.py` |
+| Slow SSE/WebSocket consumers apply pull backpressure and disconnect closes owned work | `tests/http/test_sse.py`, `tests/http/test_websocket.py` |
 | Host fixtures retain identity, lifespan and transaction ownership | `tests/conformance/test_host_harness.py`, `tests/integration/persistence/test_sqlalchemy_sqlite.py` |
 | Telemetry omits payloads, claims and exception text | `tests/integration/telemetry/test_opentelemetry_shared_host.py` |
 | Release artifact inventory, digest chain and pinned workflows are checked | `tests/release/test_supply_chain.py`, `tests/architecture/test_release_workflow.py` |

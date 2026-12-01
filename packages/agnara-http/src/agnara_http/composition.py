@@ -111,6 +111,14 @@ from agnara_http._surfaces import (
     _SurfaceDispatcher,
 )
 from agnara_http._swagger import _SwaggerUIProvider
+from agnara_http._websocket import (
+    _compile_allowed_origins,
+    _compile_websocket_exposures,
+    _WebSocketDefinitionError,
+    _WebSocketDispatcher,
+    _WebSocketExposure,
+    _WebSocketProjection,
+)
 
 __all__: list[str] = []
 
@@ -131,6 +139,7 @@ _TRANSLATED: tuple[type[Exception], ...] = (
     _RouteRegistryFrozenError,
     _SSEDefinitionError,
     _SurfaceDefinitionError,
+    _WebSocketDefinitionError,
 )
 
 #: One lifespan cycle, supplied by the application. Called once per cycle.
@@ -716,6 +725,34 @@ class _Declaration:
         return f"{self.method} {self.path}"
 
 
+class _WebSocketDeclaration:
+    """One recorded WebSocket streaming route, before capability resolution."""
+
+    __slots__ = ("allowed_origins", "bindings", "max_frame_bytes", "path", "target")
+
+    def __init__(
+        self,
+        path: str,
+        target: CapabilityRef,
+        bindings: tuple[Binding, ...],
+        allowed_origins: frozenset[str],
+        max_frame_bytes: int | None,
+    ) -> None:
+        self.path = path
+        self.target = target
+        self.bindings = bindings
+        self.allowed_origins = allowed_origins
+        self.max_frame_bytes = max_frame_bytes
+
+    def projection(self) -> _WebSocketProjection:
+        if self.max_frame_bytes is None:
+            return _WebSocketProjection(self.allowed_origins)
+        return _WebSocketProjection(self.allowed_origins, self.max_frame_bytes)
+
+    def describe(self) -> str:
+        return f"WEBSOCKET {self.path}"
+
+
 class HttpApplication:
     """One compiled HTTP surface: an immutable ASGI 3 application.
 
@@ -833,11 +870,12 @@ class Http:
     (ADR 0005).
     """
 
-    __slots__ = ("_declarations", "_frozen", "_surface")
+    __slots__ = ("_declarations", "_frozen", "_surface", "_websocket_declarations")
 
     def __init__(self, surface: str = DEFAULT_SURFACE) -> None:
         self._surface = self._identity(surface)
         self._declarations: list[_Declaration] = []
+        self._websocket_declarations: list[_WebSocketDeclaration] = []
         self._frozen = False
 
     @staticmethod
@@ -1081,6 +1119,62 @@ class Http:
         declaration.max_event_bytes = max_event_bytes
         return self
 
+    def websocket(
+        self,
+        path: str,
+        capability: CapabilityRef,
+        *bindings: Binding,
+        allowed_origins: Sequence[str],
+        max_frame_bytes: int | None = None,
+    ) -> Self:
+        """Expose a streaming capability at ``path`` over ASGI 3.0 WebSockets.
+
+        Implements the bounded unidirectional projection decided in ADR 0104:
+
+        * ``allowed_origins`` is mandatory and fail-closed (no empty sequence,
+          no ``"*"`` wildcards). Handshakes with missing or untrusted ``Origin``
+          close pre-accept with RFC 6455 code ``1008``.
+        * Only handshake bindings (``PATH``, ``QUERY``, ``HEADER``, ``COOKIE``)
+          are allowed; binding, policy, DI and the first unit pull complete
+          before ``websocket.accept``.
+        * Outbound UTF-8 JSON text frames carry ``unit``, ``terminal`` or
+          ``interrupted`` envelopes bounded by ``max_frame_bytes`` (default
+          64 KiB) with uniform redaction for unexpected internal failures.
+        * Excluded from OpenAPI 3.2 HTTP operations; participates in neutral
+          ``CompiledExposure`` introspection without exposing ``allowed_origins``
+          or internal bindings.
+        """
+        if self._frozen:
+            raise HttpDefinitionError(
+                f"cannot declare WEBSOCKET {path} after {str(self._surface)!r} compiled; "
+                "HTTP routes are frozen at startup compilation (ADR 0005)"
+            )
+        if not isinstance(path, str) or not path:
+            raise HttpDefinitionError("websocket path must be a non-empty string")
+        for index, binding in enumerate(bindings):
+            if not isinstance(binding, Binding):
+                raise HttpDefinitionError(
+                    f"WEBSOCKET {path}: binding {index} must be a Binding, got "
+                    f"{type(binding).__name__}"
+                )
+        if max_frame_bytes is not None and (
+            isinstance(max_frame_bytes, bool) or not isinstance(max_frame_bytes, int)
+        ):
+            raise HttpDefinitionError(
+                f"WEBSOCKET {path}: max_frame_bytes must be an integer or None"
+            )
+        try:
+            origins = _compile_allowed_origins(allowed_origins)
+            if max_frame_bytes is not None:
+                _WebSocketProjection(origins, max_frame_bytes)
+        except _WebSocketDefinitionError as error:
+            raise HttpDefinitionError(f"WEBSOCKET {path}: {error}") from error
+
+        self._websocket_declarations.append(
+            _WebSocketDeclaration(path, capability, bindings, origins, max_frame_bytes)
+        )
+        return self
+
     def compile(
         self,
         capabilities: FrozenCapabilityRegistry,
@@ -1212,8 +1306,17 @@ class Http:
             (declaration, self._capability_id(capabilities, declaration))
             for declaration in self._declarations
         ]
+        resolved_ws = [
+            (declaration, self._capability_id(capabilities, declaration))
+            for declaration in self._websocket_declarations
+        ]
         plans = self._plans(
-            resolved, dependencies, hooks, confirmation_verifier, schema_adapter, capabilities
+            [*resolved, *resolved_ws],
+            dependencies,
+            hooks,
+            confirmation_verifier,
+            schema_adapter,
+            capabilities,
         )
         exposures = [
             _HTTPExposure(
@@ -1227,9 +1330,23 @@ class Http:
             )
             for declaration, capability_id in resolved
         ]
+        ws_exposures = [
+            _WebSocketExposure(
+                declaration.path,
+                plans[capability_id],
+                tuple(binding._internal() for binding in declaration.bindings),
+                declaration.projection(),
+            )
+            for declaration, capability_id in resolved_ws
+        ]
 
         try:
-            compilation = _compile_exposure_surface(exposures, surface=self._surface.name)
+            ws_routes = _compile_websocket_exposures(ws_exposures) if ws_exposures else None
+            compilation = _compile_exposure_surface(
+                exposures,
+                surface=self._surface.name,
+                websocket_routes=ws_routes,
+            )
             routes = compilation.runtime
             options = _DispatchOptions(
                 problem_types=_compile_problem_types(problem_base_uri),
@@ -1237,6 +1354,11 @@ class Http:
             )
             container = DIContainer(dependencies)
             dispatch = _HTTPDispatcher(routes, container, options)
+            ws_dispatch = (
+                _WebSocketDispatcher(ws_routes, container, options)
+                if ws_routes is not None
+                else None
+            )
             static_surfaces, documentation_routes = self._documentation_surfaces(
                 openapi, openapi_path, documentation, routes
             )
@@ -1276,6 +1398,7 @@ class Http:
             boundary = _ASGIBoundary(
                 published,
                 _LifespanDispatcher(lambda: _owned_lifecycle(container, lifecycle)),
+                websocket=ws_dispatch,
             )
             if openapi is not None and openapi_path is None and documentation is None:
                 # Not served, but still promised: `HttpApplication.openapi()`
@@ -1412,7 +1535,7 @@ class Http:
 
     def _plans(
         self,
-        resolved: Sequence[tuple[_Declaration, CapabilityId]],
+        resolved: Sequence[tuple[_Declaration | _WebSocketDeclaration, CapabilityId]],
         dependencies: DIRegistry,
         hooks: Sequence[TelemetryHook],
         confirmation_verifier: ConfirmationVerifier | None,
@@ -1441,7 +1564,7 @@ class Http:
     def _capability_id(
         self,
         capabilities: FrozenCapabilityRegistry,
-        declaration: _Declaration,
+        declaration: _Declaration | _WebSocketDeclaration,
     ) -> CapabilityId:
         """Resolve one declaration's capability against the frozen registry."""
         target = declaration.target
@@ -1477,8 +1600,8 @@ class Http:
         return matches[0]
 
     def __len__(self) -> int:
-        return len(self._declarations)
+        return len(self._declarations) + len(self._websocket_declarations)
 
     def __repr__(self) -> str:
         state = "compiled" if self._frozen else "open"
-        return f"Http({self._surface.name!r}, {len(self._declarations)} routes, {state})"
+        return f"Http({self._surface.name!r}, {len(self)} routes, {state})"
