@@ -109,6 +109,7 @@ versions stay pinned outside distributable dependencies.
 | [SQLite](../examples/sqlite_persistence.py) | Canonical success/refusal/failure/cancellation, fresh-observer rows, rollback and ordered port/runtime/session/engine teardown. | Sequential local fixture, not concurrent session sharing or a durable store adapter. |
 | [MCP tools](../examples/mcp_tools.py) | Official-client discovery order/cache hints, closed schemas, text/structured envelopes, refusal/errors/redaction and provider/connection cleanup. | Anonymous in-process dispatcher; no sockets, JSON-RPC framing, OAuth or wider conformance. |
 | [HTTP SSE](../examples/http_sse.py) | Independent complete-frame decoding, units/counts, terminal/problems/redaction, disconnect, empty stream and producer/provider order without prefetch. | In-memory ASGI capture; no socket chunk parsing, reconnect or replay. |
+| [HTTP WebSockets](../examples/http_websocket.py) | Experimental ADR 0104 projection: fail-closed `Origin` rejection, pre-accept policy/input/first-pull refusal, UTF-8 JSON `unit`/`terminal`/`interrupted` frames, close codes (`1000`/`1008`/`1011`), redaction and disconnect cancellation with DI teardown. | In-memory ASGI capture and `tests/http/test_websocket.py` RFC 6455 TCP loopback; no subprotocol negotiation, Option B body framing, or stability commitment. |
 | [Schemas](../examples/schema_contracts.py) | Typed Python/JSON/default outcomes, serialization, input identity, unchanged wire data, error paths and complete compiled schemas. | Standard schema adapter only; container closure, policy/materialization order and cancellation remain separate checkout evidence. |
 | [Dependencies](../examples/dependencies.py) | Refusals, singleton reuse, distinct invocation resources, shared branch identity and closed flags; event-gated child cancellation with handler/invocation/singleton teardown order. | Local resources on one event loop; owner-cancellation, cleanup failures and repeated-cancellation behavior remain outside this candidate-wheel observation. |
 | [Telemetry](../examples/invocation_telemetry.py) | Six outcomes, observer-failure isolation, paired unique attempt/execution IDs, correlation, field sets, duration/count contracts and payload privacy. | Local synchronous observers; container closure remains separate checkout evidence, with no exporter/production collector claim. |
@@ -139,7 +140,7 @@ before support is claimed.
 There is no generic host facade, synchronous embedding bridge, automatic
 mounted-child lifespan management, OpenAPI merge, automatic retry, durable
 idempotency store, cross-application invocation or delegated authority.
-WebSockets and MCP streaming are not projections of the kernel stream.
+MCP, A2A and event streaming are not projections of the kernel stream; `Http.websocket` (ADR 0104) is an `EXPERIMENTAL` ASGI 3.0 stream projection without stability commitments (see [HTTP WebSockets](HTTP_WEBSOCKET.md)).
 `agnara-a2a` has a provisional complete-result surface (ADR 0099),
 with in-process and a bounded real-loopback Uvicorn/h11 fixture. Peer disconnect
 after handler entry relies on deadline cleanup; this is not a supported host
