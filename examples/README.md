@@ -27,6 +27,7 @@ repository, run `uv sync` then `uv run python examples/<file>.py`.
 | Filtered discovery | [introspection.py](introspection.py) | [test](../tests/docs/test_introspection_example.py), [guide](../docs/INTROSPECTION.md) |
 | Direct streaming, demand and early closure | [direct_streaming.py](direct_streaming.py) | [test](../tests/docs/test_direct_streaming_example.py), [guide](../docs/DIRECT_STREAMING.md); stream-unit validation shipped in 1.0.4 |
 | HTTP streaming and cancellation | [http_sse.py](http_sse.py), [deadlines.py](deadlines.py) | [SSE guide](../docs/HTTP_SSE.md), [deadline guide](../docs/DEADLINES.md) |
+| Experimental WebSocket streaming | [http_websocket.py](http_websocket.py) | [test](../tests/docs/test_http_websocket_example.py), [WebSocket guide](../docs/HTTP_WEBSOCKET.md) |
 | Explicit direct idempotency, sequential reuse and concurrent contenders | [direct_idempotency.py](direct_idempotency.py) | [test](../tests/docs/test_direct_idempotency_example.py), [idempotency guide](../docs/DIRECT_IDEMPOTENCY.md); one process and event loop |
 | Nested capability invocation | [nested_invocation.py](nested_invocation.py) | [test](../tests/docs/test_nested_invocation_example.py), [composition guide](../docs/NESTED_INVOCATION.md) |
 
