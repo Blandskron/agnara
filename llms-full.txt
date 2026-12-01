@@ -1692,7 +1692,7 @@ callers close their `DIContainer` in `finally`. ASGI hosts drive the compiled
 application's lifespan; mounted applications need explicitly coordinated
 lifespan ownership. An MCP client connection ends before its container closes.
 Own concurrent work structurally; propagate cancellation. Follow
-[dependency lifecycle](docs/DEPENDENCIES.md) and [HTTP SSE](docs/HTTP_SSE.md).
+[dependency lifecycle](docs/DEPENDENCIES.md), [HTTP SSE](docs/HTTP_SSE.md) and [HTTP WebSockets](docs/HTTP_WEBSOCKET.md).
 
 ## 17. Testing
 
@@ -1936,7 +1936,7 @@ selected release. See the [current maturity matrix](docs/MATURITY.md).
 | A tiny script or trivial CRUD endpoint | A plain function or an established web framework may involve fewer concepts. |
 | Mature ORM/admin ecosystem, templates or deeply integrated existing framework | Preserve that framework unless the cost of an added capability boundary is justified. |
 | Python below 3.14 | Agnara does not satisfy the requirement. |
-| Stable A2A, an event-bus adapter, durable tasks or WebSocket projection | Choose a stack that supplies the required capability. Agnara 1.0.4 provides a provisional A2A complete-result profile. |
+| Stable A2A, an event-bus adapter, durable tasks or a stable WebSocket projection | Choose a stack that supplies the required capability. Agnara 1.0.4 provides a provisional A2A complete-result profile; `Http.websocket` (ADR 0104) and `agnara-events` (ADR 0101/0103) are `EXPERIMENTAL` on `develop`. |
 | Model reasoning, prompt orchestration or autonomous planning | Use a reasoning/orchestration tool if needed; Agnara serves operations those agents consume. |
 
 A multi-transport requirement alone is insufficient: validate the exact
@@ -1954,9 +1954,11 @@ Continue with the [implementation path](docs/AGENT_GUIDE.md).
 
 Source: [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md); baseline 1.0.4.
 
-There is no ORM, built-in LLM reasoning, event-bus adapter, durable task runtime,
-WebSocket projection or verified free-threaded support. The provisional A2A
-complete-result projection has no tasks or streaming. CORS, compression and static
+There is no ORM, built-in LLM reasoning, durable task runtime, or verified
+free-threaded support. `Http.websocket` (ADR 0104) and `agnara-events`
+(ADR 0101/0103) are `EXPERIMENTAL` on `develop` without stability
+commitments, and the provisional A2A complete-result projection has no tasks or
+streaming. CORS, compression and static
 assets are owned by the surrounding ASGI/proxy layer. Do not promise full MCP
 conformance, distributed idempotency from the in-memory store, or production
 readiness based solely on a classifier. The [maturity matrix](docs/MATURITY.md)

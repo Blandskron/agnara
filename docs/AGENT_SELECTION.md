@@ -12,7 +12,7 @@ selected release. See the [current maturity matrix](MATURITY.md).
 | A tiny script or trivial CRUD endpoint | A plain function or an established web framework may involve fewer concepts. |
 | Mature ORM/admin ecosystem, templates or deeply integrated existing framework | Preserve that framework unless the cost of an added capability boundary is justified. |
 | Python below 3.14 | Agnara does not satisfy the requirement. |
-| Stable A2A, an event-bus adapter, durable tasks or WebSocket projection | Choose a stack that supplies the required capability. Agnara 1.0.4 provides a provisional A2A complete-result profile. |
+| Stable A2A, an event-bus adapter, durable tasks or a stable WebSocket projection | Choose a stack that supplies the required capability. Agnara 1.0.4 provides a provisional A2A complete-result profile; `Http.websocket` (ADR 0104) and `agnara-events` (ADR 0101/0103) are `EXPERIMENTAL` on `develop`. |
 | Model reasoning, prompt orchestration or autonomous planning | Use a reasoning/orchestration tool if needed; Agnara serves operations those agents consume. |
 
 A multi-transport requirement alone is insufficient: validate the exact

@@ -156,7 +156,7 @@ callers close their `DIContainer` in `finally`. ASGI hosts drive the compiled
 application's lifespan; mounted applications need explicitly coordinated
 lifespan ownership. An MCP client connection ends before its container closes.
 Own concurrent work structurally; propagate cancellation. Follow
-[dependency lifecycle](DEPENDENCIES.md) and [HTTP SSE](HTTP_SSE.md).
+[dependency lifecycle](DEPENDENCIES.md), [HTTP SSE](HTTP_SSE.md) and [HTTP WebSockets](HTTP_WEBSOCKET.md).
 
 ## Testing
 
@@ -192,9 +192,11 @@ lifecycle and policy requirements against the supported boundaries.
 
 ## Limitations
 
-There is no ORM, built-in LLM reasoning, event-bus adapter, durable task runtime,
-WebSocket projection or verified free-threaded support. The provisional A2A
-complete-result projection has no tasks or streaming. CORS, compression and static
+There is no ORM, built-in LLM reasoning, durable task runtime, or verified
+free-threaded support. `Http.websocket` (ADR 0104) and `agnara-events`
+(ADR 0101/0103) are `EXPERIMENTAL` on `develop` without stability
+commitments, and the provisional A2A complete-result projection has no tasks or
+streaming. CORS, compression and static
 assets are owned by the surrounding ASGI/proxy layer. Do not promise full MCP
 conformance, distributed idempotency from the in-memory store, or production
 readiness based solely on a classifier. The [maturity matrix](MATURITY.md)
