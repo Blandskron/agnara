@@ -7,6 +7,10 @@ full history are available through Git tags and GitHub Releases.
 
 ### Added
 
+- Add experimental CPython 3.15 validation on Windows and macOS. Installed
+  wheel and host integration tests now use the interpreter running pytest.
+  The required CI baseline remains Python 3.14.
+
 - Accept ADR 0104 and add the experimental `Http.websocket` ASGI 3.0
   streaming projection in `agnara-http` with fail-closed `allowed_origins`
   validation, handshake-bound inputs (`PATH`, `QUERY`, `HEADER`, `COOKIE`),
