@@ -2,9 +2,11 @@
 
 **Horizon:** future Agnara 1.x research
 
-**Status:** `PLANNED`
+**Status:** `ACTIVE` for initial validation
 
 **Planning issue:** [#466](https://github.com/Blandskron/agnara/issues/466)
+
+**Activation:** [#835](https://github.com/Blandskron/agnara/issues/835), 2026-12-10
 
 This is the canonical program specification: activation, work-package scope,
 acceptance evidence and runtime comparisons. [BACKLOG](../../BACKLOG.md) owns
@@ -14,15 +16,22 @@ experiment is not a decision to adopt its subject.
 
 ## Research boundary and activation
 
-Agnara currently requires **Python >=3.14**. Python 3.15 support is not claimed
-by the current package metadata or CI. This document is a research plan, not
-an implementation authorization or a release gate.
+Agnara requires **Python >=3.14**. Python 3.15 validation is research until
+P315-12 passes and the maintainer approves the support declaration.
 
-Activation requires a separately reviewed issue and maintainer decision that
-sets scope, owners and validation resources. At that point, create executable
-issues from P315-01 through P315-12 as needed, preserving their dependencies
-and acceptance criteria. Until activation, no 3.15 runtime, dependency,
-packaging, API or workflow changes are part of this program.
+The maintainer approved Codex to lead
+[P315-01](https://github.com/Blandskron/agnara/issues/840) conventional
+compatibility and [P315-03](https://github.com/Blandskron/agnara/issues/841)
+concurrency auditing. Initial
+[P315-11](https://github.com/Blandskron/agnara/issues/839) dependency evidence
+supports the conventional validation. Start with isolated local runs using a
+final CPython 3.15 build. Use experimental GitHub Actions runners when
+needed for the platform matrix, through a separately reviewed workflow
+change. Python 3.14 remains the required reference lane.
+
+Open further work packages as their prerequisites are met. Runtime,
+dependency, packaging and public API changes need their own scoped issue
+and review.
 
 The intended Agnara 1.x position, **only after the support gate passes**, is a Python >=3.14 baseline
 with conventional CPython 3.14 and 3.15 validated; 3.15 free-threading has its
