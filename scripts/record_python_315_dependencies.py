@@ -23,6 +23,7 @@ MODULES = {
     "opentelemetry-semantic-conventions": "opentelemetry.semconv",
     "protobuf": "google.protobuf",
     "pywin32": "win32api",
+    "pyyaml": "yaml",
 }
 SOURCE_BUILD = re.compile(r"^\s*Built\s+([\w.-]+)==([^\s]+)\s*$", re.MULTILINE)
 IMPORT_PROBE = """
