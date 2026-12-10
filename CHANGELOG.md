@@ -7,8 +7,9 @@ full history are available through Git tags and GitHub Releases.
 
 ### Added
 
-- Add experimental CPython 3.15 validation on Windows and macOS. Installed
+- Add experimental CPython 3.15 validation on Linux, Windows and macOS. Installed
   wheel and host integration tests now use the interpreter running pytest.
+  The jobs record dependency versions, artifact provenance and import results.
   The required CI baseline remains Python 3.14.
 
 - Accept ADR 0104 and add the experimental `Http.websocket` ASGI 3.0
