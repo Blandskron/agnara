@@ -3,6 +3,7 @@
 - Status: Proposed
 - Date: 2026-11-24
 - Tracking: GitHub Issue #804 (EVT-04)
+- Compatibility review: [#834](https://github.com/Blandskron/agnara/issues/834)
 - Related: ADR 0070, ADR 0073, ADR 0099, ADR 0101, RFC 0011
 
 ## Context
@@ -64,3 +65,18 @@ support, event publishing, streaming handlers or confirmation channels.
 - Every `agnara_events` export remains `provisional` until promoted explicitly.
 - All seven distributions in `docs/distributions.json` now expose governed
   import surfaces (`1` kernel, `6` adapters).
+
+## Compatibility review (2026-12-10)
+
+The maintainer chose to keep all 19 exports provisional and retain
+`EXPERIMENTAL` maturity. The [inbound guide](../EVENTS_INBOUND.md) and its
+installed-wheel consumer exercise the governed imports, delivery outcomes and
+resource lifecycle. The [RabbitMQ fixture](../../experiments/events/README.md#evt-03-internal-projection-round-trip-fixture)
+provides single-node evidence for manual settlement, redelivery and shutdown.
+
+Before proposing a stability ADR, run the public consumer contract against
+independently implemented hosts with different delivery and settlement
+semantics. Capture broker restart, reconnect, uncertain settlement and replay
+behavior, and test upgrade compatibility for the public signatures, outcome
+semantics and AsyncAPI output used by those hosts. Scope any stability
+commitment to the behavior those runs demonstrate.
