@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -167,11 +168,24 @@ def test_reference_apps_run_from_fresh_installed_artifacts(tmp_path: Path) -> No
     env = {**os.environ, "UV_CACHE_DIR": str(cache)}
 
     _run(
-        [UV, "build", "--all-packages", "--wheel", "--out-dir", str(dist)],
+        [
+            UV,
+            "build",
+            "--python",
+            sys.executable,
+            "--all-packages",
+            "--wheel",
+            "--out-dir",
+            str(dist),
+        ],
         cwd=WORKSPACE_ROOT,
         environment=env,
     )
-    _run([UV, "venv", "--python", "3.14", str(environment_dir)], cwd=tmp_path, environment=env)
+    _run(
+        [UV, "venv", "--python", sys.executable, str(environment_dir)],
+        cwd=tmp_path,
+        environment=env,
+    )
     python = _python(environment_dir)
     _run(
         [

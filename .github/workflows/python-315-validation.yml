@@ -1,0 +1,72 @@
+name: Experimental Python 3.15
+
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - .github/workflows/python-315-validation.yml
+      - docs/research/python-315-compatibility.md
+      - tests/integration/fastapi/test_embedding.py
+      - tests/integration/starlette/test_embedding.py
+      - tests/release/test_integrated_dogfooding.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-315-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compatibility:
+    name: CPython 3.15 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    env:
+      UV_PYTHON: "3.15.3"
+      UV_PYTHON_DOWNLOADS: never
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.UV_PYTHON }}
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Sync locked workspace
+        run: uv sync --locked
+
+      - name: Record the conventional interpreter and dependency versions
+        run: |
+          git rev-parse HEAD
+          uv --version
+          uv run --no-sync python -c "import platform, sys, sysconfig; print(platform.platform(), platform.machine(), sys.version); assert platform.python_implementation() == 'CPython'; assert sys.version_info[:3] == (3, 15, 3); assert sys.version_info.releaselevel == 'final'; assert not sysconfig.get_config_var('Py_GIL_DISABLED') and sys._is_gil_enabled()"
+          uv run --no-sync python -c "from importlib.metadata import distributions; print('\n'.join(sorted('{}=={}'.format(item.metadata.get('Name'), item.version) for item in distributions())))"
+
+      - name: Full suite, including clean-room wheel consumers
+        run: uv run --no-sync python -m pytest -q
+
+      - name: Build and verify the wheel and sdist inventory
+        run: |
+          uv build --all-packages --out-dir dist
+          uv run --no-sync python scripts/check_distributions.py --workspace . --dist dist
+
+      - name: Install Chromium
+        run: uv run --no-sync python -m playwright install chromium
+
+      - name: Browser conformance
+        env:
+          AGNARA_RUN_BROWSER_TESTS: "1"
+        run: >-
+          uv run --no-sync python -m pytest -q -m browser
+          tests/http/test_documentation_browser.py
+          tests/http/test_public_documentation_browser.py
+          tests/http/test_explorer_browser.py
