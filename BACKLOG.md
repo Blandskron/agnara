@@ -8,8 +8,6 @@ the milestone and the [maturity matrix](docs/MATURITY.md) for current behavior.
 
 - [ ] Maintain runnable tutorials, reference applications and interoperability
   evidence against the governed API and explicit host contract.
-- [ ] Review EVT-04 provisional `agnara-events` surface, guide and live broker
-  evidence before any future compatibility promotion.
 - [ ] Evaluate further protocol projections in separate feasibility Issues.
 - [ ] Validate conventional Python 3.15
   ([P315-01](https://github.com/Blandskron/agnara/issues/840)) and track

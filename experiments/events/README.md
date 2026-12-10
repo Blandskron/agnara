@@ -57,6 +57,9 @@ AsyncAPI 3.1.0 / Draft-07 projection against the same disposable RabbitMQ 4.2.5
 container, reporting snapshot revision conflicts as canonical
 `Failure(FailureCode.CONFLICT)`.
 
+Run the EVT-03 fixture with PowerShell 7.3 or later for standard native
+argument passing to Docker.
+
 ```powershell
 uv pip install --no-deps --python experiments/events/.venv/Scripts/python.exe ./packages/agnara ./packages/agnara-events
 & ./experiments/events/run_evt03.ps1

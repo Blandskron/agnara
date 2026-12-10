@@ -31,6 +31,10 @@ A subsystem with no entry is `RESEARCH` by default. Absence is not a promise.
 | `agnara-a2a` | `EXPERIMENTAL` | yes | 8 | Provisional since 1.0.4. [Surface tests](../tests/a2a/test_a2a_surface.py) drive the ADR 0098 complete-result profile through the pinned official client in process: one capability per surface, JSON-RPC at revision 1.0, no tasks, streaming or push notifications. Every export is `provisional` (ADR 0099). [Runnable guide](A2A_SERVICE.md) and installed candidate-wheel consumers run in the existing cross-platform test matrix. [Loopback tests](../tests/a2a/test_a2a_network.py) measure Uvicorn 0.52.4/h11, including disconnects and graceful shutdown. Post-entry peer disconnect relies on kernel deadline cleanup, not immediate request cancellation; no A2A support is claimed. |
 | `agnara-events` | `EXPERIMENTAL` | yes | 19 | Provisional under ADR 0101/0103. Inbound CloudEvents 1.0 structured-mode decoder, 13-outcome manual settlement, cooperative shutdown and opt-in AsyncAPI 3.1.0 / Draft-07 projection; zero broker dependencies. Covered by `tests/events/`, [inbound guide](EVENTS_INBOUND.md) and a live RabbitMQ 4.2.5 / `aio-pika` 9.6.1 round-trip fixture; no event publishing, binary mode, batching, streaming or confirmation channel is supported. |
 
+The [Events compatibility review](adr/0103-events-provisional-public-surface.md#compatibility-review-2026-12-10)
+retained provisional status for the adapter's public surface. A stability
+proposal requires wider host and upgrade evidence.
+
 `IMPLEMENTED` means the stated contract works with test evidence; it does not
 mean every proposed feature or roadmap item is complete. Five packages expose
 implemented, bounded public surfaces. A2A and Events have experimental,
