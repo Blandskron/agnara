@@ -32,8 +32,8 @@ A subsystem with no entry is `RESEARCH` by default. Absence is not a promise.
 | `agnara-events` | `EXPERIMENTAL` | yes | 19 | Provisional under ADR 0101/0103. Inbound CloudEvents 1.0 structured-mode decoder, 13-outcome manual settlement, cooperative shutdown and opt-in AsyncAPI 3.1.0 / Draft-07 projection; zero broker dependencies. Covered by `tests/events/`, [inbound guide](EVENTS_INBOUND.md) and a live RabbitMQ 4.2.5 / `aio-pika` 9.6.1 round-trip fixture; no event publishing, binary mode, batching, streaming or confirmation channel is supported. |
 
 The [Events compatibility review](adr/0103-events-provisional-public-surface.md#compatibility-review-2026-12-10)
-retained provisional status for the 19 exports. A future stability proposal
-requires wider host and upgrade evidence.
+retained provisional status for the adapter's public surface. A stability
+proposal requires wider host and upgrade evidence.
 
 `IMPLEMENTED` means the stated contract works with test evidence; it does not
 mean every proposed feature or roadmap item is complete. Five packages expose
