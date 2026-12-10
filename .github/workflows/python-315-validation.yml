@@ -6,6 +6,8 @@ on:
     paths:
       - .github/workflows/python-315-validation.yml
       - docs/research/python-315-compatibility.md
+      - docs/research/python-315-dependencies.md
+      - scripts/record_python_315_dependencies.py
       - tests/integration/fastapi/test_embedding.py
       - tests/integration/starlette/test_embedding.py
       - tests/release/test_integrated_dogfooding.py
@@ -25,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     env:
       UV_PYTHON: "3.15.3"
       UV_PYTHON_DOWNLOADS: never
@@ -42,25 +44,35 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Sync locked workspace
-        run: uv sync --locked
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/python-315-evidence"
+          uv sync --locked --no-cache --no-progress 2>&1 | tee "$RUNNER_TEMP/python-315-evidence/sync.log"
 
       - name: Record the conventional interpreter and dependency versions
+        shell: bash
         run: |
           git rev-parse HEAD
           uv --version
-          uv run --no-sync python -c "import platform, sys, sysconfig; print(platform.platform(), platform.machine(), sys.version); assert platform.python_implementation() == 'CPython'; assert sys.version_info[:3] == (3, 15, 3); assert sys.version_info.releaselevel == 'final'; assert not sysconfig.get_config_var('Py_GIL_DISABLED') and sys._is_gil_enabled()"
-          uv run --no-sync python -c "from importlib.metadata import distributions; print('\n'.join(sorted('{}=={}'.format(item.metadata.get('Name'), item.version) for item in distributions())))"
+          uv run --no-sync python scripts/record_python_315_dependencies.py "$RUNNER_TEMP/python-315-evidence/sync.log" "$RUNNER_TEMP/python-315-evidence/dependencies.json"
 
       - name: Full suite, including clean-room wheel consumers
         run: uv run --no-sync python -m pytest -q
 
       - name: Build and verify the wheel and sdist inventory
+        shell: bash
         run: |
-          uv build --all-packages --out-dir dist
+          uv build --all-packages --verbose --out-dir dist 2>&1 | tee "$RUNNER_TEMP/python-315-evidence/build.log"
           uv run --no-sync python scripts/check_distributions.py --workspace . --dist dist
 
       - name: Install Chromium
-        run: uv run --no-sync python -m playwright install chromium
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            uv run --no-sync python -m playwright install --with-deps chromium
+          else
+            uv run --no-sync python -m playwright install chromium
+          fi
 
       - name: Browser conformance
         env:
@@ -70,3 +82,10 @@ jobs:
           tests/http/test_documentation_browser.py
           tests/http/test_public_documentation_browser.py
           tests/http/test_explorer_browser.py
+
+      - name: Upload dependency evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-315-evidence-${{ matrix.os }}
+          path: ${{ runner.temp }}/python-315-evidence
