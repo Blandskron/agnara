@@ -89,3 +89,152 @@ jobs:
         with:
           name: python-315-evidence-${{ matrix.os }}
           path: ${{ runner.temp }}/python-315-evidence
+
+  freethreaded:
+    name: CPython 3.15t (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      PYTHON_VERSION: "3.15.3"
+      UV_PYTHON_DOWNLOADS: never
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: setup-python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          freethreaded: true
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Attempt locked workspace sync
+        shell: bash
+        env:
+          UV_PYTHON: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/python-315t-evidence"
+          set +e
+          uv sync --locked --no-cache --no-progress > "$RUNNER_TEMP/python-315t-evidence/sync.log" 2>&1
+          sync_rc=$?
+          set -e
+          echo "$sync_rc" > "$RUNNER_TEMP/python-315t-evidence/sync.rc"
+          cat "$RUNNER_TEMP/python-315t-evidence/sync.log"
+          echo "Locked sync exit code: $sync_rc"
+
+      - name: Record the free-threaded interpreter and dependency versions
+        shell: bash
+        env:
+          SETUP_PYTHON: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          git rev-parse HEAD
+          uv --version
+          sync_rc="$(cat "$RUNNER_TEMP/python-315t-evidence/sync.rc")"
+          "$SETUP_PYTHON" scripts/record_python_315_dependencies.py \
+            --mode freethreaded \
+            --sync-exit-code "$sync_rc" \
+            --fallback-venv "$RUNNER_TEMP/python-315t-fallback-venv" \
+            --active-python-out "$RUNNER_TEMP/python-315t-evidence/active_python.txt" \
+            "$RUNNER_TEMP/python-315t-evidence/sync.log" \
+            "$RUNNER_TEMP/python-315t-evidence/dependencies.json"
+
+      - name: Build wheel and sdist inventory
+        shell: bash
+        env:
+          UV_PYTHON: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          uv build --all-packages --verbose --out-dir dist 2>&1 | tee "$RUNNER_TEMP/python-315t-evidence/build.log"
+          sync_rc="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/sync.rc")"
+          active_python="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/active_python.txt")"
+          if [[ "$sync_rc" == "0" ]]; then
+            "$active_python" -X gil=0 scripts/check_distributions.py --workspace . --dist dist
+          fi
+
+      - name: Free-threaded integration suites (-X gil=0)
+        shell: bash
+        run: |
+          sync_rc="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/sync.rc")"
+          active_python="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/active_python.txt")"
+          "$active_python" -X gil=0 -c "import sys; assert not sys._is_gil_enabled()"
+          set +e
+          if [[ "$sync_rc" == "0" ]]; then
+            "$active_python" -X gil=0 -m pytest -q 2>&1 | tee "$RUNNER_TEMP/python-315t-evidence/pytest.log"
+            pytest_rc=${PIPESTATUS[0]}
+          else
+            mapfile -t targets < <("$active_python" -c '
+          import json, os, pathlib
+          data = json.loads(pathlib.Path(os.environ["RUNNER_TEMP"], "python-315t-evidence", "dependencies.json").read_text("utf-8"))
+          blocked = set(data["summary"]["blocked"])
+          candidates = [
+              ("tests/unit", set()),
+              ("tests/property", {"hypothesis", "jsonschema"}),
+              ("tests/http", set()),
+              ("tests/events", set()),
+              ("tests/a2a", {"agnara-a2a", "a2a-sdk", "pydantic", "uvicorn"}),
+              ("tests/telemetry/test_metrics.py", {"agnara-telemetry", "opentelemetry-sdk"}),
+              ("tests/telemetry/test_tracing.py", {"agnara-telemetry", "opentelemetry-sdk"}),
+              ("tests/experiments/test_pydantic_schema_adapter.py", {"pydantic", "pydantic-core"}),
+              ("tests/experiments/test_msgspec_schema_adapter.py", {"msgspec"}),
+              ("tests/integration/starlette", {"starlette"}),
+              ("tests/integration/fastapi", {"fastapi", "starlette"}),
+              ("tests/integration/litestar", {"litestar", "msgspec", "pyyaml"}),
+              ("tests/integration/django", {"django"}),
+              ("tests/integration/persistence", {"sqlalchemy"}),
+              ("tests/integration/telemetry", {"fastapi", "opentelemetry-sdk"}),
+              ("tests/integration/schema", {"pydantic", "msgspec"}),
+              ("tests/benchmarks", set()),
+          ]
+          for path, reqs in candidates:
+              if not (reqs & blocked):
+                  print(path)
+          ')
+            "$active_python" -X gil=0 -m pytest -q "${targets[@]}" 2>&1 | tee "$RUNNER_TEMP/python-315t-evidence/pytest.log"
+            pytest_rc=${PIPESTATUS[0]}
+          fi
+          set -e
+          echo "$pytest_rc" > "$RUNNER_TEMP/python-315t-evidence/pytest.rc"
+
+      - name: Install Chromium
+        shell: bash
+        run: |
+          active_python="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/active_python.txt")"
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            "$active_python" -m playwright install --with-deps chromium
+          else
+            "$active_python" -m playwright install chromium
+          fi
+
+      - name: Free-threaded browser conformance (-X gil=0)
+        shell: bash
+        env:
+          AGNARA_RUN_BROWSER_TESTS: "1"
+        run: |
+          active_python="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/active_python.txt")"
+          set +e
+          "$active_python" -X gil=0 -m pytest -q -m browser \
+            tests/http/test_documentation_browser.py \
+            tests/http/test_public_documentation_browser.py \
+            tests/http/test_explorer_browser.py \
+            2>&1 | tee "$RUNNER_TEMP/python-315t-evidence/browser.log"
+          browser_rc=${PIPESTATUS[0]}
+          set -e
+          echo "$browser_rc" > "$RUNNER_TEMP/python-315t-evidence/browser.rc"
+          pytest_rc="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/pytest.rc")"
+          if [[ "$pytest_rc" != "0" || "$browser_rc" != "0" ]]; then
+            echo "pytest_rc=$pytest_rc browser_rc=$browser_rc"
+            exit 1
+          fi
+
+      - name: Upload free-threaded dependency evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-315t-evidence-${{ matrix.os }}
+          path: ${{ runner.temp }}/python-315t-evidence
