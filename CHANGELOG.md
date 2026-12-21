@@ -12,8 +12,9 @@ full history are available through Git tags and GitHub Releases.
   `3.15` and `3.15t` dependency matrices (versions, artifact provenance, GIL
   state before and after native imports, `-X gil=0` integration/Chromium
   results and Windows `cp315t` blockers). Installed wheel and host integration
-  tests use the interpreter running pytest. The required CI baseline remains
-  Python 3.14.
+  tests use the interpreter running pytest. The free-threaded lane reports the
+  pytest result even if the browser suite fails. The required CI baseline
+  remains Python 3.14.
 
 - Accept ADR 0104 and add the experimental `Http.websocket` ASGI 3.0
   streaming projection in `agnara-http` with fail-closed `allowed_origins`

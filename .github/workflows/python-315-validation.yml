@@ -231,13 +231,17 @@ jobs:
           fi
 
       - name: Check free-threaded pytest exit status
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
-          pytest_rc="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/pytest.rc")"
-          if [[ "$pytest_rc" != "0" ]]; then
-            echo "Free-threaded pytest exited with status $pytest_rc"
-            exit "$pytest_rc"
+          pytest_status="$RUNNER_TEMP/python-315t-evidence/pytest.rc"
+          if [[ ! -s "$pytest_status" ]]; then
+            echo "::error::No free-threaded pytest exit status was recorded; inspect earlier steps."
+            exit 1
           fi
+          pytest_rc="$(tr -d '\r' < "$pytest_status")"
+          echo "Free-threaded pytest exited with status $pytest_rc"
+          exit "$pytest_rc"
 
       - name: Upload free-threaded dependency evidence
         if: always()
