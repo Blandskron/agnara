@@ -21,7 +21,7 @@ distribution inventory and runs the explicit Chromium conformance suite.
 Record platform results, skips and failures with links to the exact runs in
 [#840](https://github.com/Blandskron/agnara/issues/840). Earlier
 [Linux evidence](https://github.com/Blandskron/agnara/issues/840#issuecomment-7593673626)
-compares the ordinary pytest suite under 3.14.4 and 3.15.3. Dependency
-artifact availability and build paths are tracked in the
+compares the ordinary pytest suite under 3.14.4 and 3.15.3. Dependency artifact availability, source-build paths and the separate
+free-threaded `3.15t` cells are tracked in the
 [dependency matrix](python-315-dependencies.md). The support
 declaration has its own P315-12 review criteria.
