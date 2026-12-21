@@ -193,7 +193,8 @@ jobs:
               ("tests/benchmarks", set()),
           ]
           targets = [path for path, reqs in candidates if not (reqs & blocked)]
-          raise SystemExit(subprocess.call([sys.executable, "-X", "gil=0", "-m", "pytest", "-q", *targets]))
+          extra = ["--ignore=tests/benchmarks/test_mcp_tool_invocation_benchmark.py"] if "mcp" in blocked else []
+          raise SystemExit(subprocess.call([sys.executable, "-X", "gil=0", "-m", "pytest", "-q", *extra, *targets]))
           ' 2>&1 | tee "$RUNNER_TEMP/python-315t-evidence/pytest.log"
             pytest_rc=${PIPESTATUS[0]}
           fi
@@ -225,11 +226,22 @@ jobs:
           browser_rc=${PIPESTATUS[0]}
           set -e
           echo "$browser_rc" > "$RUNNER_TEMP/python-315t-evidence/browser.rc"
-          pytest_rc="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/pytest.rc")"
-          if [[ "$pytest_rc" != "0" || "$browser_rc" != "0" ]]; then
-            echo "pytest_rc=$pytest_rc browser_rc=$browser_rc"
+          if [[ "$browser_rc" != "0" ]]; then
+            exit "$browser_rc"
+          fi
+
+      - name: Check free-threaded pytest exit status
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          pytest_status="$RUNNER_TEMP/python-315t-evidence/pytest.rc"
+          if [[ ! -s "$pytest_status" ]]; then
+            echo "::error::No free-threaded pytest exit status was recorded; inspect earlier steps."
             exit 1
           fi
+          pytest_rc="$(tr -d '\r' < "$pytest_status")"
+          echo "Free-threaded pytest exited with status $pytest_rc"
+          exit "$pytest_rc"
 
       - name: Upload free-threaded dependency evidence
         if: always()
