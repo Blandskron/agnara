@@ -168,8 +168,9 @@ jobs:
             "$active_python" -X gil=0 -m pytest -q 2>&1 | tee "$RUNNER_TEMP/python-315t-evidence/pytest.log"
             pytest_rc=${PIPESTATUS[0]}
           else
-            mapfile -t targets < <("$active_python" -c '
-          import json, os, pathlib
+            "$active_python" -X gil=0 -c '
+          import json, os, pathlib, subprocess, sys
+          assert not sys._is_gil_enabled()
           data = json.loads(pathlib.Path(os.environ["RUNNER_TEMP"], "python-315t-evidence", "dependencies.json").read_text("utf-8"))
           blocked = set(data["summary"]["blocked"])
           candidates = [
@@ -191,11 +192,9 @@ jobs:
               ("tests/integration/schema", {"pydantic", "msgspec"}),
               ("tests/benchmarks", set()),
           ]
-          for path, reqs in candidates:
-              if not (reqs & blocked):
-                  print(path)
-          ')
-            "$active_python" -X gil=0 -m pytest -q "${targets[@]}" 2>&1 | tee "$RUNNER_TEMP/python-315t-evidence/pytest.log"
+          targets = [path for path, reqs in candidates if not (reqs & blocked)]
+          raise SystemExit(subprocess.call([sys.executable, "-X", "gil=0", "-m", "pytest", "-q", *targets]))
+          ' 2>&1 | tee "$RUNNER_TEMP/python-315t-evidence/pytest.log"
             pytest_rc=${PIPESTATUS[0]}
           fi
           set -e
