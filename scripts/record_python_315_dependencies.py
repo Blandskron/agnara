@@ -20,15 +20,20 @@ from pathlib import Path
 from typing import Any
 
 MODULES = {
+    "a2a-sdk": "a2a",
     "google-api-core": "google.api_core",
     "google-auth": "google.auth",
     "googleapis-common-protos": "google.rpc.status_pb2",
+    "json-rpc": "jsonrpc",
+    "markdown-it-py": "markdown_it",
     "opentelemetry-api": "opentelemetry.trace",
     "opentelemetry-sdk": "opentelemetry.sdk.trace",
     "opentelemetry-semantic-conventions": "opentelemetry.semconv",
     "protobuf": "google.protobuf",
+    "pyjwt": "jwt",
     "pywin32": "win32api",
     "pyyaml": "yaml",
+    "rpds-py": "rpds",
 }
 NATIVE_PROBES = {
     "cffi": "_cffi_backend",
@@ -285,7 +290,25 @@ def active_lock_graph(
 
 def summarize_failure(output: str) -> str:
     lines = [line.strip() for line in output.splitlines() if line.strip()]
-    return " | ".join(lines[-4:]) if lines else "installer exited non-zero"
+    if not lines:
+        return "installer exited non-zero"
+    salient = [
+        line
+        for line in lines
+        if any(
+            token in line.lower()
+            for token in (
+                "error:",
+                "could not find",
+                "openssl",
+                "no solution found",
+                "because ",
+                "failed to build",
+            )
+        )
+    ]
+    selected = salient[-6:] + [line for line in lines[-4:] if line not in salient[-6:]]
+    return " | ".join(selected)
 
 
 def populate_fallback_venv(
@@ -522,8 +545,9 @@ def run_freethreaded(args: argparse.Namespace, parser: argparse.ArgumentParser) 
         )
 
     if args.active_python_out is not None:
+        # Preserve venv symlink paths on POSIX so Python locates pyvenv.cfg.
         args.active_python_out.write_text(
-            str(target_python.resolve()) + "\n",
+            os.path.abspath(target_python) + "\n",
             encoding="utf-8",
             newline="\n",
         )
