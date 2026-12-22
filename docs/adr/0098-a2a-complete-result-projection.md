@@ -7,6 +7,8 @@
   by maintainer decision on PR #697
 - Clarification proposed: 2026-10-30, D10 peer-disconnect behavior, after
   the A2A-04b2 loopback evidence (Issue #707)
+- Clarification proposed: 2026-12-22, D7 adapter-enforced 47/31 nesting
+  ceilings across native and pure-Python protobuf backends (Issue #851)
 - Answers: RFC 0010 questions 1–5 for the first profile
 - Related: ADR 0010, ADR 0024, ADR 0043, ADR 0046, ADR 0070, ADR 0086,
   ADR 0094, RFC 0005, RFC 0009, [A2A-01 report](../research/a2a-initial-feasibility.md)
@@ -229,16 +231,23 @@ official client; A2A-03 did so at this pin.
 ### D7 — Limits and deadlines
 
 The admission gate reads at most a configured number of body bytes before
-the SDK parses, with a default of 1 MiB. Nesting depth is bounded by the
-binding rather than by an adapter figure. At the inspected pin (protobuf
-7.36.2), the SDK's parser refuses input `data` nested more than 47 levels with
-`-32602`, before invocation. The response wrapper cannot serialize a `result`
-nested more than 31 levels. That ceiling is reached only after the handler
-ran, so the adapter checks the wrapper itself and returns the redacted
-`internal_failure` instead of the SDK's raw error. Applications whose outputs
-can nest that deeply must not use this surface. Both figures are measured
-properties of the dependency pin and must be re-measured whenever protobuf or
-the SDK changes.
+the SDK parses, with a default of 1 MiB. At the inspected pin (protobuf
+7.36.2), the SDK's JSON parser refuses input `data` parameters nested more
+than 47 container levels with `-32602`, before invocation, across both the
+native `upb` (`cp310-abi3`) and pure-Python (`py3-none-any`) backends. By
+contrast, `SendMessageResponse` fails beyond 31 nested `dict` levels in
+`result` under native `upb` while accepting deeper nesting under the
+pure-Python backend selected on free-threaded CPython 3.15t (`cp315t`), and
+`upb` applies a higher limit to nested arrays than to nested objects. To keep
+the profile contract deterministic across interpreters, wheel variants and
+container shapes, the adapter enforces both ceilings explicitly (`47` nested
+container levels per input parameter in `normalize_input` and `31` nested
+container levels for `result` in `project_output`) before protobuf conversion,
+while also retaining the `SendMessageResponse` wrapper check as defense in
+depth so any lower binding limit returns the redacted `internal_failure`
+instead of raw SDK exception text. Applications whose outputs can nest beyond
+31 levels must not use this surface. Both figures remain bounded by the
+dependency pin and must be re-measured whenever protobuf or the SDK changes.
 Each invocation runs under a required, configured deadline with a default of
 30 seconds; expiry yields `timeout` through the existing cooperative deadline
 model ([deadlines](../DEADLINES.md)). Deployments may lower these

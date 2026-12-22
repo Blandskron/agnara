@@ -55,6 +55,12 @@ full history are available through Git tags and GitHub Releases.
 
 ### Fixed
 
+- Enforce ADR 0098's 47-level input and 31-level output nesting ceilings
+  explicitly in `agnara-a2a` before protobuf conversion, keeping refusal and
+  redaction behavior deterministic across native `upb` (`cp310-abi3`) and
+  pure-Python (`py3-none-any`, including free-threaded CPython 3.15t)
+  `protobuf` backends.
+
 - Harden `agnara-events` boundaries against unpaired Unicode surrogates in
   CloudEvents JSON, exposure metadata, and AsyncAPI exports; restrict
   `subscription_id` to safe RFC 6901 pointer characters; bound AsyncAPI schema
