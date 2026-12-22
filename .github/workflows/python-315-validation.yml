@@ -7,10 +7,13 @@ on:
       - .github/workflows/python-315-validation.yml
       - docs/research/python-315-compatibility.md
       - docs/research/python-315-dependencies.md
+      - docs/research/python-315-free-threaded.md
       - scripts/record_python_315_dependencies.py
+      - scripts/verify_python_315t_core.py
       - tests/integration/fastapi/test_embedding.py
       - tests/integration/starlette/test_embedding.py
       - tests/release/test_integrated_dogfooding.py
+      - tests/unit/test_free_threading_concurrency.py
 
 permissions:
   contents: read
@@ -90,8 +93,51 @@ jobs:
           name: python-315-evidence-${{ matrix.os }}
           path: ${{ runner.temp }}/python-315-evidence
 
-  freethreaded:
-    name: CPython 3.15t (${{ matrix.os }})
+  freethreaded-core:
+    name: CPython 3.15t Core (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      PYTHON_VERSION: "3.15.3"
+      UV_PYTHON_DOWNLOADS: never
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: setup-python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          freethreaded: true
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Validate stdlib-only core wheel, concurrency, cancellation and cleanup (-X gil=0)
+        shell: bash
+        env:
+          SETUP_PYTHON: ${{ steps.setup-python.outputs.python-path }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/python-315t-core-evidence"
+          git rev-parse HEAD
+          uv --version
+          "$SETUP_PYTHON" -X gil=0 scripts/verify_python_315t_core.py \
+            "$RUNNER_TEMP/python-315t-core-evidence/core-validation.json"
+
+      - name: Upload free-threaded core evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-315t-core-evidence-${{ matrix.os }}
+          path: ${{ runner.temp }}/python-315t-core-evidence
+
+  freethreaded-ecosystem:
+    name: CPython 3.15t Ecosystem (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -157,8 +203,10 @@ jobs:
             "$active_python" -X gil=0 scripts/check_distributions.py --workspace . --dist dist
           fi
 
-      - name: Free-threaded integration suites (-X gil=0)
+      - name: Free-threaded ecosystem suites (-X gil=0)
         shell: bash
+        env:
+          AGNARA_REQUIRE_GIL_DISABLED: "1"
         run: |
           sync_rc="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/sync.rc")"
           active_python="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/active_python.txt")"
@@ -176,6 +224,7 @@ jobs:
           candidates = [
               ("tests/unit", set()),
               ("tests/property", {"hypothesis", "jsonschema"}),
+              ("tests/cli", {"agnara-cli"}),
               ("tests/http", set()),
               ("tests/events", set()),
               ("tests/a2a", {"agnara-a2a", "a2a-sdk", "pydantic", "uvicorn"}),
@@ -193,7 +242,11 @@ jobs:
               ("tests/benchmarks", set()),
           ]
           targets = [path for path, reqs in candidates if not (reqs & blocked)]
-          extra = ["--ignore=tests/benchmarks/test_mcp_tool_invocation_benchmark.py"] if "mcp" in blocked else []
+          extra = []
+          if "mcp" in blocked:
+              extra.append("--ignore=tests/benchmarks/test_mcp_tool_invocation_benchmark.py")
+          if "agnara-mcp" in blocked:
+              extra.append("--ignore=tests/cli/test_doctor.py")
           raise SystemExit(subprocess.call([sys.executable, "-X", "gil=0", "-m", "pytest", "-q", *extra, *targets]))
           ' 2>&1 | tee "$RUNNER_TEMP/python-315t-evidence/pytest.log"
             pytest_rc=${PIPESTATUS[0]}
@@ -215,6 +268,7 @@ jobs:
         shell: bash
         env:
           AGNARA_RUN_BROWSER_TESTS: "1"
+          AGNARA_REQUIRE_GIL_DISABLED: "1"
         run: |
           active_python="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/active_python.txt")"
           set +e
@@ -231,17 +285,13 @@ jobs:
           fi
 
       - name: Check free-threaded pytest exit status
-        if: ${{ !cancelled() }}
         shell: bash
         run: |
-          pytest_status="$RUNNER_TEMP/python-315t-evidence/pytest.rc"
-          if [[ ! -s "$pytest_status" ]]; then
-            echo "::error::No free-threaded pytest exit status was recorded; inspect earlier steps."
-            exit 1
+          pytest_rc="$(tr -d '\r' < "$RUNNER_TEMP/python-315t-evidence/pytest.rc")"
+          if [[ "$pytest_rc" != "0" ]]; then
+            echo "Free-threaded pytest exited with status $pytest_rc"
+            exit "$pytest_rc"
           fi
-          pytest_rc="$(tr -d '\r' < "$pytest_status")"
-          echo "Free-threaded pytest exited with status $pytest_rc"
-          exit "$pytest_rc"
 
       - name: Upload free-threaded dependency evidence
         if: always()
