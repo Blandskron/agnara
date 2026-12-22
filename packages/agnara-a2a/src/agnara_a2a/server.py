@@ -56,7 +56,12 @@ from agnara.execution import (
 )
 from agnara.schema import materialize_json
 
-from ._projection import UnrepresentableValue, normalize_input, project_output
+from ._projection import (
+    DepthLimitExceeded,
+    UnrepresentableValue,
+    normalize_input,
+    project_output,
+)
 from .card import A2aAgentCard
 from .exposure import A2aDefinitionError, A2aSkillExposure
 from .protocol import A2A_PROTOCOL_VERSION, SUPPORTED_A2A_PROTOCOL_VERSIONS
@@ -137,6 +142,11 @@ def _admit(params: a2a_pb2.SendMessageRequest) -> dict[str, Any]:
         raise InvalidParamsError(message="data must be a JSON object")
     try:
         return normalize_input(raw)
+    except DepthLimitExceeded:
+        raise InvalidParamsError(
+            message="data is nested too deeply",
+            data={"agnaraCode": FailureCode.INVALID_INPUT.value},
+        ) from None
     except UnrepresentableValue:
         raise InvalidParamsError(
             message="number outside the supported domain",
@@ -155,9 +165,10 @@ def _reply(value: Any) -> a2a_pb2.Message:
             },
             a2a_pb2.Message(),
         )
-        # The dispatcher wraps the reply in SendMessageResponse, whose protobuf
-        # copy has a lower nesting ceiling than parsing (ADR 0098 D7). Failing
-        # there would surface raw exception text, so the wrapper is built here.
+        # project_output enforces the 31-level ceiling explicitly across native
+        # and pure-Python protobuf backends (ADR 0098 D7); constructing
+        # SendMessageResponse here retains defense-in-depth against any lower
+        # wrapper ceiling in future dependency pins before the SDK dispatcher.
         a2a_pb2.SendMessageResponse(message=built)
     except UnrepresentableValue, json_format.ParseError, DecodeError:
         raise _redacted_internal() from None
