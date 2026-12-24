@@ -10,7 +10,8 @@ and after import, and integration and packaging results for the same checkout.
 the [readiness plan](python-315-readiness.md#p315-11--dependency-compatibility-matrix).
 Codex collected the conventional `3.15.3` cells that feed the
 [conventional validation](python-315-compatibility.md); `gemini-cli` collected
-the separate free-threaded `3.15.3t` cells that feed `P315-02` and the
+the separate free-threaded `3.15.3t` cells that feed the
+[P315-02 free-threaded validation](python-315-free-threaded.md) and the
 [concurrency audit](python-315-concurrency.md). Python `>=3.14` remains the
 required CI and release baseline; these results are research evidence, not an
 official Python 3.15 or free-threading support declaration.
@@ -332,7 +333,8 @@ attribution:
 
 | Workload (`python -X gil=0`) | Linux 3.15t | Windows 3.15t | macOS 3.15t |
 | --- | --- | --- | --- |
-| Pytest suite (`-X gil=0`) | 4,967 passed, 1 failed, 36 skipped | 2,327 passed, 32 skipped (installed layers; MCP & A2A blocked before collection) | 4,967 passed, 1 failed, 36 skipped |
+| Isolated Core wheel suite (`freethreaded-core`, `-X gil=0`) | 1,222 passed (`0` failed) | 1,222 passed (`0` failed) | 1,222 passed (`0` failed) |
+| Ecosystem pytest suite (`freethreaded-ecosystem`, `-X gil=0`) | 4,980 passed, 36 skipped (`0` failed) | 2,752 passed, 32 skipped (`0` failed across installed layers; MCP & A2A blocked before collection) | 4,980 passed, 36 skipped (`0` failed) |
 | Chromium documentation conformance (`-X gil=0`) | 32 passed | 32 passed | 32 passed |
 | Built artifact inventory (`hatchling==1.33.0`) | 7 wheels and 7 sdists built and verified | 7 wheels and 7 sdists built (`check_distributions.py` skipped while `agnara-mcp` is blocked) | 7 wheels and 7 sdists built and verified |
 
@@ -351,17 +353,15 @@ attribution:
    Windows `3.15t`. Note that `pydantic-core==2.46.5` and `pydantic==2.13.5`
    themselves build and pass `tests/experiments/test_pydantic_schema_adapter.py`
    and `tests/integration/fastapi` on Windows `3.15t` under `-X gil=0`.
-3. **`protobuf==7.36.2` pure-Python wheel fallback in `agnara-a2a` ([#851](https://github.com/Blandskron/agnara/issues/851), upstream [protocolbuffers/protobuf](https://github.com/protocolbuffers/protobuf))**:
-   On Linux and macOS `3.15t`, 4,967 of 4,968 full-suite tests pass under
-   `-X gil=0`. The single failure is
-   `tests/a2a/test_a2a_surface.py::test_unexpected_and_unrepresentable_results_are_redacted[nest-payload2]`.
-   Under conventional CPython 3.14 and 3.15, `protobuf==7.36.2` installs its
-   `cp310-abi3` `upb` C extension, which enforces the 31-level output nesting
-   ceiling recorded in ADR 0098. Under `cp315t`, `uv` selects
-   `protobuf-7.36.2-py3-none-any.whl` (no `cp315t`/`abi3t` wheel published),
-   whose pure-Python serializer accepts 40-level nesting without raising.
-   [#851](https://github.com/Blandskron/agnara/issues/851) tracks enforcing a
-   backend-independent nesting ceiling in `agnara-a2a` for `P315-02`.
+3. **`protobuf==7.36.2` pure-Python wheel fallback in `agnara-a2a` (resolved by [#851](https://github.com/Blandskron/agnara/issues/851) / [PR #853](https://github.com/Blandskron/agnara/pull/853), upstream [protocolbuffers/protobuf](https://github.com/protocolbuffers/protobuf))**:
+   During initial `3.15t` probing ([run 50720012079](https://github.com/Blandskron/agnara/actions/runs/50720012079)),
+   `protobuf==7.36.2` resolved to `protobuf-7.36.2-py3-none-any.whl` instead of
+   `cp310-abi3` (`upb`), exposing that `upb` rather than `agnara-a2a` had been
+   enforcing ADR 0098's 31-level output nesting ceiling. Following PR #853,
+   `agnara-a2a` enforces both the 47-input and 31-output ceilings explicitly,
+   and all 4,980 tests pass (`0` failed) on Linux and macOS `3.15t` in
+   [run 51058504626](https://github.com/Blandskron/agnara/actions/runs/51058504626)
+   (see [`python-315-free-threaded.md`](python-315-free-threaded.md)).
 4. **`NOT RUN` boundaries**:
    `pip` and `Granian` are not selected by the workspace lock or test
    workloads (`NOT RUN` in both conventional and `3.15t` matrices). Windows
