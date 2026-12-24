@@ -7,6 +7,14 @@ full history are available through Git tags and GitHub Releases.
 
 ### Added
 
+- Add experimental paired CPython `3.14.11` vs `3.15.3` benchmarking
+  (`scripts/run_python_315_benchmarks.py`,
+  `.github/workflows/python-315-benchmarks.yml`) across Linux, Windows and
+  macOS, publishing the `P315-04` report
+  (`docs/research/python-315-benchmarks.md`) with zero distribution confounds
+  and all 15 `3.14` performance budgets satisfied. Existing budgets remain
+  unchanged.
+
 - Add experimental conventional CPython 3.15 and independent free-threaded
   CPython 3.15t `Core` (clean-room zero-dependency `agnara` wheel plus
   8-thread barrier concurrency, deadline, cancellation and DI/idempotency
