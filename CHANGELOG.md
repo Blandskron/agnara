@@ -7,12 +7,13 @@ full history are available through Git tags and GitHub Releases.
 
 ### Added
 
-- Add experimental conventional CPython 3.15 and separate free-threaded CPython
-  3.15t validation lanes across Linux, Windows and macOS, publishing the 86-row
-  `3.15` and `3.15t` dependency matrices (versions, artifact provenance, GIL
-  state before and after native imports, `-X gil=0` integration/Chromium
-  results and Windows `cp315t` blockers). Installed wheel and host integration
-  tests use the interpreter running pytest. The free-threaded lane reports the
+- Add experimental conventional CPython 3.15 and independent free-threaded
+  CPython 3.15t `Core` (clean-room zero-dependency `agnara` wheel plus
+  8-thread barrier concurrency, deadline, cancellation and DI/idempotency
+  cleanup checks) and `Ecosystem` validation lanes across Linux, Windows and
+  macOS, publishing the 86-row `3.15`/`3.15t` dependency matrices and `P315-02`
+  validation report. Installed wheel and host integration tests use the
+  interpreter running pytest. The free-threaded ecosystem lane reports the
   pytest result even if the browser suite fails. The required CI baseline
   remains Python 3.14.
 

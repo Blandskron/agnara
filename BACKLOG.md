@@ -9,9 +9,8 @@ the milestone and the [maturity matrix](docs/MATURITY.md) for current behavior.
 - [ ] Maintain runnable tutorials, reference applications and interoperability
   evidence against the governed API and explicit host contract.
 - [ ] Evaluate further protocol projections in separate feasibility Issues.
-- [~] Validate independent CPython `3.15t` core and ecosystem lanes
-  ([P315-02](https://github.com/Blandskron/agnara/issues/854)), then advance the
-  remaining [Python 3.15 research work packages](docs/research/python-315-readiness.md)
+- [ ] Advance the measurement and language-feature
+  [Python 3.15 research work packages](docs/research/python-315-readiness.md)
   (`P315-04` conventional benchmark baseline, `P315-05` `3.15` vs `3.15t`
   measurements and `P315-07` profiling) before `P315-12` support review.
 
