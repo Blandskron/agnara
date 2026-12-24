@@ -37,7 +37,7 @@ jobs:
       - id: py314
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.14.4"
+          python-version: "3.14.11"
 
       - id: py315
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -46,7 +46,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
-      - name: Sync isolated locked environments for 3.14.4 and 3.15.3
+      - name: Sync isolated locked environments for 3.14.11 and 3.15.3
         shell: bash
         env:
           PY314: ${{ steps.py314.outputs.python-path }}
@@ -72,7 +72,7 @@ jobs:
           "$BIN314" scripts/run_python_315_benchmarks.py \
             --baseline-python "$BIN314" \
             --candidate-python "$BIN315" \
-            --baseline-label cpython-3.14.4 \
+            --baseline-label cpython-3.14.11 \
             --candidate-label cpython-3.15.3 \
             --rounds 2 \
             --output-dir "$OUT"
@@ -89,7 +89,7 @@ jobs:
           OUT="$RUNNER_TEMP/python-315-benchmark-evidence"
           set +e
           "$BIN314" scripts/check_performance_budgets.py \
-            --record "$OUT/raw/runtime_paths-r1-cpython-3.14.4.json" \
+            --record "$OUT/raw/runtime_paths-r1-cpython-3.14.11.json" \
             > "$OUT/budget-check-314.txt" 2>&1
           echo "$?" > "$OUT/budget-check-314.rc"
           "$BIN314" scripts/check_performance_budgets.py \
