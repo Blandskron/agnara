@@ -155,16 +155,19 @@ def _run_barrier_scenario(
     elapsed_samples: list[int] = []
 
     def execute_batch() -> int:
-        barrier = Barrier(threads, timeout=30)
         batch_start = 0
 
-        def wrapped(worker_id: int) -> int:
+        def _mark_start() -> None:
             nonlocal batch_start
+            batch_start = time.perf_counter_ns()
+
+        barrier = Barrier(threads, action=_mark_start, timeout=30)
+
+        def wrapped(worker_id: int) -> int:
             gil_state = _gil_enabled()
             with gil_lock:
                 observed_gil.append(gil_state)
-            if barrier.wait() == 0:
-                batch_start = time.perf_counter_ns()
+            barrier.wait()
             checksum, ok = worker_fn(worker_id, iterations)
             if not ok:
                 raise AssertionError(f"correctness check failed in worker {worker_id}")
@@ -172,8 +175,8 @@ def _run_barrier_scenario(
 
         with ThreadPoolExecutor(max_workers=threads) as pool:
             futures = [pool.submit(wrapped, wid) for wid in range(threads)]
-            checksums = [f.result(timeout=60) for f in futures]
-        elapsed = time.perf_counter_ns() - batch_start
+            checksums = [f.result(timeout=120) for f in futures]
+            elapsed = time.perf_counter_ns() - batch_start
         if len(checksums) != threads:
             raise AssertionError("unexpected worker count")
         return elapsed
@@ -400,8 +403,8 @@ def run_benchmark(
 
     scenarios: dict[str, dict[str, Any]] = {}
     scenario_specs: tuple[tuple[str, int, Callable[[int, int], tuple[int, bool]]], ...] = (
-        ("cpu_bound_checksum", iterations * 200, _cpu_worker),
-        ("registry_snapshot_read", iterations * 50, registry_worker),
+        ("cpu_bound_checksum", iterations * 1000, _cpu_worker),
+        ("registry_snapshot_read", iterations * 250, registry_worker),
         ("shared_compiled_invoke", iterations, compiled_worker),
         ("di_resolution_concurrent", iterations, di_worker),
         ("idempotency_contention", max(1, iterations // 4), idempotency_worker),
