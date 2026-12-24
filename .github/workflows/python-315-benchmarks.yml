@@ -1,0 +1,110 @@
+name: Experimental Python 3.15 Benchmarks
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [develop]
+    paths:
+      - .github/workflows/python-315-benchmarks.yml
+      - scripts/run_python_315_benchmarks.py
+      - tests/unit/test_python_315_benchmarks.py
+      - docs/research/python-315-benchmarks.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-315-benchmarks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paired-314-vs-315:
+    name: Paired 3.14 vs 3.15 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      UV_PYTHON_DOWNLOADS: never
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - id: py314
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14.11"
+
+      - id: py315
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15.3"
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Sync isolated locked environments for 3.14.11 and 3.15.3
+        shell: bash
+        env:
+          PY314: ${{ steps.py314.outputs.python-path }}
+          PY315: ${{ steps.py315.outputs.python-path }}
+        run: |
+          set -euo pipefail
+          UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/venv-314" uv sync --locked --no-progress --python "$PY314"
+          UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/venv-315" uv sync --locked --no-progress --python "$PY315"
+
+      - name: Run paired rotated benchmarks on the same runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            BIN314="$RUNNER_TEMP/venv-314/Scripts/python.exe"
+            BIN315="$RUNNER_TEMP/venv-315/Scripts/python.exe"
+          else
+            BIN314="$RUNNER_TEMP/venv-314/bin/python"
+            BIN315="$RUNNER_TEMP/venv-315/bin/python"
+          fi
+          OUT="$RUNNER_TEMP/python-315-benchmark-evidence"
+          mkdir -p "$OUT"
+          "$BIN314" scripts/run_python_315_benchmarks.py \
+            --baseline-python "$BIN314" \
+            --candidate-python "$BIN315" \
+            --baseline-label cpython-3.14.11 \
+            --candidate-label cpython-3.15.3 \
+            --rounds 2 \
+            --output-dir "$OUT"
+
+      - name: Check performance budgets against round-1 records (sanity)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            BIN314="$RUNNER_TEMP/venv-314/Scripts/python.exe"
+          else
+            BIN314="$RUNNER_TEMP/venv-314/bin/python"
+          fi
+          OUT="$RUNNER_TEMP/python-315-benchmark-evidence"
+          set +e
+          "$BIN314" scripts/check_performance_budgets.py \
+            --record "$OUT/raw/runtime_paths-r1-cpython-3.14.11.json" \
+            > "$OUT/budget-check-314.txt" 2>&1
+          echo "$?" > "$OUT/budget-check-314.rc"
+          "$BIN314" scripts/check_performance_budgets.py \
+            --record "$OUT/raw/runtime_paths-r1-cpython-3.15.3.json" \
+            > "$OUT/budget-check-315.txt" 2>&1
+          echo "$?" > "$OUT/budget-check-315.rc"
+          set -e
+          echo "=== budget-check-314 (rc=$(cat "$OUT/budget-check-314.rc")) ==="
+          cat "$OUT/budget-check-314.txt"
+          echo "=== budget-check-315 (rc=$(cat "$OUT/budget-check-315.rc")) ==="
+          cat "$OUT/budget-check-315.txt"
+
+      - name: Upload paired benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-315-benchmarks-${{ matrix.os }}
+          path: ${{ runner.temp }}/python-315-benchmark-evidence
