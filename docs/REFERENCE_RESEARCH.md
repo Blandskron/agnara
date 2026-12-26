@@ -32,7 +32,7 @@ the supported OpenAPI versions, provider behavior and asset configuration.
 ## llms.txt
 
 The [llms.txt proposal](https://llmstxt.org/) describes a Markdown discovery
-index. [ADR 0053](adr/0053-llms-txt-documentation-index.md) records why the
+index. [ADR 0053](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0053-llms-txt-documentation-index.md) records why the
 public documentation index is independent of runtime capability discovery.
 [Documentation discovery](DOCUMENTATION_MCP.md#source-files-and-regeneration) records the sources and generation
 commands in this checkout.
@@ -46,3 +46,23 @@ the supported validation commands using [uv](https://docs.astral.sh/uv/),
 The [application model](APPLICATION_MODEL.md) records how Agnara uses
 [Django-style project and app ergonomics](https://docs.djangoproject.com/en/6.0/intro/tutorial01/)
 for capability composition.
+
+## Schema adapter experiments
+
+Both prototypes implement the [schema port](SCHEMA_CONTRACTS.md) structurally
+without adding a production dependency. Both handle collections, unions and
+annotated constraints. Neither experiment selects a default or establishes
+performance.
+
+| Boundary | msgspec 0.21 | Pydantic 2.9+ |
+| --- | --- | --- |
+| Strict conversion | `convert` builds structs and dataclasses from mappings and can turn lists into tuples or sets. | `TypeAdapter` builds models from mappings. Strict Python dataclass validation requires an instance. |
+| Compilation | JSON Schema 2020-12 support is checked at startup. Each caller receives a fresh mapping decoded from immutable bytes. | Schema generation checks annotation support and produces mappings on demand. |
+| Failure path | Formatted messages identify fields and list indices. Ambiguous dictionary keys leave the path empty and the provider location in the message. | The first error's structured location preserves dictionary keys. The prototype discards additional errors. |
+
+The msgspec prototype lacks a reusable public converter for Python values.
+Measure repeated conversion costs before drawing conclusions about hot paths.
+
+```console
+uv run pytest tests/experiments/test_msgspec_schema_adapter.py tests/experiments/test_pydantic_schema_adapter.py
+```

@@ -1,7 +1,7 @@
 # WS-01 — WebSocket streaming feasibility boundary
 
 [Issue #819](https://github.com/Blandskron/agnara/issues/819) tests the inbound
-WebSocket streaming questions in [RFC 0013](../../docs/rfc/0013-websocket-streaming-projection.md)
+WebSocket streaming questions in [RFC 0013](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/rfc/0013-websocket-streaming-projection.md)
 against Agnara's public streaming (`open_stream`, `StreamTerminal`,
 `StreamInterrupted`), schema (`materialize_json`, `serialize_json`), policy and DI
 contracts.
