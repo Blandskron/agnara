@@ -180,7 +180,7 @@ The fourteen public exports follow the 1.x compatibility contract.
 | Cross-platform CI | `IMPLEMENTED` | Linux, macOS, Windows. |
 | Packaging gate | `IMPLEMENTED` | Builds and inspects all seven wheels/sdists, then installs all seven wheels outside the workspace with first-party index access disabled. |
 | Release readiness program | `IMPLEMENTED` | Evidence expires against the commit it was recorded on. |
-| Benchmarks | `IMPLEMENTED` | Six benchmark programs are inventoried in `docs/benchmarks/coverage.md`. `runtime_paths.py` covers registration/freeze, compilation, DI, policies, identity, idempotency, composition, embedding and stream phases. |
+| Benchmarks | `IMPLEMENTED` | Seven benchmark programs are inventoried in [Performance](../PERFORMANCE.md#coverage). `runtime_paths.py` covers registration/freeze, compilation, DI, policies, identity, idempotency, composition, embedding and stream phases. |
 | Performance budgets | `IMPLEMENTED` | `docs/performance/budgets.json` holds 15 calibrated core limits enforced by `scripts/check_performance_budgets.py`. CI first proves a synthetic over-budget artifact fails. Each release still needs current CI evidence and review. |
 | Property testing and fuzzing | `IMPLEMENTED` | Bounded, derandomized property and fuzz regression lanes cover routing, schemas, dependency graphs, capability identity and idempotency; they are not continuous fuzzing or formal verification. |
 | Protocol conformance suites | `IMPLEMENTED` | The MCP adapter runs its version-pinned SDK/conformance coverage in CI. This is adapter-level evidence, not an upstream network-transport suite or a claim of complete protocol conformance. |

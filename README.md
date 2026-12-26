@@ -22,7 +22,8 @@ Use synchronized package versions when adding adapters.
 | Public imports and stability | [API policy](docs/PUBLIC_API.md) and [manifest](docs/public-api.json) |
 | Supported surfaces and limits | [Maturity](docs/MATURITY.md) |
 | Coding-agent resources | [llms.txt](llms.txt) and [machine index](docs/index.json) |
-| Architecture and current work | [Architecture](ARCHITECTURE.md) and [backlog](BACKLOG.md) |
+| Architecture and current work | [Architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md) and [backlog](BACKLOG.md) |
+| Benchmarks and regression limits | [Performance](PERFORMANCE.md) |
 | Contributing | [Contribution guide](CONTRIBUTING.md), [quality gates](QUALITY_GATES.md) and [agent instructions](AGENTS.md) |
 | Reporting a vulnerability | [Security policy](SECURITY.md) |
 

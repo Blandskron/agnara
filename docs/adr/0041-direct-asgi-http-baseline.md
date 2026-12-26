@@ -37,7 +37,7 @@ that work and would introduce framework coupling without a demonstrated
 functional or performance benefit.
 
 These figures are evidence about one machine and one scenario, not a portable
-ranking or CI budget. `docs/benchmarks/http-frameworks.md` owns the exact
+ranking or CI budget. `PERFORMANCE.md#http-frameworks` owns the exact
 measurements and limitations.
 
 ## Consequences
@@ -67,7 +67,7 @@ measurements and limitations.
 
 - `benchmarks/http_frameworks.py`
 - `tests/benchmarks/test_http_framework_benchmark.py`
-- `docs/benchmarks/http-frameworks.md`
+- `PERFORMANCE.md#http-frameworks`
 - https://pypi.org/project/fastapi/0.141.1/
 - https://pypi.org/project/starlette/1.6.0/
 - https://pypi.org/project/litestar/2.24.0/

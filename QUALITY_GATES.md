@@ -328,14 +328,14 @@ mechanism.
 ## Free-threading gate
 
 Free-threaded validation remains research, not a current support claim.
-The [Python 3.15 research plan](docs/research/python-315-readiness.md)
+The [Python 3.15 research plan](ROADMAP.md#python-315-readiness)
 separates conventional interpreter compatibility, free-threaded core checks
 and ecosystem checks. No new CI lane or Python support declaration follows
 from documenting that plan; the required baseline remains Python >=3.14.
 
 Failures must not be hidden by re-enabling the GIL. A run whose dependencies
 enable it is not free-threaded evidence. The
-[support declaration gate](docs/research/python-315-readiness.md#p315-12--support-declaration)
+[support declaration gate](ROADMAP.md#p315-12--support-declaration)
 also keeps conventional 3.15 support separate from free-threaded maturity.
 
 ## Merge governance gate

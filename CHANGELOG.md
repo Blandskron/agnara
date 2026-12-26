@@ -11,7 +11,7 @@ full history are available through Git tags and GitHub Releases.
   (`scripts/run_python_315_benchmarks.py`,
   `.github/workflows/python-315-benchmarks.yml`) across Linux, Windows and
   macOS, publishing the `P315-04` report
-  (`docs/research/python-315-benchmarks.md`) with zero distribution confounds
+  (`PERFORMANCE.md#python-315-results`) with zero distribution confounds
   and all 15 `3.14` performance budgets satisfied. Existing budgets remain
   unchanged.
 
@@ -47,6 +47,8 @@ full history are available through Git tags and GitHub Releases.
   `aio-pika` 9.6.1 probe. `agnara-events` retains zero broker dependencies.
 
 ### Changed
+
+- Consolidate research criteria in [Roadmap](ROADMAP.md), benchmark methods and budgets in [Performance](PERFORMANCE.md), and Python validation reports in [one evidence file](docs/research/python-315-validation.md).
 
 - Accept ADR 0101 (initial inbound event projection) and ADR 0102
   (application-owned durable execution recovery).
