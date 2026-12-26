@@ -1,7 +1,7 @@
 # DUR-01 — Recovery after worker termination
 
 [Issue #784](https://github.com/Blandskron/agnara/issues/784) tests the
-application-owned option in [RFC 0012](../../docs/rfc/0012-durable-execution-boundary.md).
+application-owned option in [RFC 0012](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/rfc/0012-durable-execution-boundary.md).
 A one-shot worker invokes the compiled `ledger.credit` capability through
 Agnara's public API. The host owns admission, identity lookup, attempts,
 reconciliation and SQLite. The capability returns the credited cents as a

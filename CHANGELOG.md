@@ -50,6 +50,8 @@ full history are available through Git tags and GitHub Releases.
 
 ### Changed
 
+- Find historical proposals by number in the [ADR](docs/adr/README.md) and [RFC](docs/rfc/README.md) indexes. Their original texts are pinned to Git revisions.
+
 - Consolidate research criteria in [Roadmap](ROADMAP.md), benchmark methods and budgets in [Performance](PERFORMANCE.md), and Python validation reports in [one evidence file](docs/research/python-315-validation.md).
 
 - Accept ADR 0101 (initial inbound event projection) and ADR 0102
