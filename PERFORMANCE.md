@@ -1,6 +1,6 @@
 # Performance and benchmarks
 
-[Coverage](#coverage) · [Budgets](#performance-budgets) · [Runtime paths](#runtime-paths) · [Invocation](#runtime-invocation) · [HTTP](#http-frameworks) · [MCP](#mcp-tool-invocation) · [Telemetry](#telemetry-overhead) · [Python comparison matrix](#runtime-benchmark-matrix) · [Results](#python-315-results)
+[Coverage](#coverage) · [Budgets](#performance-budgets) · [Runtime paths](#runtime-paths) · [Invocation](#runtime-invocation) · [HTTP](#http-frameworks) · [MCP](#mcp-tool-invocation) · [Telemetry](#telemetry-overhead) · [Python comparison matrix](#runtime-benchmark-matrix) · [Version comparison](#python-315-results) | [Free threading](#free-threaded-core-results)
 
 For agent task scoring, see the [discovery rubric](docs/AGENT_DISCOVERY_BENCHMARK.md).
 
@@ -997,3 +997,57 @@ better (`<1.000x` means `3.15.3` is faster or smaller than `3.14.11`).
      and stdlib dataclasses outside HTTP request handling);
    - cold-start subprocess import timing for `agnara` and `agnara-cli`;
    - in-process HTTP SSE / WebSocket streaming benchmark.
+
+## Free-threaded core results
+
+[P315-05, run 51508585846](https://github.com/Blandskron/agnara/actions/runs/51508585846)
+compared conventional CPython 3.15.3 with 3.15.3t (`-X gil=0`) at
+`b2a358e2f91455b1c68146735c96ea18c8aeee78`. Each OS paired both interpreters
+on one runner with the same core wheel, reversing order in round two.
+The [workflow](.github/workflows/python-315t-benchmarks.yml) reproduces the
+commands. Its three artifacts contain 48 JSON files across four programs.
+
+### Throughput at equal thread counts
+
+Each cell lists **1 / 2 / 4 threads**. For each round divide conventional
+median ns/op by free-threaded median ns/op (five samples per configuration),
+then take the median of the two ratios. Above 1 means more operations per
+second with the GIL disabled. This compares builds at equal concurrency,
+not scaling against a one-thread baseline.
+
+| Workload | Linux | Windows | macOS |
+| --- | --- | --- | --- |
+| CPU checksum | 1.045 / 2.128 / 2.390 | 1.026 / 1.643 / 2.339 | 1.112 / 2.150 / 3.002 |
+| Concurrent DI | 0.898 / 1.452 / 1.500 | 0.850 / 1.481 / 1.340 | 0.794 / 2.320 / 3.097 |
+| Store contention | 0.886 / 1.396 / 1.510 | 0.791 / 1.144 / 1.195 | 0.733 / 2.212 / 2.458 |
+| Frozen registry reads | 0.499 / 0.342 / 0.255 | 0.622 / 0.404 / 0.187 | 0.600 / 0.454 / 0.505 |
+| Shared compiled invocation | 0.853 / 1.546 / 1.463 | 0.828 / 1.253 / 1.763 | 0.611 / 2.568 / 3.325 |
+
+The [harness](benchmarks/free_threading_concurrency.py) checks batch results.
+All 12 concurrency records matched the expected build and GIL states before
+and after execution. All 180 workload/thread groups reported the expected
+worker flags, including zero enabled workers on the free-threaded side.
+
+### Single-thread time and memory
+
+Here the ratio is **3.15t / 3.15** for elapsed time or bytes, so above 1
+means higher cost. Use the same two-round aggregation, taking the median
+sample time within each round and the reported bytes for memory.
+
+| Metric | Linux | Windows | macOS |
+| --- | ---: | ---: | ---: |
+| runtime_invocation compiled_invoke | 1.117 | 1.087 | 1.049 |
+| runtime_paths stream_open | 1.114 | 1.069 | 1.069 |
+| tracemalloc peak, 256-entry registry | 1.062 | 1.060 | 1.105 |
+| Frozen slotted allocation bytes | 1.008 | 1.008 | 1.008 |
+
+Shared invocation gained throughput at four threads on all three runners,
+while frozen registry reads lost throughput at every count. Investigate
+the read path separately before attributing the loss to synchronization.
+Two rounds cannot establish a portable ranking or a new budget.
+
+The workflow measured core only on all platforms. No adapter timings were
+collected. The [dependency audit](docs/research/python-315-validation.md#dependencies)
+records Windows 3.15t blockers for MCP (`pywin32`) and A2A (`cryptography`).
+These observations neither change support status nor measure the 3.14 to
+3.15 version regression.
