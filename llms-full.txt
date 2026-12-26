@@ -974,7 +974,7 @@ For a published operation with a response body, the 200 `application/json`
 schema comes from the same compiled `output=...` contract the runtime validates.
 Declare it once on the capability; a handler return annotation alone does not
 create an output contract. Omitted or explicit `Any` remains unconstrained.
-[ADR 0097](docs/adr/0097-http-openapi-output-schemas.md) records the HTTP projection
+[ADR 0097](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0097-http-openapi-output-schemas.md) records the HTTP projection
 shipped in 1.0.4.
 
 The existing 200/204/default status vocabulary is unchanged. Non-None successes
@@ -1113,7 +1113,7 @@ and the capability identifier; other policy messages remain caller-facing.
 Decoded JSON is materialized after policy and before strict validation. This
 is why a nested dataclass error uses canonical `details.path` beginning with
 the capability input name rather than transport `details.location`. Direct
-Python invocation remains strict. See the [shared adapter contract](docs/adr/0077-cross-surface-schema-policy-and-failure-consistency.md)
+Python invocation remains strict. See the [shared adapter contract](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0077-cross-surface-schema-policy-and-failure-consistency.md)
 and its [conformance tests](tests/conformance/test_schema_policy_failure_consistency.py).
 
 Baseline capability dispatch has no HTTP authentication bridge and runs as
@@ -1178,7 +1178,7 @@ deferred request feature rather than leaving it implicit.
 | SSE replay and `Last-Event-ID` | Replay requires a separate contract. Use `Http.sse` for live streaming responses. |
 | CORS, compression, trusted hosts, proxy header trust | Put them in the reverse proxy or ASGI server in front of the application, or wrap the `HttpApplication` in any third-party ASGI middleware — it is an ASGI 3 callable, so they compose. |
 | Static files | A web server or CDN. Agnara serves capabilities. |
-| Middleware / interceptor hook | Wrap the compiled application at the ASGI layer to keep transport objects out of capability handlers. See [ADR 0072](docs/adr/0072-http-request-surface-scope.md). |
+| Middleware / interceptor hook | Wrap the compiled application at the ASGI layer to keep transport objects out of capability handlers. See [ADR 0072](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0072-http-request-surface-scope.md). |
 | Sessions | A cookie binding plus your own store. |
 | Content negotiation, conditional and range requests | A response-model question, not a request one. Needs an RFC. |
 

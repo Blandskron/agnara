@@ -23,6 +23,7 @@ Use synchronized package versions when adding adapters.
 | Supported surfaces and limits | [Maturity](docs/MATURITY.md) |
 | Coding-agent resources | [llms.txt](llms.txt) and [machine index](docs/index.json) |
 | Architecture and current work | [Architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md) and [backlog](BACKLOG.md) |
+| Design decisions and open questions | [ADR index](docs/adr/README.md) and [RFC index](docs/rfc/README.md) |
 | Benchmarks and regression limits | [Performance](PERFORMANCE.md) |
 | Contributing | [Contribution guide](CONTRIBUTING.md), [quality gates](QUALITY_GATES.md) and [agent instructions](AGENTS.md) |
 | Reporting a vulnerability | [Security policy](SECURITY.md) |

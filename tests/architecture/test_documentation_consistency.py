@@ -20,6 +20,7 @@ import re
 import pytest
 
 from tests.architecture.boundaries import DISTRIBUTIONS, WORKSPACE_ROOT
+from tests.architecture.decision_records import historical_records
 
 MATURITY = WORKSPACE_ROOT / "docs" / "MATURITY.md"
 ARCHITECTURE = WORKSPACE_ROOT / "ARCHITECTURE.md"
@@ -106,9 +107,12 @@ def test_every_referenced_decision_record_exists(document) -> None:
     text = read(document)
     for kind, folder in (("ADR", "adr"), ("RFC", "rfc")):
         numbers = set(re.findall(rf"\b{kind} (0\d{{3}})\b", text))
+        archived = {name[:4] for name in historical_records(f"docs/{folder}")}
         for number in sorted(numbers):
             matches = list((WORKSPACE_ROOT / "docs" / folder).glob(f"{number}-*.md"))
-            assert matches, f"{document.name} cites {kind} {number}, which does not exist"
+            assert matches or number in archived, (
+                f"{document.name} cites {kind} {number}, which does not exist"
+            )
 
 
 # ---------------------------------------------------------------------------

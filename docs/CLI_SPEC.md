@@ -444,7 +444,7 @@ header so a stale context is identifiable.
 
 This is not `llms.txt` and must not be presented as canonical discovery or as
 authorization. See ADR 0051. The E8.12 research decision in
-[ADR 0053](adr/0053-llms-txt-documentation-index.md) reserves optional
+[ADR 0053](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0053-llms-txt-documentation-index.md) reserves optional
 `llms.txt` generation for documentation publishing; it adds no CLI flag,
 runtime route or output format. Choosing that filename with `--output` does
 not change the meaning of the generated context.

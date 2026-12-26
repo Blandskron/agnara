@@ -9,7 +9,7 @@
 
 ## Context
 
-[RFC 0013](../rfc/0013-websocket-streaming-projection.md) framed nine
+[RFC 0013](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/rfc/0013-websocket-streaming-projection.md) framed nine
 architectural questions (Q1–Q9) for projecting ADR 0084/0086 streaming
 capabilities (`open_stream`) over ASGI 3.0 WebSockets while preserving core
 neutrality, pre-output authority, explicit stream ownership, bounded pull

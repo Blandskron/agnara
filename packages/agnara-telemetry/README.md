@@ -170,10 +170,10 @@ span is the wrong place to claim them.
 Two tests check every attribute both hooks emit against the installed
 `opentelemetry-semantic-conventions` package: each must be `agnara.`-namespaced
 or stable, and no incubating name may appear. See
-[proposed ADR 0057](../../docs/adr/0057-semantic-convention-compatibility.md).
+[proposed ADR 0057](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0057-semantic-convention-compatibility.md).
 
 The no-op benchmark is implemented in `benchmarks/telemetry_overhead.py`;
 the [benchmark inventory](../../PERFORMANCE.md#coverage) records its
 measurement boundary and limits. See
-[proposed ADR 0054](../../docs/adr/0054-opentelemetry-metrics-bridge.md)
-and [proposed ADR 0055](../../docs/adr/0055-capability-invocation-spans.md).
+[proposed ADR 0054](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0054-opentelemetry-metrics-bridge.md)
+and [proposed ADR 0055](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0055-capability-invocation-spans.md).
