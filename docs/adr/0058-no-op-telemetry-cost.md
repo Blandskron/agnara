@@ -57,7 +57,7 @@ isolated component measurement, and the mechanism is known.
 Nothing is claimed about the hooked scenarios. Their per-round deltas swing by
 up to 11 microseconds and change sign, which is far larger than three
 truthiness checks could produce. One of them, `one_noop_hook`, was positive in
-all four rounds; that is reported in `docs/benchmarks/telemetry-overhead.md`
+all four rounds; that is reported in `PERFORMANCE.md#telemetry-overhead`
 rather than explained away, because this machine cannot distinguish a real
 microsecond-scale regression from its own noise, and the code change cannot
 account for one.
@@ -117,7 +117,7 @@ Proposed status does not claim maintainer architectural approval.
 
 - `benchmarks/telemetry_overhead.py` — six hook configurations, standard
   sampling harness, JSON record with environment and Git metadata.
-- `docs/benchmarks/telemetry-overhead.md` — recorded baseline, the A/B table
+- `PERFORMANCE.md#telemetry-overhead` — recorded baseline, the A/B table
   and its limits.
 - `tests/unit/execution/test_unobserved_invocation.py` — 12 correctness cases,
   three of which fail if the guard is removed.

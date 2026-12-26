@@ -157,3 +157,51 @@ implementation.
 The [maturity matrix](MATURITY.md) owns current subsystem claims;
 [architecture](../ARCHITECTURE.md), [security](../SECURITY.md) and
 [public API policy](PUBLIC_API.md) own their respective contracts.
+
+## Starlette and Litestar order examples
+
+The [Starlette](STARLETTE_EMBEDDING.md) and [Litestar](LITESTAR_EMBEDDING.md) examples share the following behavior for `POST /orders`.
+
+`authenticate()` recognizes demonstration bearer tokens. Alice receives
+`orders:read`; Bob is authenticated without that scope. Unknown credentials,
+missing credentials and other schemes yield 401 at the host boundary. Replace
+this token dictionary with trusted production verification; clients must never
+choose their granted scopes or confirmation evidence.
+
+| Case | Host status | Error or value |
+| --- | --- | --- |
+| Alice submits an integer | 200 | `{"order_id":7}` |
+| Bob submits an object | 403 | `forbidden` |
+| Missing/unknown credential | 401 | `unauthenticated` |
+| Malformed JSON or non-object body | 400 | `malformed_json` or `object_required` |
+| Missing/string `order_id` | 422 | `invalid_input` |
+| Handler failure | 500 | `internal_failure` |
+
+### Resource ownership
+
+`build_host()` retains a `State` handle in its composition closure. The async
+lifespan declares and freezes capabilities, binds the application audit port,
+compiles execution plans and constructs the live container/runtime on its loop.
+Each route call creates a fresh invocation/context over that container.
+
+The audit provider is an async singleton generator. The runtime closes it at
+lifespan exit, then the host clears its runtime/container handles. The audit is
+an in-memory application fixture, not durable storage or a transaction API.
+Its events observe loop identity in host state; no event loop is injected into
+a business handler.
+
+Await each call, or use owned concurrent work such as `asyncio.TaskGroup`.
+Drain calls, or cancel and await them, before runtime shutdown. Never share a
+live container/runtime across loops or OS threads, and never nest `asyncio.run`
+inside a route. Cancellation propagates instead of becoming an HTTP success
+or canonical failure. The lifespan's `finally` closes resources on normal and
+exceptional host exit.
+
+### Error mapping
+
+`failure_response()` maps forbidden/input/timeout/conflict outcomes to
+403/422/504/409; other outcomes use the example's 500 fallback. It publishes only
+the canonical code, never failure details or private diagnostics. These are
+application-owned mappings for this example, not framework HTTP semantics or
+a complete mapping for every policy interaction. Extend the mapping explicitly
+when adding capabilities with other outcomes.

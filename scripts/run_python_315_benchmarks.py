@@ -1,7 +1,7 @@
 """Run paired same-host benchmarks comparing two CPython interpreters.
 
 Implements the P315-04 paired measurement harness specified in
-``docs/research/python-315-readiness.md``:
+``ROADMAP.md``:
 
 - executes the six existing benchmark scripts under two explicit interpreters
   on the same host, OS and commit;
