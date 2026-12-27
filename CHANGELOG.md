@@ -7,6 +7,8 @@ full history are available through Git tags and GitHub Releases.
 
 ### Added
 
+- Add a [Tachyon profiling driver and stream opening investigation](PERFORMANCE.md#stream-opening-and-tachyon-profiles) for conventional CPython 3.15 (#865).
+
 - Publish [paired 3.15 and 3.15t core measurements](PERFORMANCE.md#free-threaded-core-results) for Linux, Windows and macOS (#861).
 
 - Add experimental paired CPython `3.14.11` vs `3.15.3` benchmarking
