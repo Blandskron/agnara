@@ -102,11 +102,11 @@ transformation of the function.
   resolution;
   see the [runnable dependency lifecycle guide](../../docs/DEPENDENCIES.md);
 - execution plans, direct invocation and optional monotonic deadlines;
-  see the [runnable deadline and cancellation guide](../../docs/DEADLINES.md);
+  see the [runnable deadline and cancellation guide](../../docs/API_DESIGN.md#deadlines-and-cancellation);
 - protocol-neutral policies, principals and scope evaluation;
 - canonical `Success` / `Failure` outcomes with stable failure codes;
 - protocol-neutral introspection snapshots and explicit discovery visibility;
-  see the [runnable filtering guide](../../docs/INTROSPECTION.md);
+  see the [runnable filtering guide](../../docs/CLI_SPEC.md#filtered-capability-discovery);
 - structured execution telemetry hooks with per-invocation identity;
   see the [runnable telemetry guide](../../docs/TELEMETRY.md).
 

@@ -56,7 +56,7 @@ Server-Sent Events endpoint. It delays response commitment until a first unit
 or terminal outcome, validates declared output units, preserves pull-based
 demand, and owns disconnect cancellation and resource cleanup. Replay,
 keepalive scheduling, WebSockets and other streaming transports are outside
-this contract. See the [SSE guide](../../docs/HTTP_SSE.md).
+this contract. See the [SSE guide](../../docs/HTTP_COMPOSITION.md#sse-example).
 
 ## OpenAPI, documentation and discovery
 
@@ -85,7 +85,7 @@ third-party provider extension remain internal.
 Filtering and authorization precede publication. Human UIs and machine-readable
 schema publication can be configured independently. See
 [HTTP composition](../../docs/HTTP_COMPOSITION.md),
-[introspection](../../docs/INTROSPECTION.md) and
+[introspection](../../docs/CLI_SPEC.md#filtered-capability-discovery) and
 [current maturity](../../docs/MATURITY.md).
 
 ## Evidence and limits

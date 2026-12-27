@@ -2,8 +2,8 @@
 
 `agnara-a2a` is the **provisional** Agent-to-Agent adapter introduced in
 Agnara 1.0.4. It serves the
-[ADR 0098](../../docs/adr/0098-a2a-complete-result-projection.md)
-complete-result profile; [ADR 0099](../../docs/adr/0099-a2a-provisional-public-surface.md)
+[ADR 0098](../../docs/rfc/0010-a2a-initial-projection.md#wire-contract)
+complete-result profile; [ADR 0099](../../docs/rfc/0010-a2a-initial-projection.md#provisional-surface)
 records its names, signatures and dependency pin.
 
 The profile is deliberately narrow: one capability per surface, JSON-RPC 2.0

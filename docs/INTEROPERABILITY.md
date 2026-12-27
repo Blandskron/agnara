@@ -140,7 +140,7 @@ before support is claimed.
 There is no generic host facade, synchronous embedding bridge, automatic
 mounted-child lifespan management, OpenAPI merge, automatic retry, durable
 idempotency store, cross-application invocation or delegated authority.
-MCP, A2A and event streaming are not projections of the kernel stream; `Http.websocket` (ADR 0104) is an `EXPERIMENTAL` ASGI 3.0 stream projection without stability commitments (see [HTTP WebSockets](HTTP_WEBSOCKET.md)).
+MCP, A2A and event streaming are not projections of the kernel stream; `Http.websocket` (ADR 0104) is an `EXPERIMENTAL` ASGI 3.0 stream projection without stability commitments (see [HTTP WebSockets](HTTP_COMPOSITION.md#websocket-example)).
 `agnara-a2a` has a provisional complete-result surface (ADR 0099),
 with in-process and a bounded real-loopback Uvicorn/h11 fixture. Peer disconnect
 after handler entry relies on deadline cleanup; this is not a supported host

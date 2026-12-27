@@ -1,6 +1,6 @@
 """Run with `uv run python examples/nested_invocation.py` from the checkout.
 
-Same-application composition through public API; see docs/NESTED_INVOCATION.md.
+Same-application composition through public API; see docs/API_DESIGN.md#nested-invocation.
 """
 
 from __future__ import annotations

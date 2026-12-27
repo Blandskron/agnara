@@ -162,7 +162,7 @@ supports complete-result composition through a plan-supplied
 identity, context and invocation dependencies, and evaluates its own policy
 and confirmation requirement. Deadlines cannot be extended, and cancellation
 propagates through the awaited child. See the runnable
-[nested invocation guide](NESTED_INVOCATION.md) and
+[nested invocation guide](API_DESIGN.md#nested-invocation) and
 [ADR 0093](adr/0093-nested-capability-invocation-contract.md).
 
 This does not change the cross-app public module boundary or provide a bridge

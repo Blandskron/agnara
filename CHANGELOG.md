@@ -52,6 +52,8 @@ full history are available through Git tags and GitHub Releases.
 
 ### Changed
 
+- Consolidate invocation examples in the [API design guide](docs/API_DESIGN.md), HTTP streams in [HTTP composition](docs/HTTP_COMPOSITION.md) and discovery in the [CLI guide](docs/CLI_SPEC.md). The [ADR index](docs/adr/README.md) links original adapter proposals.
+
 - Find historical proposals by number in the [ADR](docs/adr/README.md) and [RFC](docs/rfc/README.md) indexes. Their original texts are pinned to Git revisions.
 
 - Consolidate research criteria in [Roadmap](ROADMAP.md), benchmark methods and budgets in [Performance](PERFORMANCE.md), and Python validation reports in [one evidence file](docs/research/python-315-validation.md).

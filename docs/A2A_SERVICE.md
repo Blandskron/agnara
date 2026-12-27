@@ -1,6 +1,6 @@
 # Calling the provisional A2A service
 
-The provisional exports in [ADR 0099](adr/0099-a2a-provisional-public-surface.md)
+The provisional exports in [ADR 0099](rfc/0010-a2a-initial-projection.md#provisional-surface)
 shipped in Agnara 1.0.4. This guide runs against the current checkout.
 
 ## Run the example
@@ -76,7 +76,7 @@ exception formatting. `invalid_input` uses code `-32602`; policy and handler
 failures use `-32603`. Read the category from
 `ErrorInfo.metadata.agnaraCode`, not from the JSON-RPC code alone. Unexpected
 exceptions return the fixed message `Internal error`, without private text.
-See [ADR 0098 D6](adr/0098-a2a-complete-result-projection.md#d6--failure-table).
+See [ADR 0098 D6](rfc/0010-a2a-initial-projection.md#d6--failure-table).
 
 The container, lifespan and clients are created, used and closed on one loop.
 `Ledger` is invocation-owned, closing after successful and failing calls.
@@ -115,7 +115,7 @@ interrupt a blocking synchronous handler.
 
 The application-owned companion [a2a_disconnect.py](../examples/a2a_disconnect.py)
 implements the host option reviewed in
-[ADR 0100](adr/0100-opt-in-host-disconnect-cancellation.md). It uses only the
+[ADR 0100](rfc/0010-a2a-initial-projection.md#disconnect-ownership). It uses only the
 standard library. Copy that source into the application's host boundary and
 choose explicitly whether to wrap the dedicated ASGI app returned by
 `build_a2a_app`. It is not an export of `agnara_a2a` or a builder option.

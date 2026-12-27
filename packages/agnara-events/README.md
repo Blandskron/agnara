@@ -3,7 +3,7 @@
 `agnara-events` provides Agnara's provisional inbound CloudEvents 1.0
 structured-mode adapter and opt-in AsyncAPI 3.1.0 / JSON Schema Draft-07
 projection ([ADR 0101](../../docs/adr/0101-initial-inbound-event-projection.md),
-[ADR 0103](../../docs/adr/0103-events-provisional-public-surface.md)).
+[ADR 0103](../../docs/rfc/0011-event-initial-projection.md#provisional-surface)).
 
 ```bash
 pip install "agnara-events==1.0.4"

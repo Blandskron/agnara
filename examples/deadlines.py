@@ -1,6 +1,7 @@
 """Owned direct invocation deadlines and cancellation.
 
-Run with ``uv run python examples/deadlines.py``. See docs/DEADLINES.md.
+Run with ``uv run python examples/deadlines.py``.
+See docs/API_DESIGN.md#deadlines-and-cancellation.
 """
 
 from __future__ import annotations

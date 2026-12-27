@@ -17,9 +17,8 @@ The optional `agnara-telemetry` bridge in this unreleased checkout requires
 [GHSA-xcq7-p3pf-p88h](https://github.com/advisories/GHSA-xcq7-p3pf-p88h)
 and [GHSA-mf5v-w3w3-f6cg](https://github.com/advisories/GHSA-mf5v-w3w3-f6cg).
 The bridge depends on the API only. Applications own SDKs, exporters and
-host instrumentation. The official MCP SDK also extracts trace context from
-its request metadata, so the MCP adapter independently requires the same
-patched API floor. The core example below needs no OpenTelemetry dependency.
+host instrumentation. The [MCP trace boundary](#trace-context-ownership)
+requires the same patched API floor. The core example needs no OpenTelemetry dependency.
 
 Expected standard output:
 
@@ -82,8 +81,8 @@ which each matching pair preserves. These identities have different meanings:
 idempotent reuse can retain a logical execution identity while a later attempt
 gets a new invocation identity. Nested invocation can additionally supply a
 `parent_execution_id`; the direct calls here have no parent. See
-[direct idempotency](DIRECT_IDEMPOTENCY.md) and
-[nested invocation](NESTED_INVOCATION.md).
+[direct idempotency](API_DESIGN.md#direct-idempotency) and
+[nested invocation](API_DESIGN.md#nested-invocation).
 
 ## Lifecycle outcomes and canonical results differ
 
@@ -113,7 +112,7 @@ dependency and cleanup work and observer overhead in that region; it is not a
 handler-only or network-latency benchmark. Complete-result events have
 `units=None`. Streaming has its own terminal vocabulary and emitted-unit count,
 and its duration spans the owned stream lifetime. This example does not
-exercise streaming; see [HTTP SSE lifecycle](HTTP_SSE.md).
+exercise streaming; see [HTTP SSE lifecycle](HTTP_COMPOSITION.md#sse-example).
 
 ## Own observer state and publication
 
@@ -159,5 +158,13 @@ The example owns its cancelled invocation through a `TaskGroup`, handles that
 child's cancellation at the caller boundary, and preserves cancellation of its
 own caller. A separate five-second watchdog bounds the demonstration and is
 not an invocation result. The application container closes in `finally`.
-[The deadline guide](DEADLINES.md) explains cooperative cancellation limits.
-No runtime/API or dependency changes are introduced.
+[The deadline guide](API_DESIGN.md#deadlines-and-cancellation) explains cooperative cancellation limits.
+
+## Trace context ownership
+
+A capability span inherits an ambient parent or starts a root trace.
+Agnara adapters do not parse or inject propagation headers. Hosts control
+which incoming contexts to trust. The MCP SDK extracts W3C context from
+request metadata independently of the optional bridge. Keep the patched
+OpenTelemetry API dependency even without the bridge. A trace identifier
+cannot authenticate a caller or grant a scope.

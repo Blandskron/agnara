@@ -37,12 +37,10 @@ See [architecture](../../ARCHITECTURE.md) and the
 
 Read [documentation providers](0018-replaceable-documentation-providers.md)
 and [frozen values](0020-reliable-frozen-slotted-value-types.md) before
-changing those boundaries. The [trace context amendment](0056-transport-span-linking.md)
-documents SDK behavior. The [A2A wire contract](0098-a2a-complete-result-projection.md),
-[A2A compatibility review](0099-a2a-provisional-public-surface.md),
-[disconnect handling](0100-opt-in-host-disconnect-cancellation.md) and
-[Events compatibility review](0103-events-provisional-public-surface.md)
-retain their provisional scope.
+changing those boundaries. The [telemetry guide](../TELEMETRY.md) covers trace
+context. The [A2A](../rfc/0010-a2a-initial-projection.md) and
+[Events](../rfc/0011-event-initial-projection.md) records preserve wire,
+lifecycle and compatibility constraints alongside the remaining questions.
 
 ## Historical proposals by topic
 
@@ -117,7 +115,7 @@ guide for supported behavior and the accepted records for governing decisions.
 | [ADR 0043](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0043-mcp-canonical-result-projection.md) | Project canonical results and failures into MCP tool results. |
 | [ADR 0044](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0044-mcp-tool-invocation-dispatch.md) | Dispatch registered tools through compiled invocation plans. |
 
-### [Discovery and inspection](../INTROSPECTION.md)
+### [Discovery and inspection](../CLI_SPEC.md#filtered-capability-discovery)
 
 | Original | Scope |
 | --- | --- |
@@ -176,6 +174,16 @@ guide for supported behavior and the accepted records for governing decisions.
 | [ADR 0019](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0019-ai-agent-attribution.md) | Historical attribution model replaced by ADR 0092. |
 | [ADR 0079](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0079-sequenced-publication-and-publish-readiness.md) | Separate repository readiness from sequenced registry publication. |
 | [ADR 0082](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0082-dispatch-driven-release-with-the-tag-as-a-consequence.md) | Dispatch publication from a reviewed commit and tag after success. |
+
+### Adapter boundaries
+
+| Original | Scope |
+| --- | --- |
+| [ADR 0056](https://github.com/Blandskron/agnara/blob/a1ce6e17e4f010cd007fd72dfc35ccec37518e0a/docs/adr/0056-transport-span-linking.md) | Host-owned trace context and the MCP SDK security amendment. |
+| [ADR 0098](https://github.com/Blandskron/agnara/blob/a1ce6e17e4f010cd007fd72dfc35ccec37518e0a/docs/adr/0098-a2a-complete-result-projection.md) | Complete-result A2A wire contract and failure projection. |
+| [ADR 0099](https://github.com/Blandskron/agnara/blob/a1ce6e17e4f010cd007fd72dfc35ccec37518e0a/docs/adr/0099-a2a-provisional-public-surface.md) | Provisional A2A exports and dependency constraints. |
+| [ADR 0100](https://github.com/Blandskron/agnara/blob/a1ce6e17e4f010cd007fd72dfc35ccec37518e0a/docs/adr/0100-opt-in-host-disconnect-cancellation.md) | Opt-in A2A disconnect handling and bounded receive ownership. |
+| [ADR 0103](https://github.com/Blandskron/agnara/blob/a1ce6e17e4f010cd007fd72dfc35ccec37518e0a/docs/adr/0103-events-provisional-public-surface.md) | Provisional Events API and compatibility review. |
 
 [ADR 0023]: 0023-structured-execution-telemetry-hooks.md
 [ADR 0068]: 0068-interoperability-release-ownership.md

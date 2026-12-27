@@ -1,6 +1,7 @@
 """Filtered protocol-neutral discovery through the governed public API.
 
-Run with ``uv run python examples/introspection.py``. See docs/INTROSPECTION.md.
+Run with ``uv run python examples/introspection.py``.
+See docs/CLI_SPEC.md#filtered-capability-discovery.
 Principals are local fixtures; no authentication or discovery server is built.
 """
 
