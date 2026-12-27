@@ -1,6 +1,6 @@
 # Performance and benchmarks
 
-[Coverage](#coverage) · [Budgets](#performance-budgets) · [Runtime paths](#runtime-paths) · [Invocation](#runtime-invocation) · [HTTP](#http-frameworks) · [MCP](#mcp-tool-invocation) · [Telemetry](#telemetry-overhead) · [Python comparison matrix](#runtime-benchmark-matrix) · [Version comparison](#python-315-results) | [Free threading](#free-threaded-core-results)
+[Coverage](#coverage) · [Budgets](#performance-budgets) · [Runtime paths](#runtime-paths) · [Invocation](#runtime-invocation) · [HTTP](#http-frameworks) · [MCP](#mcp-tool-invocation) · [Telemetry](#telemetry-overhead) · [Python comparison matrix](#runtime-benchmark-matrix) · [Version comparison](#python-315-results) | [Free threading](#free-threaded-core-results) | [Tachyon](#stream-opening-and-tachyon-profiles)
 
 For agent task scoring, see the [discovery rubric](docs/AGENT_DISCOVERY_BENCHMARK.md).
 
@@ -983,8 +983,7 @@ better (`<1.000x` means `3.15.3` is faster or smaller than `3.14.11`).
    `stream_open` regressed **`+58.0%` on Linux**, **`+37.2%` on Windows** and
    **`+56.9%` on macOS** (`streaming_unit` shifted `+19.6%` Linux, `+8.8%`
    macOS, `0.0%` Windows). `stream_per_item` and `stream_completion` did not
-   regress similarly. Target `stream_open` explicitly during **P315-07**
-   profiling (`profiling.sampling` / Tachyon).
+   regress similarly. See the [P315-07 profiles](#stream-opening-and-tachyon-profiles).
 2. **Modest gains and lower compile peak memory elsewhere**:
    `compile_peak_bytes_per_cap.100` dropped identically from `2,683.4` to
    `2,605.5` bytes (`-2.9%`) on all three OSes. Capability registration was
@@ -1051,3 +1050,95 @@ collected. The [dependency audit](docs/research/python-315-validation.md#depende
 records Windows 3.15t blockers for MCP (`pywin32`) and A2A (`cryptography`).
 These observations neither change support status nor measure the 3.14 to
 3.15 version regression.
+
+## Stream opening and Tachyon profiles
+
+[P315-07](https://github.com/Blandskron/agnara/issues/865) investigated the
+[version comparison](#python-315-results). On this Windows x64 host, opening
+a stream took longer on conventional 3.15 in three of four rounds. Entering an
+async context through an exit stack was slower in every round. This makes
+context entry a candidate for a controlled experiment. The measurements do
+not establish a single cause.
+
+### Unprofiled controls
+
+Both builds used the GIL. Each cell is the ratio of 3.15.3 to 3.14.4 median
+ns/op in a pair of fresh processes. The first interpreter alternated by round,
+starting with 3.14. Each process warmed up 500 operations, then ran 11 batches
+of 3,000 with cyclic GC disabled during each batch. Preparation and cleanup
+are outside the stream opening timer.
+
+| Workload | Round 1 | Round 2 | Round 3 | Round 4 | Median ratio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| stream_open | 0.922 | 1.112 | 1.335 | 1.251 | 1.182 |
+| stack_enter | 1.584 | 4.087 | 1.991 | 3.365 | 2.678 |
+| stack_callback | 0.816 | 1.178 | 0.717 | 0.846 | 0.831 |
+
+The [driver](scripts/profile_python_315.py) reuses the runtime benchmark's
+opening batch. The controls use prebuilt stacks and no-op managers to isolate
+`enter_async_context` and registering an async generator close callback.
+The callback control did not consistently slow down. Do not subtract these
+independent timings or extrapolate them to other hosts. This local baseline
+uses 3.14.4, whereas P315-04 used 3.14.11.
+
+### Sampling and reproduction
+
+The [raw evidence](docs/benchmarks/data/p315-07-windows.zip) contains
+`runs.jsonl` (24 unprofiled controls followed by 10 plain/sampled pairs)
+and ten collapsed profiles. Source base `17cf97e`, conventional Windows AMD64
+builds `23116f9` (3.14.4) and `3c3c05e` (3.15.3), with CPython 3.15.3's
+bundled Tachyon. Use a local child process with sampling permission, from
+the repository root. Run the first command with each interpreter for the
+controls, then both commands on 3.15 for each profile workload below.
+
+```console
+python -m scripts.profile_python_315 --workload stream_open --iterations 3000 --samples 11
+python -m profiling.sampling run -r 1000 --collapsed -o stream_open.txt -m scripts.profile_python_315 --workload stream_open --iterations 3000 --samples 11
+```
+
+Core runs need only the installed kernel. Binding and HTTP use the local
+HTTP adapter. The MCP projection used the local MCP adapter, SDK 2.2.0,
+Pydantic 2.14.4 and pydantic-core 2.50.5 in an isolated environment after
+the locked Windows native build failed. These adapter observations are
+exploratory. No SDK was added to core.
+
+The sampler requested a 1,000 microsecond wall interval. Count each frame
+once per stack weighted by its terminal sample count, ignoring line numbers.
+Include stacks inside `measure`, excluding imports with `importlib` frames.
+For streams additionally require `open_batch` to exclude setup and cleanup.
+Other workloads can include fixture setup and warmup. The last column divides
+the instrumented batch median by the separate plain median on 3.15. Ratios
+below one illustrate run noise. Only the unprofiled controls above inform
+the version comparison.
+
+| Workload | Selected inclusive frame | Samples / retained | Profiler error rate (%) | Sampled / plain |
+| --- | --- | ---: | ---: | ---: |
+| stream_open | AsyncExitStack.enter_async_context | 455 / 1307 | 25.24 | 1.05 |
+| compiled_invoke | ExecutionContext.__init__ | 445 / 987 | 10.09 | 1.72 |
+| di_ten | runtime.invoke | 462 / 837 | 28.56 | 1.16 |
+| policy_three | ExecutionContext.__init__ | 168 / 360 | 25.96 | 0.90 |
+| idempotency_miss | runtime.invoke | 619 / 1281 | 26.97 | 1.20 |
+| nested_depth_three | CapabilityRuntime.invoke_result | 9507 / 10551 | 17.90 | 1.19 |
+| http | _serialize_success | 292 / 301 | 4.39 | 0.93 |
+| binding | _bind_request | 474 / 595 | 3.78 | 1.05 |
+| telemetry | _observe_invocation | 386 / 969 | 21.27 | 0.95 |
+| mcp | project_mcp_result | 717 / 764 | 16.13 | 0.83 |
+
+### Experiments to evaluate separately
+
+- **Stream lifecycle.** `contextlib._lookup_special` appeared in 391 of 1,307
+  opening samples. Compare a specialized dependency-free entry path with
+  the existing stack while testing cancellation, partial entry failures,
+  generator closure and reverse-order cleanup.
+- **Invocation.** Compare context construction against schema validation,
+  DI and policy work using matched inputs. Separate plan construction from
+  store misses and measure each nesting depth. Keep principal isolation and
+  policy order fixed. Compare no hooks with one no-op observer to isolate
+  telemetry dispatch.
+- **Adapters.** Query parsing appeared in 207 binding samples. HTTP JSON
+  conversion appeared in 172 HTTP samples and MCP JSON copying in 294 MCP
+  samples. Vary payload size while retaining validation, redaction and
+  independent result ownership. These are projection costs without networking.
+
+Sampling errors and run variance limit attribution. No runtime optimization,
+budget change or Python support declaration follows from these observations.
