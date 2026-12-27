@@ -358,7 +358,7 @@ not close it, because GitHub auto-closes only on the default branch.
 
 A single-agent self-review is not represented as an independent GitHub approval.
 
-Where independent reviewer identities exist, use them for formal approval.
+Follow [Profile A](GIT_WORKFLOW.md#pull-request-review-model) for manual diff review and critical risk acceptance.
 
 ## Changelog and release consistency gate
 

@@ -92,14 +92,16 @@ Human implementation contribution: none / describe exact material work
 Confirmation: Blandskron is absent from commit author/co-author metadata unless
 he materially implemented part of the commit and explicitly requested credit.
 
-## Formal maintainer review
+## Maintainer review (Profile A)
 
-Reviewer requested: Blandskron
-
-- [ ] Implementation self-review completed (supplementary only)
-- [ ] Formal GitHub review completed by Blandskron (`Approve`, `Request changes`, or `Comment`)
+- [ ] Implementation self-review completed
+- [ ] Final diff reviewed by Blandskron
 - [ ] All review conversations resolved
-- [ ] PR left unmerged for maintainer merge authority
+- [ ] Agent left the PR unmerged for the maintainer, if applicable
+
+For critical changes before publication, link external review or record the
+impact, mitigation, rollback and explicit residual risk acceptance by Blandskron.
+Do not request self-approval or use a second account.
 
 ## Merge checklist
 

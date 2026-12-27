@@ -52,6 +52,10 @@ full history are available through Git tags and GitHub Releases.
 
 ### Changed
 
+- Adopt [Blandskron GitFlow Profile A](GIT_WORKFLOW.md#pull-request-review-model)
+  for single-account maintainer review on `main` and `develop`. Keep PRs,
+  strict CI and resolved conversations mandatory (#873).
+
 - Consolidate invocation examples in the [API design guide](docs/API_DESIGN.md), HTTP streams in [HTTP composition](docs/HTTP_COMPOSITION.md) and discovery in the [CLI guide](docs/CLI_SPEC.md). The [ADR index](docs/adr/README.md) links original adapter proposals.
 
 - Find historical proposals by number in the [ADR](docs/adr/README.md) and [RFC](docs/rfc/README.md) indexes. Their original texts are pinned to Git revisions.
