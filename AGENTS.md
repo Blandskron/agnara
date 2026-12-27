@@ -302,12 +302,12 @@ commit y solicitado crédito explícito. Si participaron varios agentes, prefier
 commits separados con la identidad de quien hizo cada parte; no conviertas una
 revisión en coautoría.
 
-El agente abre o prepara un PR a `develop`, solicita revisión formal a
-`Blandskron` y lo deja sin fusionar. Un comentario o self-review no reemplaza
-la revisión formal de GitHub (`Approve`, `Request changes` o `Comment`).
-Blandskron es owner, maintainer, revisor, decisor de arquitectura/gobernanza y
-autoridad de merge; su revisión, no la authoría del commit, representa su
-contribución habitual al trabajo del agente.
+El agente abre o prepara un PR a `develop` y lo deja sin fusionar.
+En el perfil A, Blandskron revisa el diff final y decide la fusión con CI
+verde y conversaciones resueltas. Si su cuenta abrió el PR, no solicites
+autorrevisión ni uses otra cuenta para simular independencia. Si el autor
+del PR es otra cuenta, solicita la revisión de Blandskron cuando sea posible.
+Consulta [GitFlow](GIT_WORKFLOW.md#pull-request-review-model) para cambios críticos.
 
 ## Stop conditions
 
@@ -400,9 +400,9 @@ Normal task branches start from `develop` and target `develop`.
 
 `main` receives releases/hotfixes through PRs.
 
-Agents may autonomously create Issues, branches, commits and PRs when repository permissions permit. They must request formal review from Blandskron and leave agent-authored PRs unmerged; only the maintainer merges after review and required CI.
+Agents may autonomously create Issues, branches, commits and PRs when repository permissions permit. They must follow Profile A and leave agent-authored PRs unmerged; only the maintainer merges after review and required CI.
 
-An agent MUST NOT approve or merge its own Pull Request. Self-review is supplementary evidence, never a substitute for formal maintainer review.
+An agent MUST NOT approve or merge its own Pull Request. Self-review is supplementary evidence, never a substitute for manual maintainer review.
 
 Never weaken repository protections to bypass failing work.
 

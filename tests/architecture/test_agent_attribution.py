@@ -100,26 +100,16 @@ def test_active_workflow_requires_human_review_and_no_agent_merge() -> None:
     assert "ADR 0092 governs current work" in workflow
     assert "leaves it unmerged." in workflow
     assert "Only Blandskron merges an agent-authored PR" in workflow
-    assert "Reviewer requested: Blandskron" in template
-    assert "Formal GitHub review completed by Blandskron" in template
+    assert "Final diff reviewed by Blandskron" in template
+    assert "Profile A" in workflow and "Profile A" in template
+    assert "Reviewer requested: Blandskron" not in template
+    assert "Do not request self-approval" in template
+    assert "explicitly accept the residual risk" in workflow
 
 
 def test_versioned_branch_rulesets_enforce_everything_that_needs_no_second_person() -> None:
-    """Approval is `0` on purpose, and everything a lone maintainer *can* enforce is on.
+    """Profile A permits a single account while keeping independent CI mandatory."""
 
-    This asserted `required_approving_review_count == 1` and was wrong about its
-    own repository. GitHub does not let a pull request author approve their own
-    pull request, so with one human maintainer that parameter cannot make review
-    stricter -- it can only be satisfied by some other account approving the
-    maintainer's own work, which manufactures exactly the review trail ADR 0092
-    exists to keep honest. `docs/releases/1.0-release-rehearsal.md` section 7
-    reached that conclusion; the definitions now follow it.
-
-    So the assertion moved to what the platform can actually guarantee without a
-    second person. `dismiss_stale_reviews_on_push` and `require_last_push_approval`
-    stay pinned `True` even though they gate nothing at zero approvals: they are
-    what makes adding a reviewer a one-line change instead of a redesign.
-    """
     for path in RULESETS:
         ruleset = json.loads(path.read_text(encoding="utf-8"))
         assert ruleset["enforcement"] == "active", path.name
@@ -132,7 +122,16 @@ def test_versioned_branch_rulesets_enforce_everything_that_needs_no_second_perso
         assert pull_request["required_approving_review_count"] == 0, path.name
         assert pull_request["required_review_thread_resolution"] is True, path.name
         assert pull_request["dismiss_stale_reviews_on_push"] is True, path.name
-        assert pull_request["require_last_push_approval"] is True, path.name
+        assert pull_request["require_last_push_approval"] is False, path.name
+        assert pull_request["require_extra_approval_for_unattributed_changes"] is False, path.name
+        assert pull_request["require_code_owner_review"] is False, path.name
+        assert pull_request["required_reviewers"] == [], path.name
+        assert ruleset["target"] == "branch"
+        branch = path.stem.removeprefix("protect-")
+        assert ruleset["conditions"]["ref_name"] == {
+            "include": [f"refs/heads/{branch}"],
+            "exclude": [],
+        }
 
         checks = rules["required_status_checks"]
         assert checks["strict_required_status_checks_policy"] is True, (

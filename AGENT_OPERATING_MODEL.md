@@ -35,7 +35,7 @@ The operating model defines logical roles even when one runtime agent temporaril
 - starts from Issue + architecture + diff;
 - may provide preliminary evidence or comments;
 - does not rewrite history to hide review findings;
-- does not replace Blandskron's required formal GitHub review of an
+- does not replace Blandskron's manual diff review of an
   agent-authored PR.
 
 ### Release Agent
@@ -69,7 +69,7 @@ OBSERVE
 → VERIFY ATTRIBUTION
 → PUSH
 → PR
-→ REQUEST BLANDSKRON REVIEW
+→ HAND OFF TO BLANDSKRON
 → WAIT / FIX IF REQUESTED
 → MAINTAINER MERGE
 → RECONCILE
@@ -135,14 +135,12 @@ does not authorize one agent to claim another agent's work.
 A verified agent must not impersonate a human or duplicate itself as a
 co-author. Blandskron is not author or co-author of agent-written commits by
 default: his normal contribution is repository ownership, maintenance,
-architecture/governance decisions and formal GitHub code review. Separate
+architecture/governance decisions and manual diff review. Separate
 commits are preferred when different agents materially author different work.
 
-Review is credited through GitHub's formal review trail. A conversation
-comment or implementation self-review does not replace `Approve`, `Request
-changes`, or `Comment` in the review flow. An agent opens or prepares the PR,
-requests review from Blandskron and leaves it unmerged; agents never approve
-or merge their own PRs.
+Use the [Profile A procedure](GIT_WORKFLOW.md#pull-request-review-model).
+Leave the PR unmerged for Blandskron. Never request self-approval or use a
+second account to simulate a reviewer.
 
 If no verified agent identity exists, preserve transparency by documenting:
 
@@ -206,14 +204,9 @@ They must never silently lower quality, security or branch rules to make automat
 
 ### Agent implementation and human review
 
-Use a PR, objective CI gates and a mandatory self-review, then request formal
-review from Blandskron. Self-review is supplementary, never approval. The
-formal review requirement is a maintainer commitment. The versioned ruleset
-definitions set `required_approving_review_count` to `0`; GitHub cannot require
-the lone maintainer to approve a PR created under his own account. Follow
-`GIT_WORKFLOW.md` for the platform limitation and the enforced CI/branch checks.
-This does not waive formal review or authorize an agent to approve or merge
-its own PR.
+Complete the agent self-review and report its findings. Blandskron reviews
+the final diff and makes the merge decision after CI. Agents may neither
+approve nor merge their own PRs.
 
 ## High-risk changes
 

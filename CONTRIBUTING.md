@@ -147,12 +147,13 @@ materially distinct changes, prefer separate commits authored by each verified
 agent. Never credit an agent that did not participate, create empty commits or
 split trivial work for contribution statistics.
 
-The agent opens or prepares a PR to `develop`, requests formal review from
-`Blandskron`, and leaves it unmerged. Blandskron is repository owner,
-maintainer, reviewer, governance decision maker and merge authority. A PR
-comment or self-review is useful evidence but is not a formal GitHub review;
-the maintainer uses GitHub's `Approve`, `Request changes`, or `Comment` review
-flow. An agent never approves or merges its own PR.
+### Blandskron GitFlow profile A
+
+Blandskron maintains Agnara individually. A single account can submit a PR,
+inspect the final diff and merge after current CI passes and all conversations
+are resolved. No external approval is required. Agents leave their PRs unmerged.
+Before publishing critical changes, obtain external review or record explicit
+maintainer acceptance of residual risk. Follow the [review procedure](GIT_WORKFLOW.md#pull-request-review-model).
 
 Before push, verify the result with:
 
