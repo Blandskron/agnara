@@ -1,7 +1,7 @@
 """Direct idempotency with explicit application-owned authority and storage.
 
 Run with `uv run python examples/direct_idempotency.py` from the checkout.
-The companion guide is docs/DIRECT_IDEMPOTENCY.md.
+The companion guide is docs/API_DESIGN.md#direct-idempotency.
 """
 
 from __future__ import annotations

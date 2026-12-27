@@ -203,7 +203,7 @@ loop and make no free-threading, concurrent shared-resource or production
 database claim. Cancellation is cooperative and does not roll back business
 effects. These teardown fixtures perform no blocking I/O; they do not prove
 cleanup under repeated cancellation or cleanup failures. For deadlines and
-asynchronous teardown suspension, see the [deadline and cancellation guide](DEADLINES.md).
+asynchronous teardown suspension, see the [deadline and cancellation guide](API_DESIGN.md#deadlines-and-cancellation).
 
 ## Evidence
 

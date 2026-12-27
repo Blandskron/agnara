@@ -81,7 +81,7 @@ deadline
 `payload` is unvalidated caller input. `deadline` is an optional finite
 monotonic timestamp. The trusted principal and opaque confirmation evidence
 belong to `ExecutionContext`, not caller metadata. See ADR 0022 and
-`docs/DEADLINES.md`.
+`docs/API_DESIGN.md#deadlines-and-cancellation`.
 
 ### ExecutionContext
 
@@ -93,7 +93,7 @@ that execution. Caller cancellation propagates through owned work.
 
 Nested invocation derives a fresh child context under ADR 0093; it does not
 grant delegation or cross-application composition. See
-`docs/NESTED_INVOCATION.md` and `docs/DIRECT_IDEMPOTENCY.md`.
+`docs/API_DESIGN.md#nested-invocation` and `docs/API_DESIGN.md#direct-idempotency`.
 
 Transport-specific raw objects must not leak into general domain handlers.
 
@@ -711,7 +711,7 @@ the app requires and remains internal.
 Importing a contract is not invoking a capability. Directly calling another
 app's handler bypasses its compiled policy, dependency, deadline, telemetry
 and failure boundaries. ADR 0093 implements complete-result nested invocation
-within one compiled application snapshot; see `docs/NESTED_INVOCATION.md`.
+within one compiled application snapshot; see `docs/API_DESIGN.md#nested-invocation`.
 Cross-application invocation and delegated authority remain unsupported.
 
 Generated projects enforce these directions with a static architecture test

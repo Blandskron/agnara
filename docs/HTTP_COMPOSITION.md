@@ -1,5 +1,7 @@
 # Serving Capabilities over HTTP
 
+Run the [SSE](#sse-example) or [experimental WebSocket](#websocket-example) example. For local consumption, see [direct streaming](DIRECT_STREAMING.md).
+
 How an application exposes Agnara capabilities over HTTP, using only public
 API. Every import on this page is one an application may write; nothing here
 reaches into an underscore-prefixed module, and
@@ -287,12 +289,12 @@ alone accepts either encoding. The OpenAPI document advertises exactly that.
 
 ## Streaming with server-sent events
 
-The [runnable SSE guide](HTTP_SSE.md) demonstrates completion, pre-output
+The [runnable SSE guide](#sse-example) demonstrates completion, pre-output
 failures, late failures, scope denial and disconnect cleanup without a server.
 
 A capability declared `streaming=True` yields units instead of returning one
 value, so it has no complete JSON representation and an ordinary `get` refuses
-it. `Http.sse` is the one supported projection (ADR 0085):
+it. `Http.sse` projects the stream over HTTP (ADR 0085):
 
 ```python
 from collections.abc import AsyncIterator
@@ -388,9 +390,123 @@ reverse-proxy buffering and process memory ceilings belong to the ASGI server
 or reverse proxy that owns those resources. Configure them there; neither the
 kernel nor `Http.sse` fabricates server policy.
 
+### SSE example
+
+From the repository root with Python 3.14:
+
+```bash
+uv sync
+uv run python examples/http_sse.py
+```
+
+The complete [example](../examples/http_sse.py) uses only governed public
+imports and needs no server or external service. It drives the compiled ASGI
+application with an in-memory peer and prints:
+
+```text
+completed: status=200 units=2 outcome=completed closed=1
+denied: status=403 units=0 outcome=forbidden closed=0
+invalid_input: status=400 units=0 outcome=invalid_input closed=0
+first_failure: status=500 units=0 outcome=internal_failure closed=1
+late_failure: status=200 units=1 outcome=interrupted closed=1
+disconnect: status=200 units=1 outcome=disconnected closed=1
+```
+
+`closed` counts invocation-provider teardown. Zero on the denied and invalid
+paths means the resource was never opened. It does not mean a resource leaked.
+
+#### Compose the SSE example
+
+The `rows` capability is an async generator with `streaming=True` and an
+explicit `output=dict[str, int]`. The runtime validates every yielded unit
+against that output contract; its return annotation alone would not declare
+the contract.
+
+Every actual yielded value must satisfy the unit schema. Yielding `Success`
+or `Failure` does not create a complete-result envelope: these objects are
+data and receive the same unit validation. A rejected first unit produces a
+redacted problem response; after valid output, rejection preserves that output
+and ends with an interrupted terminal event and the valid-unit count.
+
+The `count` input has an explicit query binding:
+
+```python
+from agnara_http import Binding, BindingSource, Http
+
+http = Http("public")
+http.sse("/rows", rows, Binding("count", BindingSource.QUERY), max_event_bytes=1024)
+asgi = http.compile(app.compile(), dependencies=dependencies, request_timeout=2)
+```
+
+This is a composition excerpt from the example. `app`, `rows` and
+`dependencies` are explicitly defined there. The invocation-scoped async
+generator provider opens `ReportSession` and closes it in `finally`.
+The handler receives that domain resource by type, with no HTTP request object.
+
+The application compiles once before serving. The example owns ASGI startup,
+the request and shutdown on the same event loop; a task group joins its
+lifespan task. Request and demonstration timeouts bound execution. A real ASGI
+server owns these messages and must keep lifespan enabled and drain requests
+before shutdown.
+
+#### Read success and failure
+
+For the two-unit success, the wire body is:
+
+```text
+data: {"line":0}
+
+data: {"line":1}
+
+event: agnara.terminal
+data: {"outcome":"completed","units":2}
+
+```
+
+The response uses `text/event-stream; charset=utf-8` and `cache-control:
+no-store`. The response starts only after the first unit can be delivered.
+An empty stream still returns `200` and a `completed` terminal with zero units.
+
+The deliberately failing producer uses a synthetic diagnostic to demonstrate
+redaction. If it raises before the first unit, the caller receives an ordinary
+`500` RFC 9457 problem with `internal_failure`. If it raises after one unit,
+HTTP has already started with `200`; the single `agnara.terminal` event instead
+carries `outcome: interrupted`, `units: 1` and the redacted problem. Neither
+response contains the diagnostic. The client must inspect the terminal outcome
+even when the HTTP status was successful.
+
+The producer closes before the invocation provider on success and both failure
+paths. Output delivery does not transfer resource ownership to the caller.
+
+#### Authorization and invalid input
+
+The shipped HTTP capability boundary invokes as the anonymous principal. This
+example does not authenticate a caller or map headers into authority. Its
+`protected` capability requires `reports:read`, so the scope policy returns
+`403` before constructing `ReportSession` or entering the protected handler.
+
+A non-integer `count` query produces `400 invalid_input` before resource and
+handler work. Neither case starts an SSE response or emits a terminal event.
+If an authenticated application needs to invoke capabilities through a host,
+use the explicit [embedding contract](INTEROPERABILITY.md); this guide adds no
+HTTP authentication bridge. Authorization remains independent of discovery.
+
+#### Disconnect and limits
+
+The in-memory peer sends `http.disconnect` after receiving the first data
+event. The producer then waits for demand; the adapter's owned watcher cancels
+it, closes its generator and dependency, and joins its work before returning.
+There is no terminal event to a disconnected peer. A connection close without
+a terminal must not be interpreted as completed delivery.
+
+The example collects a bounded response for inspection. That collector is not
+a network client: a real client must parse SSE incrementally across arbitrary
+byte chunks. The adapter itself pulls one unit per completed send without a
+prefetch queue. The regression tests also verify that no task survives a case.
+
 ## WebSocket streaming (experimental)
 
-The [runnable WebSocket guide](HTTP_WEBSOCKET.md) demonstrates completion,
+The [runnable WebSocket guide](#websocket-example) demonstrates completion,
 fail-closed `Origin` rejection, pre-accept refusal, redacted interruption and
 disconnect cancellation.
 
@@ -416,6 +532,100 @@ unit is pulled before `websocket.accept`, outbound frames are finite UTF-8 JSON
 (`unit`, `terminal`, `interrupted`) bounded by `max_frame_bytes` (default
 `65_536`), and client disconnect or unexpected inbound frames cancel the owned
 producer.
+
+### WebSocket example
+
+From the repository root with Python 3.14:
+
+```bash
+uv sync
+uv run python examples/http_websocket.py
+```
+
+The complete [example](../examples/http_websocket.py) uses only governed public
+imports and needs no server or external service. It drives the compiled ASGI
+application with an in-memory peer and prints:
+
+```text
+completed: accepted=True units=2 close=1000 outcome=completed closed=1
+untrusted_origin: accepted=False units=0 close=1008 outcome=rejected closed=0
+denied: accepted=False units=0 close=1008 outcome=rejected closed=0
+invalid_input: accepted=False units=0 close=1008 outcome=rejected closed=0
+first_failure: accepted=False units=0 close=1011 outcome=rejected closed=1
+late_failure: accepted=True units=1 close=1011 outcome=interrupted closed=1
+disconnect: accepted=True units=1 close=None outcome=disconnected closed=1
+```
+
+`closed` counts invocation-provider teardown. Zero on the untrusted-origin,
+denied and invalid paths means the resource was never opened; it does not mean
+a resource leaked.
+
+#### Compose the WebSocket example
+
+The `rows` capability is an async generator with `streaming=True` and an
+explicit `output=dict[str, int]`. The runtime validates every yielded unit
+against that output contract before encoding a WebSocket text frame.
+
+The `count` input has an explicit query binding and `allowed_origins` is
+required and fail-closed:
+
+```python
+from agnara_http import Binding, BindingSource, Http
+
+http = Http("public")
+http.websocket(
+    "/ws/rows",
+    rows,
+    Binding("count", BindingSource.QUERY),
+    allowed_origins=["https://app.example.com"],
+    max_frame_bytes=1024,
+)
+asgi = http.compile(app.compile(), dependencies=dependencies, request_timeout=2)
+```
+
+This is a composition excerpt from the example. `app`, `rows` and
+`dependencies` are explicitly defined there. `allowed_origins` rejects empty
+sets, wildcards (`*`) and invalid origins at compile time. Only handshake-bound
+inputs (`PATH`, `QUERY`, `HEADER`, `COOKIE`) are permitted; `BODY`, `FORM`,
+`UPLOAD` and `OpenApiOperation` are rejected at compile time.
+
+#### Read success, refusal and failure
+
+Before calling `websocket.accept`, the adapter verifies:
+
+1. a single exact-match `Origin` header from `allowed_origins`;
+2. policy and authorization checks;
+3. handshake input binding and validation;
+4. the first stream pull (or empty-stream completion) and frame encoding.
+
+If `Origin`, policy or input checks fail, the adapter closes with `1008`
+before `websocket.accept` and without opening DI resources. If the first pull
+fails before output, it closes with `1011` (or `1008` for non-internal
+failures) before `websocket.accept`.
+
+For a two-unit success, the outbound text frames are:
+
+```json
+{"data":{"line":0},"type":"unit"}
+{"data":{"line":1},"type":"unit"}
+{"outcome":"completed","type":"terminal","units":2}
+```
+
+Followed by `websocket.close(1000)`. If a producer fails after yielding one
+unit, the adapter sends a redacted `interrupted` frame (`outcome: "interrupted"`,
+`units: 1`, `error: {"code": "internal_failure", ...}`) and closes with `1011`.
+Raw exception strings such as `demo-private-diagnostic` never cross the wire.
+
+#### Backpressure, disconnect and limits
+
+Delivery is pull-coupled: the adapter sends one unit before pulling the next,
+so a slow consumer applies backpressure directly to the producer. A background
+receiver watches `websocket.receive` for `websocket.disconnect` or unexpected
+inbound client frames; either cancels the producer immediately (closing with
+`1008` on unexpected client frames) and awaits same-loop DI teardown.
+
+`max_frame_bytes` defaults to `65_536` bytes. Subprotocol negotiation
+(`subprotocol=None`), bidirectional RPC and OpenAPI projection are unsupported.
 
 ## OpenAPI
 

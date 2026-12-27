@@ -144,7 +144,7 @@ Agnara has no propagation parser of its own.
 The HTTP dispatcher and direct MCP invoker tests verify that an ambient span
 supplies the trace ID and parent span ID. With an empty context, the capability
 starts a root span. The direct MCP invoker tests bypass the SDK middleware.
-See [proposed ADR 0056](../../docs/adr/0056-transport-span-linking.md).
+See [proposed ADR 0056](../../docs/TELEMETRY.md#trace-context-ownership).
 
 ## Semantic conventions
 

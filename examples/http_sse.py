@@ -1,6 +1,7 @@
 """Server-free HTTP SSE lifecycle demonstration using governed public APIs.
 
-Run with ``uv run python examples/http_sse.py``. See docs/HTTP_SSE.md.
+Run with ``uv run python examples/http_sse.py``.
+See docs/HTTP_COMPOSITION.md#sse-example.
 The ASGI peer below is an in-memory demonstration, not a network client.
 """
 

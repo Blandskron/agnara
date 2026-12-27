@@ -24,12 +24,12 @@ repository, run `uv sync` then `uv run python examples/<file>.py`.
 | Verifier-backed confirmation policy | [confirmation.py](confirmation.py) | [test](../tests/docs/test_confirmation_example.py), [guide](../docs/CONFIRMATION.md) |
 | Execution telemetry without exporter | [invocation_telemetry.py](invocation_telemetry.py) | [test](../tests/docs/test_telemetry_example.py), [guide](../docs/TELEMETRY.md) |
 | Optional OpenTelemetry bridge and owned provider shutdown | [telemetry.py](telemetry.py) | [lifecycle tests](../tests/docs/test_standalone_example_lifecycle.py), [integration evidence](../tests/integration/telemetry/test_opentelemetry_shared_host.py) |
-| Filtered discovery | [introspection.py](introspection.py) | [test](../tests/docs/test_introspection_example.py), [guide](../docs/INTROSPECTION.md) |
+| Filtered discovery | [introspection.py](introspection.py) | [test](../tests/docs/test_introspection_example.py), [guide](../docs/CLI_SPEC.md#filtered-capability-discovery) |
 | Direct streaming, demand and early closure | [direct_streaming.py](direct_streaming.py) | [test](../tests/docs/test_direct_streaming_example.py), [guide](../docs/DIRECT_STREAMING.md); stream-unit validation shipped in 1.0.4 |
-| HTTP streaming and cancellation | [http_sse.py](http_sse.py), [deadlines.py](deadlines.py) | [SSE guide](../docs/HTTP_SSE.md), [deadline guide](../docs/DEADLINES.md) |
-| Experimental WebSocket streaming | [http_websocket.py](http_websocket.py) | [test](../tests/docs/test_http_websocket_example.py), [WebSocket guide](../docs/HTTP_WEBSOCKET.md) |
-| Explicit direct idempotency, sequential reuse and concurrent contenders | [direct_idempotency.py](direct_idempotency.py) | [test](../tests/docs/test_direct_idempotency_example.py), [idempotency guide](../docs/DIRECT_IDEMPOTENCY.md); one process and event loop |
-| Nested capability invocation | [nested_invocation.py](nested_invocation.py) | [test](../tests/docs/test_nested_invocation_example.py), [composition guide](../docs/NESTED_INVOCATION.md) |
+| HTTP streaming and cancellation | [http_sse.py](http_sse.py), [deadlines.py](deadlines.py) | [SSE guide](../docs/HTTP_COMPOSITION.md#sse-example), [deadline guide](../docs/API_DESIGN.md#deadlines-and-cancellation) |
+| Experimental WebSocket streaming | [http_websocket.py](http_websocket.py) | [test](../tests/docs/test_http_websocket_example.py), [WebSocket guide](../docs/HTTP_COMPOSITION.md#websocket-example) |
+| Explicit direct idempotency, sequential reuse and concurrent contenders | [direct_idempotency.py](direct_idempotency.py) | [test](../tests/docs/test_direct_idempotency_example.py), [idempotency guide](../docs/API_DESIGN.md#direct-idempotency); one process and event loop |
+| Nested capability invocation | [nested_invocation.py](nested_invocation.py) | [test](../tests/docs/test_nested_invocation_example.py), [composition guide](../docs/API_DESIGN.md#nested-invocation) |
 
 The minimal and HTTP+MCP programs were verified with the published PyPI
 **1.0.4** packages. See [the release](https://github.com/Blandskron/agnara/releases/tag/v1.0.4)

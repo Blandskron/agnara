@@ -1,6 +1,6 @@
 # Consuming inbound CloudEvents 1.0 deliveries
 
-The provisional exports in [ADR 0103](adr/0103-events-provisional-public-surface.md)
+The provisional exports in [ADR 0103](rfc/0011-event-initial-projection.md#provisional-surface)
 implement the inbound CloudEvents 1.0 structured-mode profile decided in
 [ADR 0101](adr/0101-initial-inbound-event-projection.md). Broker transport
 libraries stay outside `agnara-events`; the host implements `Delivery` and

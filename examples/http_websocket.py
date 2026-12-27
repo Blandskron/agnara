@@ -1,6 +1,7 @@
 """Server-free HTTP WebSocket lifecycle demonstration using governed public APIs.
 
-Run with ``uv run python examples/http_websocket.py``. See docs/HTTP_WEBSOCKET.md.
+Run with ``uv run python examples/http_websocket.py``.
+See docs/HTTP_COMPOSITION.md#websocket-example.
 The ASGI peer below is an in-memory demonstration, not a network client.
 """
 
