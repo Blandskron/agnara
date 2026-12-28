@@ -997,6 +997,57 @@ better (`<1.000x` means `3.15.3` is faster or smaller than `3.14.11`).
    - cold-start subprocess import timing for `agnara` and `agnara-cli`;
    - in-process HTTP SSE / WebSocket streaming benchmark.
 
+## CPython 3.15 lazy imports
+
+**P315-08 (#885). Retain eager imports.** On Windows x64, deferring imports
+made unused package roots cheap. It did not improve end-to-end CLI help.
+Eight alternating fresh process pairs produced byte-identical help output.
+Median launch through exit took 235.0 ms eager and 244.7 ms lazy, including
+filter setup. The small HTTP startup difference below came with a higher
+traced peak. This single host does not justify changing import semantics.
+
+| Fresh process task | Eager / lazy ms | Eager / lazy peak MiB | Eager / lazy loaded modules |
+| --- | ---: | ---: | ---: |
+| CLI root | 154.03 / 0.44 | 11.64 / 0.13 | 293 / 53 |
+| HTTP root | 183.27 / 0.45 | 12.95 / 0.13 | 303 / 53 |
+| MCP root | 676.16 / 0.49 | 39.35 / 0.13 | 670 / 53 |
+| Telemetry root | 147.93 / 0.48 | 10.92 / 0.13 | 278 / 53 |
+| CLI import through help | 170.15 / 168.37 | 12.20 / 12.50 | 294 / 306 |
+| HTTP example through lifespan startup | 201.09 / 193.45 | 13.00 / 13.45 | 305 / 311 |
+
+Table values are medians of six alternating pairs inside fresh interpreters
+after setup. Module counts include interpreter defaults. Two separate pairs
+measured peak Python allocations with tracemalloc, excluding interpreter
+startup. HTTP timing includes registration, compilation, container startup
+and lifespan entry. The memory probe also includes shutdown. Every HTTP run
+produced the same four capability IDs in the same order. Root imports never
+access exports. For example, lazy MCP deferred the SDK, Pydantic and
+OpenTelemetry until later use. Root timings exclude that deferred cost.
+
+### Semantics and reproduction
+
+- Synthetic fixtures shifted a missing dependency error from import to first
+  access and delayed a registration side effect. A two-module cycle that
+  failed eagerly resolved under deferral. Eight simultaneous readers saw one
+  side effect and shared object identities for both the fixture and MCP
+  invoker in each mode. This was a GIL-enabled smoke test.
+- CPython 3.14.4 rejected `lazy import json` at parse time and lacked
+  `sys.set_lazy_imports`. Keep 3.15 syntax out of shipped modules. Leave the
+  kernel and global import policy untouched.
+- [Drivers, dependency pins and samples](docs/benchmarks/data/p315-08-windows.zip)
+  use CPython 3.15.3 with JIT off at `1caa86e`. Extract outside the checkout.
+  In a fresh environment install the archived requirements and editable
+  packages from `packages/` for agnara, agnara-cli, agnara-http, agnara-mcp
+  and agnara-telemetry. From repository root run the extracted `run.py`,
+  `controls.py` and `report.py` with that interpreter. Use a copy because
+  the first two overwrite adjacent JSON. The lazy arm enables mode `all`
+  with an importer filter limited to the CLI and three adapter trees.
+  Direct CLI wall timing filters only the CLI. No network service is started.
+- Both arms used the same wheel-compatible environment. The locked
+  pydantic-core 2.46.5 lacked a usable wheel here. The experiment used
+  2.50.5 with Pydantic 2.14.4 and other versions recorded in the archive.
+  These results do not validate the locked dependency matrix.
+
 ## CPython 3.15 JIT experiment
 
 **P315-06 (#883). Keep the JIT optional.** On this Windows 11 x64 host,

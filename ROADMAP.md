@@ -162,6 +162,8 @@ hypotheses, before any optimization is selected.
 
 ### P315-08 — Lazy imports research
 
+See the [lazy import measurements and decision](PERFORMANCE.md#cpython-315-lazy-imports).
+
 Study PEP 810 first in agnara-cli, agnara-http, agnara-mcp and
 agnara-telemetry; no automatic kernel adoption. Compare 3.15 eager and lazy
 imports for CLI cold start, import time, application/container startup, memory
