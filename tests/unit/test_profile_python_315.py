@@ -7,7 +7,7 @@ import pytest
 from scripts.profile_python_315 import WORKLOADS, collect, measure
 
 
-# Adapter workloads run in tests/benchmarks/test_adapter_profiles.py.
+# Adapter workloads run in tests/benchmarks with their respective dependencies.
 @pytest.mark.parametrize("name", [w for w in WORKLOADS if w not in ("http", "binding", "mcp")])
 def test_profile_batch(name: str) -> None:
     enabled = gc.isenabled()

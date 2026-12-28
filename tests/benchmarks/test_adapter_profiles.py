@@ -1,4 +1,4 @@
-"""Exercise profiler workloads that need installed HTTP and MCP adapters."""
+"""Exercise profiler workloads that need installed the HTTP adapter."""
 
 import asyncio
 import gc
@@ -7,7 +7,7 @@ import pytest
 from scripts.profile_python_315 import collect
 
 
-@pytest.mark.parametrize("name", ("http", "binding", "mcp"))
+@pytest.mark.parametrize("name", ("http", "binding"))
 def test_adapter_profile_batch(name: str) -> None:
     enabled = gc.isenabled()
     samples = asyncio.run(collect(name, 3, 2))
