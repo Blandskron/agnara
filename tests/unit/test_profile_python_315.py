@@ -7,7 +7,8 @@ import pytest
 from scripts.profile_python_315 import WORKLOADS, collect, measure
 
 
-@pytest.mark.parametrize("name", WORKLOADS)
+# Adapter workloads run in tests/benchmarks/test_adapter_profiles.py.
+@pytest.mark.parametrize("name", [w for w in WORKLOADS if w not in ("http", "binding", "mcp")])
 def test_profile_batch(name: str) -> None:
     enabled = gc.isenabled()
     samples = asyncio.run(collect(name, 3, 2))
