@@ -134,6 +134,8 @@ the measured scope, disabled-GIL evidence and retained raw samples.
 
 ### P315-06 — JIT experiment
 
+See the [Windows JIT measurements and recommendation](PERFORMANCE.md#cpython-315-jit-experiment).
+
 Classification: **EXPERIMENT**; never an Agnara requirement. Compare conventional
 3.15 with 3.15 + JIT through the existing benchmark workloads. Check upstream
 build/platform eligibility before adding any combination. Compare 3.15t with
