@@ -190,6 +190,8 @@ baseline.** Any later migration requires a separate architecture decision.
 
 ### P315-10 — Sentinel research
 
+See the [sentinel behavior and compatibility results](PERFORMANCE.md#cpython-315-sentinel-experiment).
+
 Inspect the existing object sentinel in
 `packages/agnara/src/agnara/core/di/resolver.py` and `_MISSING = object()` in
 `packages/agnara-cli/src/agnara_cli/_target.py`. Compare the standard 3.15

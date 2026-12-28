@@ -9,10 +9,9 @@ the milestone and the [maturity matrix](docs/MATURITY.md) for current behavior.
 - [ ] Maintain runnable tutorials, reference applications and interoperability
   evidence against the governed API and explicit host contract.
 - [ ] Evaluate further protocol projections in separate feasibility Issues.
-- [~] Advance the remaining measurement and language-feature
-  [Python 3.15 research work packages](ROADMAP.md#python-315-readiness)
-  (`P315-10` sentinel evaluation) before
-  `P315-12` support review.
+- [ ] Review same-commit Python 3.14 and 3.15 evidence against the
+  [P315-12 support declaration criteria](ROADMAP.md#p315-12--support-declaration)
+  and record any gaps before requesting maintainer approval.
 
 Handle regressions, security fixes, dependency updates and CI failures through
 normal Issue and PR review. Preserve decision and release evidence when

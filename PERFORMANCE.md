@@ -997,6 +997,61 @@ better (`<1.000x` means `3.15.3` is faster or smaller than `3.14.11`).
    - cold-start subprocess import timing for `agnara` and `agnara-cli`;
    - in-process HTTP SSE / WebSocket streaming benchmark.
 
+## CPython 3.15 sentinel experiment
+
+**P315-10 (#889). Retain the two private object markers.** The named
+sentinel improves debugger output and can narrow a typed union. Neither
+current caller needs to copy or serialize the marker. Python 3.14.4 lacks
+the builtin. A version-dependent fallback would give the same private
+name different copying and typing behavior across supported interpreters.
+
+| Probe | Fresh object | Module-level named sentinel on 3.15 |
+| --- | --- | --- |
+| Separate constructions | Distinct identities | Distinct even with the same name |
+| Truth and representation | Truthy, includes address | Truthy, displays `_MISSING` |
+| Shallow and deep copy | New identities | Original identity |
+| Same-process pickle round trip | New identity | Original if the global name resolves to that instance |
+| Direct JSON encoding | TypeError | TypeError |
+
+A second sentinel named `_MISSING` looked identical in the debugger but
+raised `PicklingError` because the global binding referred to the first.
+Keep identity checks and do not expose these markers as wire values.
+
+### DI and CLI behavior
+
+The [resolver](packages/agnara/src/agnara/core/di/resolver.py) uses a
+private marker on both singleton cache reads. The
+[CLI target resolver](packages/agnara-cli/src/agnara_cli/_target.py) checks
+each dotted attribute by identity. The experiment used the original markers
+on Windows AMD64 CPython 3.14.4, 3.15.3 and 3.15.3t, then temporarily
+substituted independent named sentinels in the two 3.15 processes. The
+free-threaded interpreter reported the GIL disabled. These were sequential
+behavior checks, not concurrency measurements.
+
+For each configuration, two resolutions returned the identical value with
+one provider call for each of `None`, `False`, `0`, an empty string and a
+distinct object. CLI lookup preserved each value and raised `TargetError`
+for a missing child. No change to cache contents, public signatures or
+target diagnostics is needed.
+
+### Typing and reproduction
+
+With ty 0.0.77 targeting 3.15, an identity check on `int | _MISSING`
+narrowed the branches to the sentinel and `int`. The 3.14 target reported
+an unresolved builtin. The `int | object` control remained `object` on
+both targets and failed the declared integer return. These synthetic
+unions do not imply narrowing in the existing dynamically typed cache.
+
+[Probes, results and checker diagnostics](docs/benchmarks/data/p315-10-windows.zip)
+use checkout `35459df`. Extract outside the repository. From the checkout
+install the two local packages with `uv pip install --target DIR --no-deps
+packages/agnara packages/agnara-cli` into an empty directory. Set
+`PYTHONPATH` to that directory and run the extracted `probe.py` under
+each interpreter, using `-X gil=0` for 3.15t. Object addresses were
+redacted in the archive. Run `ty check --python-version 3.15 --output-format concise`
+with each of `plain.py` and `narrow.py` separately, then repeat with 3.14.
+The negative controls intentionally produce the diagnostics described above.
+
 ## CPython 3.15 frozendict experiment
 
 **P315-09 (#887). Retain MappingProxyType.** CPython 3.14.4 lacks the
