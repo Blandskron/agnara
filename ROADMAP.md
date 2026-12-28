@@ -19,13 +19,11 @@ before scheduling another release. Preparation can proceed on `develop`.
 
 ### Scope since 1.0.4
 
-**Prepare a minor 1.x release for review.** The
-[public API manifest](docs/public-api.json) adds 19 provisional event exports
-and removes no exported name relative to the tag. The HTTP adapter adds
-`Http.websocket`. Before selecting a version, review stable signatures,
-accepted inputs, errors and emitted schemas against the
+**Proposed version 1.1.0.** The [compatibility rehearsal](docs/releases/RELEASE_CHECKLIST.md#110-compatibility-rehearsal)
+found no stable API break in the tested scope. The 19 provisional event
+exports and experimental `Http.websocket` are additive under the
 [1.x compatibility contract](docs/PUBLIC_API.md#1x-compatibility-contract).
-An export count alone cannot establish compatibility.
+Confirm the release window and run the final gates on the versioned commit.
 
 | Area | Candidate checks |
 | --- | --- |
