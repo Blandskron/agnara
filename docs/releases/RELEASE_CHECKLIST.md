@@ -56,12 +56,21 @@ make test tooling available after the wheel environment on the import path,
 verify package origins, and run the suites listed above. Set
 `AGNARA_RUN_BROWSER_TESTS=1` for the separate browser run.
 
-## Next target
+## Unpublished 1.1.0 candidate
 
-The [roadmap](../../ROADMAP.md#next-release-review) lists candidate scope.
-The [maintainer guide](README.md#prepare-and-review) governs preparation.
-Keep the published record until a new target is selected and reviewed.
-A `PUBLISHED` result for 1.0.4 does not validate the next release.
+[Issue #901](https://github.com/Blandskron/agnara/issues/901) tracks
+`release/v1.1.0` from `f002a77`. The [candidate notes](v1.1.0.md)
+and changelog describe the proposed artifacts. The changelog date records
+preparation. Confirm the actual date and publication window before approval.
+
+- [ ] Record final-commit CI, installed-wheel, browser and performance results.
+- [ ] Review API stability, lifecycle, interoperability and documentation.
+- [ ] Recheck security advisories, SBOM, provenance and registry authorization.
+- [ ] Resolve every mandatory gate in `scripts/check_release_readiness.py`
+  before an independent maintainer decision on publication.
+
+Use the [maintainer guide](README.md#prepare-and-review). The published
+manual and agent discovery baseline remain at 1.0.4 until index verification.
 
 ## Prior evidence
 

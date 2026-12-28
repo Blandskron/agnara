@@ -505,8 +505,8 @@ installed kernel. Repeated exposure declarations share one metadata check.
 A2A, Events and Tasks declarations produce failing `exposure:<kind>` checks.
 For A2A, the message explains that adapter metadata checks are not implemented
 by this diagnostic; it does not claim the provisional adapter has no runtime.
-Events is identified as a reserved namespace without an implemented event
-runtime; Tasks has no implemented task runtime. These checks do not read the
+Events also lacks adapter metadata checks in this diagnostic. Tasks has
+no implemented task runtime. These checks do not read the
 three distributions' metadata, and installing a distribution cannot make them
 pass or change diagnostic coverage.
 

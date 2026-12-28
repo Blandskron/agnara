@@ -13,13 +13,13 @@ The [backlog](BACKLOG.md) owns pending work. The
 
 [1.0.4](https://github.com/Blandskron/agnara/releases/tag/v1.0.4) was published
 on 10 November 2026. The [release status](docs/releases/release-status.json)
-still describes that release. No new target has been selected. The recorded
-publication pause through approximately March 2027 needs a maintainer decision
-before scheduling another release. Preparation can proceed on `develop`.
+tracks the unpublished [1.1.0 candidate](docs/releases/v1.1.0.md).
+The recorded publication pause through approximately March 2027 still
+requires a separate maintainer decision before scheduling publication.
 
 ### Scope since 1.0.4
 
-**Proposed version 1.1.0.** The [compatibility rehearsal](docs/releases/RELEASE_CHECKLIST.md#110-compatibility-rehearsal)
+**Release candidate 1.1.0.** The [compatibility rehearsal](docs/releases/RELEASE_CHECKLIST.md#110-compatibility-rehearsal)
 found no stable API break in the tested scope. The 19 provisional event
 exports and experimental `Http.websocket` are additive under the
 [1.x compatibility contract](docs/PUBLIC_API.md#1x-compatibility-contract).
@@ -37,7 +37,7 @@ Confirm the release window and run the final gates on the versioned commit.
 
 1. Reconcile the [unreleased changes](CHANGELOG.md#unreleased) with the
    [diff since the tag](https://github.com/Blandskron/agnara/compare/v1.0.4...develop).
-   Check API compatibility and select one synchronized version. Confirm the
+   Confirm compatibility of the synchronized 1.1.0 packages and the
    release window with the maintainer.
 2. Follow the [maintainer guide](docs/releases/README.md#prepare-and-review).
    Update the seven manifests, exact core pins, lockfile, release record,

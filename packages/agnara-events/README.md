@@ -6,7 +6,7 @@ projection ([ADR 0101](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3
 [ADR 0103](../../docs/rfc/0011-event-initial-projection.md#provisional-surface)).
 
 ```bash
-pip install "agnara-events==1.0.4"
+pip install "agnara-events==1.1.0"
 ```
 
 All 19 exports in `agnara_events` are classified `provisional` in
