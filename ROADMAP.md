@@ -230,6 +230,8 @@ ecosystem cells to pass or explicit exclusions that narrow the claim.
 
 ### P315-12 — Support declaration
 
+[Conventional compatibility review and evidence](PERFORMANCE.md#python-315-support-review)
+
 Conventional support requires commit-linked evidence on **Linux, Windows and
 macOS** for the full suite, architecture gates, packaging, wheel installs,
 clean-room imports, public API, dependency compatibility, benchmark sanity and

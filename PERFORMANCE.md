@@ -879,6 +879,50 @@ as portable claims, or a set of workloads as a universal ranking. No numbers,
 results or new performance budgets are supplied by this plan. Existing
 [budget definitions](#performance-budgets) remain unchanged.
 
+## Python 3.15 support review
+
+**P315-12 (#891). Recommend maintainer approval for conventional CPython
+3.15 on the tested platforms.** The technical checks passed. The proposed
+statement for review is “Requires Python >=3.14, tested on conventional
+CPython 3.14 and 3.15.” This review leaves the support policy, minimum
+version and release baseline unchanged pending an explicit decision.
+
+The [3.14 CI run](https://github.com/Blandskron/agnara/actions/runs/52333457707)
+and [3.15 validation run](https://github.com/Blandskron/agnara/actions/runs/52333457671)
+both checked out integration commit `f9cc1abe6d3a09013892d81b84073ed4757f8d30`
+for [candidate a295d67](https://github.com/Blandskron/agnara/commit/a295d678c91fc76c3c40802eefcf1ef1277c5472)
+on base `e2449d1`. Counts are per platform and interpreter, before separate
+browser runs. Import counts include seven editable workspace distributions.
+
+| Platform | 3.14.11 passed / skipped | 3.15.3 final passed / skipped | 3.15 imports | 3.15 browser tests | Evidence |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Linux x86-64 | 5008 / 36 | 5008 / 36 | 83 / 83 | 32 / 32 | [Linux job](https://github.com/Blandskron/agnara/actions/runs/52333457671/job/161858154466) |
+| Windows AMD64 | 5008 / 36 | 5008 / 36 | 86 / 86 | 32 / 32 | [Windows job](https://github.com/Blandskron/agnara/actions/runs/52333457671/job/161858154301) |
+| macOS arm64 | 5008 / 36 | 5008 / 36 | 83 / 83 | 32 / 32 | [macOS job](https://github.com/Blandskron/agnara/actions/runs/52333457671/job/161858154485) |
+
+- **Coverage.** The full suites included architecture and public API
+  checks. Installed-artifact tests exercised the seven local wheels in
+  fresh environments using the test interpreter. Each conventional 3.15
+  job also verified the wheel and source distribution inventory.
+- **Skips.** All six suites deferred 32 browser checks. They passed in
+  each 3.15 job and in the dedicated 3.14 browser job (15 plus 17).
+  Two single-name module cases had no applicable ordering or duplicate
+  mutation. Two release-readiness checks had empty evidence parameter
+  sets. Neither empty set establishes release readiness.
+- **Installation.** Locked installs succeeded with the GIL enabled.
+  On all three 3.15 runners, msgspec 0.21.1, pydantic-core 2.46.5 and
+  PyYAML 6.0.3 built from source. Account for native toolchains when
+  reproducing the workspace. Wheel-only installation remains unverified.
+- **Benchmark sanity.** All 16 runtime paths produced three positive
+  finite elapsed samples on each 3.15 runner (200 iterations, one warmup).
+  Inspect `runtime-paths.json`, `dependencies.json`, sync and build logs
+  in the conventional evidence artifacts. The 3.14 budget job passed.
+  No relative performance claim follows from these smoke measurements.
+- **Scope.** Free-threaded support requires a separate decision. Windows
+  3.15t used a reduced ecosystem suite. See the
+  [platform limitations](docs/research/python-315-validation.md#free-threaded)
+  and [approval criteria](ROADMAP.md#p315-12--support-declaration).
+
 ## Python 3.15 results
 
 [#859](https://github.com/Blandskron/agnara/issues/859) implements the paired
