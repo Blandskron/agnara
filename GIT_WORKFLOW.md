@@ -482,7 +482,7 @@ Never approve based only on the PR description.
 ## Release flow
 
 Read `docs/adr/0095-synchronized-releases-and-curated-changelog.md` and
-`docs/MAINTAINERS_RELEASE.md` before preparing a release. All seven first-party
+`docs/releases/README.md` before preparing a release. All seven first-party
 packages use one synchronized PEP 440 version and exact adapter-to-core pins.
 The `0.0.0` development sentinel is never published.
 

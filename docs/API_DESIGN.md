@@ -391,12 +391,12 @@ effect automatically.
 records on restart and cannot coordinate multiple workers. The TTL values are
 example values, not deployment guidance. A durable store must preserve the
 atomic claim, completion, expiry and stale-reservation rules from
-[ADR 0089](adr/0089-pluggable-idempotency-storage.md).
+[ADR 0089](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0089-pluggable-idempotency-storage.md).
 
 ### Scope
 
 This is the implemented **direct, complete-result** path from
-[ADR 0091](adr/0091-operational-idempotency-runtime.md). Agnara's HTTP
+[ADR 0091](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0091-operational-idempotency-runtime.md). Agnara's HTTP
 and MCP adapters do not accept an idempotency selector. It does not add a
 retry policy, durable execution or transaction ownership.
 

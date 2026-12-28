@@ -5,13 +5,11 @@ Never reuse a number, including those in the historical tables below.
 [Numbering checks](../../tests/architecture/test_decision_record_numbering.py)
 cover local files and permanent Git links.
 
-Most older ADRs still say `Proposed`, including some decisions implemented in
-code. The following records explicitly declare `Accepted`: [ADR 0023], [ADR 0068],
-[ADR 0069], [ADR 0073], [ADR 0084], [ADR 0085], [ADR 0086], [ADR 0087],
-[ADR 0088], [ADR 0089], [ADR 0091], [ADR 0092], [ADR 0093], [ADR 0094], [ADR 0095],
-[ADR 0101], [ADR 0102] and [ADR 0104].
-The index and record statuses are checked together. `docs/MATURITY.md`, not an
-ADR status alone, describes current implementation.
+The following local records explicitly declare `Accepted`: [ADR 0073],
+[ADR 0092], [ADR 0093], [ADR 0094] and [ADR 0095]. The table below preserves
+the other accepted decisions and links their full texts. Moving a decision
+to the table leaves its authority unchanged. See [maturity](../MATURITY.md)
+for implementation status.
 
 ## Vocabulary
 
@@ -32,6 +30,27 @@ behavior, and use runnable guides for application syntax.
 
 See [architecture](../../ARCHITECTURE.md) and the
 [RFC index](../rfc/README.md), including links to answered proposals in Git.
+
+## Consolidated accepted decisions
+
+Open the numbered link for the full rationale, constraints, alternatives and
+amendments. The fixed revision also works with the offline command below.
+
+| Decision | Contract |
+| --- | --- |
+| [ADR 0023](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0023-structured-execution-telemetry-hooks.md) | Execution telemetry hooks stay optional and protocol-neutral. Hosts own exporters and trace context. See [telemetry](../TELEMETRY.md). |
+| [ADR 0068](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0068-interoperability-release-ownership.md) | Release review verifies discovery, invocation, errors, schema and authorization through public adapters. Separate supported contracts from [pinned fixtures](../INTEROPERABILITY.md). |
+| [ADR 0069](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0069-distribution-version-identity-and-core-constraint.md) | Keep all distributions on one version with exact core pins. A version range needs cross-version evidence and a new decision. |
+| [ADR 0084](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0084-core-streaming-contract.md) | The consumer owns [stream lifetime](../DIRECT_STREAMING.md). Preserve cancellation, backpressure, terminal outcomes and cleanup. |
+| [ADR 0085](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0085-http-sse-streaming-projection.md) | Project server-to-client streams through [HTTP SSE](../HTTP_COMPOSITION.md). Keep event framing and disconnect handling in the adapter. |
+| [ADR 0086](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0086-declared-output-contract.md) | Declare output contracts for complete results and stream items. Validate before projection. See [schemas](../SCHEMA_CONTRACTS.md). |
+| [ADR 0087](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0087-execution-identity.md) | The runtime generates opaque execution identity. Keep it distinct from invocation, retry and idempotency identifiers. |
+| [ADR 0088](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0088-execution-identity-adapter-bridges.md) | HTTP and MCP may correlate executions but caller-controlled identifiers cannot choose execution identity or grant authority. |
+| [ADR 0089](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0089-pluggable-idempotency-storage.md) | Keep claim, completion, expiry and stale-owner rejection behind the idempotency store contract. See [persistence](../SQLITE_PERSISTENCE.md). |
+| [ADR 0091](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0091-operational-idempotency-runtime.md) | Use explicit idempotency for direct complete-result invocation only. Preserve policy checks. HTTP and MCP request IDs cannot select records. |
+| [ADR 0101](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0101-initial-inbound-event-projection.md) | [Inbound events](../EVENTS_INBOUND.md) project declared capabilities. Hosts own broker delivery, principal authentication, acknowledgements and retries. |
+| [ADR 0102](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0102-durable-execution-ownership.md) | Applications own durable recovery. Keep worker leases, replay and crash recovery outside the kernel. Revisit only with new workload evidence. |
+| [ADR 0104](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0104-initial-websocket-streaming-projection.md) | [WebSocket](../HTTP_COMPOSITION.md#websocket-example) is an experimental server-stream projection. Bidirectional messaging requires separate review. |
 
 ## Proposed records retained locally
 
@@ -185,21 +204,8 @@ guide for supported behavior and the accepted records for governing decisions.
 | [ADR 0100](https://github.com/Blandskron/agnara/blob/a1ce6e17e4f010cd007fd72dfc35ccec37518e0a/docs/adr/0100-opt-in-host-disconnect-cancellation.md) | Opt-in A2A disconnect handling and bounded receive ownership. |
 | [ADR 0103](https://github.com/Blandskron/agnara/blob/a1ce6e17e4f010cd007fd72dfc35ccec37518e0a/docs/adr/0103-events-provisional-public-surface.md) | Provisional Events API and compatibility review. |
 
-[ADR 0023]: 0023-structured-execution-telemetry-hooks.md
-[ADR 0068]: 0068-interoperability-release-ownership.md
-[ADR 0069]: 0069-distribution-version-identity-and-core-constraint.md
 [ADR 0073]: 0073-reviewed-distribution-publication-set.md
-[ADR 0084]: 0084-core-streaming-contract.md
-[ADR 0085]: 0085-http-sse-streaming-projection.md
-[ADR 0086]: 0086-declared-output-contract.md
-[ADR 0087]: 0087-execution-identity.md
-[ADR 0088]: 0088-execution-identity-adapter-bridges.md
-[ADR 0089]: 0089-pluggable-idempotency-storage.md
-[ADR 0091]: 0091-operational-idempotency-runtime.md
 [ADR 0092]: 0092-agent-authorship-and-human-review.md
 [ADR 0093]: 0093-nested-capability-invocation-contract.md
 [ADR 0094]: 0094-framework-neutral-embedding-contract.md
 [ADR 0095]: 0095-synchronized-releases-and-curated-changelog.md
-[ADR 0101]: 0101-initial-inbound-event-projection.md
-[ADR 0102]: 0102-durable-execution-ownership.md
-[ADR 0104]: 0104-initial-websocket-streaming-projection.md

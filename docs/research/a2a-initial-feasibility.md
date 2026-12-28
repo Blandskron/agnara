@@ -33,7 +33,7 @@ add exports or dependencies to `agnara-a2a` from this result.
 
 ## Reproducible evidence and exact scope
 
-The [experiment README](../../experiments/a2a/README.md) gives executable
+The [experiment instructions](../REFERENCE_RESEARCH.md#a2a-probe) gives executable
 commands; [probe.py](../../experiments/a2a/probe.py) contains the asserted
 observations and [observed-windows.json](../../experiments/a2a/observed-windows.json)
 retains the result, complete resolved versions and source/lock hashes.
