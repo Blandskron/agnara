@@ -248,7 +248,7 @@ an ExecutionContext, but must not manufacture scopes, confirmation, delegation,
 execution identity or idempotency state from request data. Raw host
 request/session/transaction, telemetry and exception objects remain outside
 kernel state and normal handler parameters; the host maps canonical results and
-owns its own resources. The Starlette 1.6.0, FastAPI 0.141.1, Django 6.1.1 and
+owns its own resources. The Starlette 1.6.0, FastAPI 0.141.1, Django 6.1.4 and
 Litestar 2.24.0 fixtures exercise fail-closed identity mapping, redacted
 canonical failure, fixed trusted idempotency selection and disconnect
 cancellation; their evidence is in `tests/integration/starlette/`,

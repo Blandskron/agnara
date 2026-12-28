@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
+import gc
 import importlib.metadata
 import json
 import subprocess
 import sys
 from pathlib import Path
+
+from scripts.profile_python_315 import collect
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "benchmarks" / "mcp_tool_invocation.py"
@@ -132,3 +136,11 @@ def test_mcp_tool_invocation_benchmark_rejects_non_positive_sampling_controls() 
 
     assert completed.returncode == 2
     assert "must be at least 1" in completed.stderr
+
+
+def test_mcp_profile_batch() -> None:
+    enabled = gc.isenabled()
+    samples = asyncio.run(collect("mcp", 3, 2))
+    assert len(samples) == 2
+    assert all(value >= 0 for value in samples)
+    assert gc.isenabled() == enabled

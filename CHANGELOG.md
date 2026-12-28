@@ -5,6 +5,10 @@ full history are available through Git tags and GitHub Releases.
 
 ## [Unreleased]
 
+### Security
+
+- Update the Django integration and wheel-consumer fixtures to 6.1.4 for Dependabot alerts #21 through #35. Django remains a development-only dependency (#878).
+
 ### Added
 
 - Add a [Tachyon profiling driver and stream opening investigation](PERFORMANCE.md#stream-opening-and-tachyon-profiles) for conventional CPython 3.15 (#865).

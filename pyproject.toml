@@ -38,7 +38,7 @@ dev = [
     "jsonschema>=4.26,<5",
     # V1-25 conformance fixture only. Django remains outside every Agnara
     # distribution and the fixture records the exact tested host version.
-    "Django==6.1.1",
+    "Django==6.1.4",
     "litestar==2.24.0",
     "starlette==1.6.0",
     # Third-party schema adapters remain experiments until E2.7 compares
