@@ -176,6 +176,8 @@ decision. A future experiment must not introduce 3.15-only syntax into shipped
 
 ### P315-09 — frozendict research
 
+See [frozendict measurements and compatibility findings](PERFORMANCE.md#cpython-315-frozendict-experiment).
+
 Compare MappingProxyType with 3.15 frozendict for construction, lookup, memory,
 equality, hashing where applicable, serialization, copying, free-threading,
 ergonomics and compatibility. Registry, plan, policy and adapter mappings are
