@@ -202,7 +202,7 @@ def test_reference_apps_run_from_fresh_installed_artifacts(tmp_path: Path) -> No
             "fastapi==0.141.1",
             "starlette==1.6.0",
             "litestar==2.24.0",
-            "Django==6.1.1",
+            "Django==6.1.4",
             "SQLAlchemy==2.0.54",
         ],
         cwd=tmp_path,

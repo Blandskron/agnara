@@ -14,7 +14,7 @@ uv run python examples/django_embedding.py
 uv run pytest tests/docs/test_django_embedding_example.py tests/integration/django
 ```
 
-The optional fixture pins Django 6.1.1 and uses the
+The optional fixture pins Django 6.1.4 and uses the
 [public Agnara API](public-api.json). See the
 [embedding contract](adr/0094-framework-neutral-embedding-contract.md).
 
