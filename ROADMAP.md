@@ -18,17 +18,10 @@ until approximately March 2027. Work continues on `develop` under
 
 [Validation evidence](docs/research/python-315-validation.md) · [Runtime comparisons](PERFORMANCE.md#runtime-benchmark-matrix)
 
-Agnara requires **Python >=3.14**. Python 3.15 validation is research until
-P315-12 passes and the maintainer approves the support declaration.
-
-Open further work packages as their prerequisites are met. Runtime,
-dependency, packaging and public API changes need their own scoped issue
-and review.
-
-The intended Agnara 1.x position, **only after the support gate passes**, is a Python >=3.14 baseline
-with conventional CPython 3.14 and 3.15 validated; 3.15 free-threading has its
-own evidence and maturity decision. Raising the minimum requires a later ADR
-and supporting evidence. Initial compatibility with 3.14 is mandatory.
+Agnara supports conventional CPython 3.14 and 3.15. Python 3.14 remains
+the minimum. Free-threaded CPython 3.15t is experimental. See the
+[approved matrix and limitations](PERFORMANCE.md#python-315-support-review).
+Raising the minimum requires a separate ADR and supporting evidence.
 
 ## Work packages and dependency order
 
@@ -240,21 +233,20 @@ candidate. Review skips/failures explicitly; no required missing evidence may
 be converted into support by changing prose. Require final 3.15 build evidence
 and maintainer review of the declaration.
 
-Only then may the project say “Requires Python >=3.14; tested on CPython 3.14
-and CPython 3.15,” with the precise matrix and limitations linked.
+The maintainer approved conventional CPython 3.15 after the cross-platform
+review. Apply these criteria again when extending support.
 
 Free-threaded maturity is decided separately, per core/ecosystem and platform:
 
-- **RESEARCH:** current state; design intent without completed validation.
+- **RESEARCH:** design intent without completed validation.
 - **EXPERIMENTAL:** audited scope with repeatable disabled-GIL evidence and
   explicit limitations; no broad compatibility commitment.
 - **SUPPORTED:** maintained lanes, closed audit findings, dependency and
   platform evidence, regression coverage and an explicit maintainer-approved
   support policy for the claimed scope.
 
-These are future declaration criteria, not a change to MATURITY's present
-vocabulary or status. Conventional success cannot promote free-threading.
-Optional research rejection does not prevent conventional support.
+The free-threaded track is experimental. Conventional results do not
+establish free-threaded support.
 
 ## Upstream reference checkpoint
 
