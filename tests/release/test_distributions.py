@@ -23,6 +23,15 @@ import pytest
 from tests.architecture.boundaries import DISTRIBUTIONS, WORKSPACE_ROOT
 
 
+@pytest.mark.parametrize("distribution", sorted(DISTRIBUTIONS))
+def test_supported_python_versions(distribution: str) -> None:
+    manifest = WORKSPACE_ROOT / "packages" / distribution / "pyproject.toml"
+    project = tomllib.loads(manifest.read_text(encoding="utf-8"))["project"]
+    assert project["requires-python"] == ">=3.14"
+    for version in ("3.14", "3.15"):
+        assert f"Programming Language :: Python :: {version}" in project["classifiers"]
+
+
 def _load_checker() -> Any:
     """Load the script by path; `scripts/` is tooling, not an importable package."""
     location = WORKSPACE_ROOT / "scripts" / "check_distributions.py"

@@ -100,7 +100,8 @@ The fourteen public exports follow the 1.x compatibility contract.
 | Audit trail | `PLANNED` | The word appears in docstrings; there is no audit system. |
 | Capability-to-capability composition | `IMPLEMENTED` for same-snapshot complete results | ADR 0093. `CapabilityRuntime` accepts one frozen capability snapshot and only its identity-matching compiled plans, then injects an invocation-scoped `CapabilityInvoker`; each child has fresh identity/context and its own policy, confirmation, validation and DI lifecycle. A child receives a detached direct actor and only a bounded correlation label: parent confirmation/idempotency, raw invocation metadata and delegation evidence do not cross. Deadline may only shorten, cancellation propagates through nested work, and direct/indirect recursion or depth exhaustion are refused before the next effect. A streaming target returns a canonical conflict before producer start; a streaming parent cannot receive an invoker. Delegation, stream and cross-app composition remain unsupported. |
 | Multi-tenancy | `RESEARCH` | No tenant concept anywhere in the kernel. |
-| Free-threaded Python | `RESEARCH` | Immutability after compile is designed for it; nothing is verified under a free-threaded build. |
+| Conventional CPython | `IMPLEMENTED` | Supported on 3.14 and 3.15. [Tested platforms](../PERFORMANCE.md#python-315-support-review). |
+| Free-threaded Python | `EXPERIMENTAL` | CPython 3.15t has disabled-GIL coverage with a reduced [Windows ecosystem suite](research/python-315-validation.md#free-threaded). |
 
 ## HTTP — `agnara-http`
 

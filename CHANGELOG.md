@@ -11,6 +11,10 @@ full history are available through Git tags and GitHub Releases.
 
 ### Added
 
+- Support conventional CPython 3.15 alongside 3.14 across all seven packages.
+  Python 3.14 remains the minimum. Free-threaded 3.15t is experimental.
+  [Validation matrix](PERFORMANCE.md#python-315-support-review) (#893).
+
 - Add a [Tachyon profiling driver and stream opening investigation](PERFORMANCE.md#stream-opening-and-tachyon-profiles) for conventional CPython 3.15 (#865).
 
 - Publish [paired 3.15 and 3.15t core measurements](PERFORMANCE.md#free-threaded-core-results) for Linux, Windows and macOS (#861).
@@ -56,7 +60,7 @@ full history are available through Git tags and GitHub Releases.
 
 ### Changed
 
-- Run experimental Python 3.15 validation on the consolidated research and performance reports and capture runtime path smoke measurements (#891).
+- Run Python 3.15 validation on the consolidated research and performance reports and capture runtime path smoke measurements (#891).
 
 - Adopt [Blandskron GitFlow Profile A](GIT_WORKFLOW.md#pull-request-review-model)
   for single-account maintainer review on `main` and `develop`. Keep PRs,
