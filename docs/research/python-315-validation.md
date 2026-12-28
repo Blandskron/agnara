@@ -667,6 +667,6 @@ host/schema fixture has its own platform outcome:
   stores such as `InMemoryIdempotencyStore`.
 - Windows `3.15t` support for `agnara-mcp` and `agnara-a2a` remains blocked on
   upstream `cp315t`/`abi3t` wheels for `pywin32` and `cryptography`.
-- Performance and profiling work packages (`P315-04`, `P315-05`, `P315-07`) and
-  optional 3.15 language-feature evaluations (`P315-06`, `P315-08`..`P315-10`)
+- Performance and profiling work packages (`P315-04`..`P315-07`) and
+  optional 3.15 language-feature evaluations (`P315-08`..`P315-10`)
   precede any `P315-12` support review.

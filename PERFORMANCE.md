@@ -997,6 +997,36 @@ better (`<1.000x` means `3.15.3` is faster or smaller than `3.14.11`).
    - cold-start subprocess import timing for `agnara` and `agnara-cli`;
    - in-process HTTP SSE / WebSocket streaming benchmark.
 
+## CPython 3.15 JIT experiment
+
+**P315-06 (#883). Keep the JIT optional.** On this Windows 11 x64 host,
+both Agnara invocation paths took longer with the JIT enabled in all six
+pairs. The direct async handler improved. These observations do not establish
+a default for other builds, hosts or applications.
+
+| Measurement | Off | On | Paired on/off median | Range |
+| --- | ---: | ---: | ---: | ---: |
+| Fresh process and import (ms) | 160.93 | 157.11 | 0.979 | 0.938–0.993 |
+| Direct async handler (ns/op) | 72.82 | 65.70 | 0.919 | 0.861–0.933 |
+| Canonical invoke result (ns/op) | 6993.48 | 7856.66 | 1.113 | 1.064–1.181 |
+| Compiled invoke (ns/op) | 5188.98 | 5782.79 | 1.114 | 1.083–1.137 |
+
+[Driver and raw samples](docs/benchmarks/data/p315-06-windows.zip)
+(executable paths shortened). Extract outside the checkout. From repository
+root at `eb06fb8`, run `python path/to/jit.py` with the conventional Windows
+CPython 3.15.3 AMD64 build (MSC 1952) and `py -3.15t` available. The driver
+writes `jit.json` in the working directory. Probes outside the timers confirmed
+GIL enabled and JIT available with `PYTHON_JIT=0` and `1` respectively disabling
+and enabling it. The 3.15.3 free-threaded build reported GIL off and JIT
+unavailable even when requested, so it was ineligible for a paired comparison.
+
+Six pairs alternate order, starting with off. Each mode times a fresh process
+importing `agnara.execution` through exit (OS caches retained), then runs
+`benchmarks/runtime_invocation.py --iterations 20000 --samples 7 --warmups 3 --json`
+in another process. Off and on are medians across rounds using each round's
+median sample for warm workloads. Ratios are computed within pairs first.
+The small startup difference includes process scheduling and import costs.
+
 ## Free-threaded core results
 
 [P315-05, run 51508585846](https://github.com/Blandskron/agnara/actions/runs/51508585846)
