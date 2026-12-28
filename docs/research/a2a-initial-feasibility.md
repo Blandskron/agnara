@@ -6,8 +6,8 @@
 - Status: Isolated research evidence; no adapter or support declaration
 
 This report retains the A2A-01/03 experiment checkpoints, not current package
-status. Subsequent [ADR 0099](../adr/0099-a2a-provisional-public-surface.md)
-governs the unreleased provisional adapter and exact SDK pin. The
+status. Subsequent [ADR 0099](../rfc/0010-a2a-initial-projection.md#provisional-surface)
+governs the provisional adapter introduced in 1.0.4 and its exact SDK pin. The
 [current guide](../A2A_SERVICE.md) links the later installed-wheel, runnable
 example and bounded host evidence. Those additions do not expand the retained
 experiments' platform coverage or declare protocol support.
@@ -157,7 +157,7 @@ The checkpoint called for a separately scoped A2A-02 ADR to resolve those
 three gaps, exact failure/interaction mapping, authenticated principal construction, allowed
 parts/modes, request limits and chosen handler lifecycle. It may narrow or
 reject this candidate. No public import or decorator should be invented as
-part of that decision. [ADR 0098](../adr/0098-a2a-complete-result-projection.md)
+part of that decision. [ADR 0098](../rfc/0010-a2a-initial-projection.md#wire-contract)
 proposes those dispositions. It treats discarded unknown fields as consistent
 with specification section 5.7 once dispatch is fixed by composition.
 

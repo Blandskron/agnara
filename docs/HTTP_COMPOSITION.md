@@ -1,5 +1,7 @@
 # Serving Capabilities over HTTP
 
+Run the [SSE](#sse-example) or [experimental WebSocket](#websocket-example) example. For local consumption, see [direct streaming](DIRECT_STREAMING.md).
+
 How an application exposes Agnara capabilities over HTTP, using only public
 API. Every import on this page is one an application may write; nothing here
 reaches into an underscore-prefixed module, and
@@ -15,7 +17,7 @@ Fourteen names, from `agnara_http`:
 
 | Name | What it is |
 | --- | --- |
-| `Http` | Declare which capabilities one named HTTP surface exposes, and compile it. `get`, `post`, `put`, `patch`, `delete` and `route` project a complete result; `sse` projects a stream. |
+| `Http` | Declare which capabilities one named HTTP surface exposes, and compile it. `get`, `post`, `put`, `patch`, `delete` and `route` project a complete result; `sse` and `websocket` project a stream. |
 | `HttpApplication` | The compiled result: an immutable ASGI 3 application. |
 | `Binding` | Read one capability input from one place in the request. |
 | `BindingSource` | Which place: `PATH`, `QUERY`, `HEADER`, `BODY`, `COOKIE`, `FORM`, `UPLOAD`. |
@@ -287,12 +289,12 @@ alone accepts either encoding. The OpenAPI document advertises exactly that.
 
 ## Streaming with server-sent events
 
-The [runnable SSE guide](HTTP_SSE.md) demonstrates completion, pre-output
+The [runnable SSE guide](#sse-example) demonstrates completion, pre-output
 failures, late failures, scope denial and disconnect cleanup without a server.
 
 A capability declared `streaming=True` yields units instead of returning one
 value, so it has no complete JSON representation and an ordinary `get` refuses
-it. `Http.sse` is the one supported projection (ADR 0085):
+it. `Http.sse` projects the stream over HTTP (ADR 0085):
 
 ```python
 from collections.abc import AsyncIterator
@@ -388,6 +390,243 @@ reverse-proxy buffering and process memory ceilings belong to the ASGI server
 or reverse proxy that owns those resources. Configure them there; neither the
 kernel nor `Http.sse` fabricates server policy.
 
+### SSE example
+
+From the repository root with Python 3.14:
+
+```bash
+uv sync
+uv run python examples/http_sse.py
+```
+
+The complete [example](../examples/http_sse.py) uses only governed public
+imports and needs no server or external service. It drives the compiled ASGI
+application with an in-memory peer and prints:
+
+```text
+completed: status=200 units=2 outcome=completed closed=1
+denied: status=403 units=0 outcome=forbidden closed=0
+invalid_input: status=400 units=0 outcome=invalid_input closed=0
+first_failure: status=500 units=0 outcome=internal_failure closed=1
+late_failure: status=200 units=1 outcome=interrupted closed=1
+disconnect: status=200 units=1 outcome=disconnected closed=1
+```
+
+`closed` counts invocation-provider teardown. Zero on the denied and invalid
+paths means the resource was never opened. It does not mean a resource leaked.
+
+#### Compose the SSE example
+
+The `rows` capability is an async generator with `streaming=True` and an
+explicit `output=dict[str, int]`. The runtime validates every yielded unit
+against that output contract; its return annotation alone would not declare
+the contract.
+
+Every actual yielded value must satisfy the unit schema. Yielding `Success`
+or `Failure` does not create a complete-result envelope: these objects are
+data and receive the same unit validation. A rejected first unit produces a
+redacted problem response; after valid output, rejection preserves that output
+and ends with an interrupted terminal event and the valid-unit count.
+
+The `count` input has an explicit query binding:
+
+```python
+from agnara_http import Binding, BindingSource, Http
+
+http = Http("public")
+http.sse("/rows", rows, Binding("count", BindingSource.QUERY), max_event_bytes=1024)
+asgi = http.compile(app.compile(), dependencies=dependencies, request_timeout=2)
+```
+
+This is a composition excerpt from the example. `app`, `rows` and
+`dependencies` are explicitly defined there. The invocation-scoped async
+generator provider opens `ReportSession` and closes it in `finally`.
+The handler receives that domain resource by type, with no HTTP request object.
+
+The application compiles once before serving. The example owns ASGI startup,
+the request and shutdown on the same event loop; a task group joins its
+lifespan task. Request and demonstration timeouts bound execution. A real ASGI
+server owns these messages and must keep lifespan enabled and drain requests
+before shutdown.
+
+#### Read success and failure
+
+For the two-unit success, the wire body is:
+
+```text
+data: {"line":0}
+
+data: {"line":1}
+
+event: agnara.terminal
+data: {"outcome":"completed","units":2}
+
+```
+
+The response uses `text/event-stream; charset=utf-8` and `cache-control:
+no-store`. The response starts only after the first unit can be delivered.
+An empty stream still returns `200` and a `completed` terminal with zero units.
+
+The deliberately failing producer uses a synthetic diagnostic to demonstrate
+redaction. If it raises before the first unit, the caller receives an ordinary
+`500` RFC 9457 problem with `internal_failure`. If it raises after one unit,
+HTTP has already started with `200`; the single `agnara.terminal` event instead
+carries `outcome: interrupted`, `units: 1` and the redacted problem. Neither
+response contains the diagnostic. The client must inspect the terminal outcome
+even when the HTTP status was successful.
+
+The producer closes before the invocation provider on success and both failure
+paths. Output delivery does not transfer resource ownership to the caller.
+
+#### Authorization and invalid input
+
+The shipped HTTP capability boundary invokes as the anonymous principal. This
+example does not authenticate a caller or map headers into authority. Its
+`protected` capability requires `reports:read`, so the scope policy returns
+`403` before constructing `ReportSession` or entering the protected handler.
+
+A non-integer `count` query produces `400 invalid_input` before resource and
+handler work. Neither case starts an SSE response or emits a terminal event.
+If an authenticated application needs to invoke capabilities through a host,
+use the explicit [embedding contract](INTEROPERABILITY.md); this guide adds no
+HTTP authentication bridge. Authorization remains independent of discovery.
+
+#### Disconnect and limits
+
+The in-memory peer sends `http.disconnect` after receiving the first data
+event. The producer then waits for demand; the adapter's owned watcher cancels
+it, closes its generator and dependency, and joins its work before returning.
+There is no terminal event to a disconnected peer. A connection close without
+a terminal must not be interpreted as completed delivery.
+
+The example collects a bounded response for inspection. That collector is not
+a network client: a real client must parse SSE incrementally across arbitrary
+byte chunks. The adapter itself pulls one unit per completed send without a
+prefetch queue. The regression tests also verify that no task survives a case.
+
+## WebSocket streaming (experimental)
+
+The [runnable WebSocket guide](#websocket-example) demonstrates completion,
+fail-closed `Origin` rejection, pre-accept refusal, redacted interruption and
+disconnect cancellation.
+
+`Http.websocket` projects one `streaming=True` capability over an ASGI 3.0
+`websocket` scope (ADR 0104):
+
+```python
+http.websocket(
+    "/events/{topic}",
+    events,
+    Binding("topic", BindingSource.PATH),
+    allowed_origins=["https://app.example.com"],
+)
+```
+
+`allowed_origins` is required and fail-closed: empty sets, wildcards (`*`) and
+invalid origins are rejected at compile time, and requests without a single
+matching `Origin` header close with `1008` before `websocket.accept` or DI
+activation. Only handshake-bound inputs (`PATH`, `QUERY`, `HEADER`, `COOKIE`)
+are permitted; `BODY`, `FORM`, `UPLOAD` and `OpenApiOperation` are rejected at
+compile time, and WebSocket routes are excluded from OpenAPI. The first stream
+unit is pulled before `websocket.accept`, outbound frames are finite UTF-8 JSON
+(`unit`, `terminal`, `interrupted`) bounded by `max_frame_bytes` (default
+`65_536`), and client disconnect or unexpected inbound frames cancel the owned
+producer.
+
+### WebSocket example
+
+From the repository root with Python 3.14:
+
+```bash
+uv sync
+uv run python examples/http_websocket.py
+```
+
+The complete [example](../examples/http_websocket.py) uses only governed public
+imports and needs no server or external service. It drives the compiled ASGI
+application with an in-memory peer and prints:
+
+```text
+completed: accepted=True units=2 close=1000 outcome=completed closed=1
+untrusted_origin: accepted=False units=0 close=1008 outcome=rejected closed=0
+denied: accepted=False units=0 close=1008 outcome=rejected closed=0
+invalid_input: accepted=False units=0 close=1008 outcome=rejected closed=0
+first_failure: accepted=False units=0 close=1011 outcome=rejected closed=1
+late_failure: accepted=True units=1 close=1011 outcome=interrupted closed=1
+disconnect: accepted=True units=1 close=None outcome=disconnected closed=1
+```
+
+`closed` counts invocation-provider teardown. Zero on the untrusted-origin,
+denied and invalid paths means the resource was never opened; it does not mean
+a resource leaked.
+
+#### Compose the WebSocket example
+
+The `rows` capability is an async generator with `streaming=True` and an
+explicit `output=dict[str, int]`. The runtime validates every yielded unit
+against that output contract before encoding a WebSocket text frame.
+
+The `count` input has an explicit query binding and `allowed_origins` is
+required and fail-closed:
+
+```python
+from agnara_http import Binding, BindingSource, Http
+
+http = Http("public")
+http.websocket(
+    "/ws/rows",
+    rows,
+    Binding("count", BindingSource.QUERY),
+    allowed_origins=["https://app.example.com"],
+    max_frame_bytes=1024,
+)
+asgi = http.compile(app.compile(), dependencies=dependencies, request_timeout=2)
+```
+
+This is a composition excerpt from the example. `app`, `rows` and
+`dependencies` are explicitly defined there. `allowed_origins` rejects empty
+sets, wildcards (`*`) and invalid origins at compile time. Only handshake-bound
+inputs (`PATH`, `QUERY`, `HEADER`, `COOKIE`) are permitted; `BODY`, `FORM`,
+`UPLOAD` and `OpenApiOperation` are rejected at compile time.
+
+#### Read success, refusal and failure
+
+Before calling `websocket.accept`, the adapter verifies:
+
+1. a single exact-match `Origin` header from `allowed_origins`;
+2. policy and authorization checks;
+3. handshake input binding and validation;
+4. the first stream pull (or empty-stream completion) and frame encoding.
+
+If `Origin`, policy or input checks fail, the adapter closes with `1008`
+before `websocket.accept` and without opening DI resources. If the first pull
+fails before output, it closes with `1011` (or `1008` for non-internal
+failures) before `websocket.accept`.
+
+For a two-unit success, the outbound text frames are:
+
+```json
+{"data":{"line":0},"type":"unit"}
+{"data":{"line":1},"type":"unit"}
+{"outcome":"completed","type":"terminal","units":2}
+```
+
+Followed by `websocket.close(1000)`. If a producer fails after yielding one
+unit, the adapter sends a redacted `interrupted` frame (`outcome: "interrupted"`,
+`units: 1`, `error: {"code": "internal_failure", ...}`) and closes with `1011`.
+Raw exception strings such as `demo-private-diagnostic` never cross the wire.
+
+#### Backpressure, disconnect and limits
+
+Delivery is pull-coupled: the adapter sends one unit before pulling the next,
+so a slow consumer applies backpressure directly to the producer. A background
+receiver watches `websocket.receive` for `websocket.disconnect` or unexpected
+inbound client frames; either cancels the producer immediately (closing with
+`1008` on unexpected client frames) and awaits same-loop DI teardown.
+
+`max_frame_bytes` defaults to `65_536` bytes. Subprotocol negotiation
+(`subprotocol=None`), bidirectional RPC and OpenAPI projection are unsupported.
+
 ## OpenAPI
 
 `OpenApiInfo` supplies document metadata; `OpenApiOperation` on a route is the
@@ -402,14 +641,14 @@ nowhere in the document — no path, no identifier, no description, no tag, no
 schema fragment (ADR 0035). Publication is opt-in so that a deployment which
 has not decided what to publish publishes nothing.
 
-### Complete-result output schemas (unreleased checkout)
+### Complete-result output schemas
 
 For a published operation with a response body, the 200 `application/json`
 schema comes from the same compiled `output=...` contract the runtime validates.
 Declare it once on the capability; a handler return annotation alone does not
 create an output contract. Omitted or explicit `Any` remains unconstrained.
-Proposed ADR 0097 records this HTTP projection separately from ADR 0086's
-runtime contract. This is checkout behavior, not evidence about the 1.0.3 wheel.
+[ADR 0097](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0097-http-openapi-output-schemas.md) records the HTTP projection
+shipped in 1.0.4.
 
 The existing 200/204/default status vocabulary is unchanged. Non-None successes
 serialize as JSON 200; None still becomes a bodyless 204. The schema is copied
@@ -547,8 +786,8 @@ and the capability identifier; other policy messages remain caller-facing.
 Decoded JSON is materialized after policy and before strict validation. This
 is why a nested dataclass error uses canonical `details.path` beginning with
 the capability input name rather than transport `details.location`. Direct
-Python invocation remains strict. See ADR 0077 and
-`CROSS_SURFACE_CONFORMANCE.md`.
+Python invocation remains strict. See the [shared adapter contract](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0077-cross-surface-schema-policy-and-failure-consistency.md)
+and its [conformance tests](../tests/conformance/test_schema_policy_failure_consistency.py).
 
 Baseline capability dispatch has no HTTP authentication bridge and runs as
 anonymous. Because declared scopes compile into the common plan, a scoped HTTP
@@ -609,10 +848,10 @@ deferred request feature rather than leaving it implicit.
 | Multiple files, repeated form fields | Both need a collection binding, which ADR 0026 deferred deliberately and which decides how a list arrives through *every* transport. Use distinct part names. |
 | Client filename, per-part content type | Both need a public upload value type, and that is a core-visible schema shape MCP and introspection project too. Ask for a filename as a form field if you need one. |
 | Streaming request bodies, large uploads | Not part of the current request contract. An upload remains bounded `bytes`; a future input-streaming design needs its own cross-surface decision. |
-| **WebSocket**s, SSE replay and `Last-Event-ID` | Not implemented. The ASGI boundary handles no `websocket` scope, and resumption waits for the operational identity I3 must decide. Streaming *responses* are implemented: see `Http.sse` above. |
+| SSE replay and `Last-Event-ID` | Replay requires a separate contract. Use `Http.sse` for live streaming responses. |
 | CORS, compression, trusted hosts, proxy header trust | Put them in the reverse proxy or ASGI server in front of the application, or wrap the `HttpApplication` in any third-party ASGI middleware — it is an ASGI 3 callable, so they compose. |
 | Static files | A web server or CDN. Agnara serves capabilities. |
-| Middleware / interceptor hook | Deliberately absent. `docs/INITIATIVES.md` states why: "middleware in most frameworks is where transport types leak into application code, and Agnara must not reproduce that". Wrapping from outside, at the ASGI layer, keeps transport concerns where they belong. |
+| Middleware / interceptor hook | Wrap the compiled application at the ASGI layer to keep transport objects out of capability handlers. See [ADR 0072](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0072-http-request-surface-scope.md). |
 | Sessions | A cookie binding plus your own store. |
 | Content negotiation, conditional and range requests | A response-model question, not a request one. Needs an RFC. |
 

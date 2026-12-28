@@ -1,189 +1,29 @@
 # RFC 0010 — Initial A2A projection boundary
 
-- Status: Open research; first-profile answers proposed in ADR 0098
+- Status: Partly answered
 - Date: 2026-10-28
 - Tracking: GitHub Issue #683
-- Related: ADR 0010, ADR 0046, ADR 0070, ADR 0086, ADR 0094, ADR 0098, RFC 0005, RFC 0009
+- [Original options, sources and evaluation plan](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/rfc/0010-a2a-initial-projection.md)
 
-## Purpose and current boundary
+The provisional [complete-result service](../A2A_SERVICE.md) implements the
+initial profile. The following sections preserve the proposed
+[wire contract](#wire-contract), [provisional API](#provisional-surface)
+and [disconnect recipe](#disconnect-ownership). The [SDK study](../research/a2a-initial-feasibility.md)
+and the guide's installed-wheel and loopback checks bound the evidence.
 
-Determine the smallest useful A2A adapter that preserves Agnara's existing
-capability semantics. The published 1.0.3 `agnara-a2a` package reserves a
-namespace with no exports. This checkout adds the provisional ADR 0099 surface
-through #701, following the #695 fixture. This proposal itself adds no
-protocol-support claim. [Maturity](../MATURITY.md) remains authoritative.
+## Open questions
 
-The [A2A-01 report](../research/a2a-initial-feasibility.md) records an isolated
-SDK checkpoint and fit gaps.
-[ADR 0098](../adr/0098-a2a-complete-result-projection.md) proposes the
-projection contract for the first profile; it remains under review. An approved RFC
-document alone does not authorize the runtime slices below. No model calls,
-reasoning engine or task scheduler are implied by an A2A adapter.
-
-## Research checkpoint and source hierarchy
-
-The initial checkpoint was read on 2026-10-28. Its source-inspection status is
-not the current installation or dependency decision; ADR 0099 subsequently
-selected `a2a-sdk[http-server]==1.3.0`. Keep these identities separate:
-
-| Identity | Inspected source | Meaning here |
-| --- | --- | --- |
-| Protocol line | A2A `1.0` | Candidate wire contract, not an Agnara support declaration. |
-| Specification release | [A2A v1.0.1](https://github.com/a2aproject/A2A/releases/tag/v1.0.1), commit `3303592588e388e62e0f69f701af531d2f4e3991` | Immutable research snapshot. |
-| SDK candidate | [a2a-python v1.3.0](https://github.com/a2aproject/a2a-python/releases/tag/v1.3.0), commit `0d9dafb92328144384eca58a6e8ab80cb8f7d445` | Source inspection only; neither installed nor selected as a dependency. |
-
-Use the snapshot's [protocol definitions][proto] and
-[specification][spec] together. Rendered tables and SDK objects do not override
-normative fields. The specification's section 1.4 refers to `spec/a2a.proto`,
-but the inspected tree stores it under `specification/a2a.proto`; the link here
-resolves the actual file. Do not copy an example's older version header into
-a new binding. A feasibility report must disposition discrepancies between
-the chosen specification and SDK before claiming interoperability.
-
-The inspected definitions place protocol version and binding on each
-`AgentInterface`; `AgentCard.version` identifies the application agent.
-`SendMessageRequest` contains a message, configuration, metadata and optional
-tenant routing, without a skill-ID selector. `SendMessageResponse` permits a
-message or a task. These facts motivate the options below; they do not settle
-Agnara routing or establish that a message-only server meets every required
-operation. See [the exact definitions][proto] and specification sections 3–5.
-
-The candidate SDK's [package metadata][sdk-project] includes HTTP, model and
-protobuf dependencies and optional server/binding extras. A Python requirement
-or classifier is not evidence that Agnara's Python 3.14 environment resolves,
-installs or interoperates with it. ADR 0010 requires a separately reviewed
-exact SDK pin and dependency audit before adoption.
-
-## Options
-
-| Option | Benefit | Unresolved cost |
-| --- | --- | --- |
-| Card projection only | Exercises field publication and immutable metadata without invocation. | A card describing an unserved endpoint is misleading; an internal projection fixture is not a deployable A2A server. |
-| One capability per surface, complete-result messages | Uses the existing invocation boundary and makes dispatch explicit without guessing from natural language. | Must prove the permitted message-only subset and the behavior of all required operations. |
-| Task-first agent surface | Can eventually represent long-running work, retrieval and cancellation. | Needs task ownership, storage, authorization, expiry, restart and replay decisions that the kernel does not provide. |
-
-Investigate the second option first, with a card projection as part of the
-same feasibility fixture. If its mandatory-operation gate fails, report the
-blocking requirement and return to design; do not relabel missing behavior as
-an optional feature. Task-first implementation remains a separate RFC/ADR.
-
-## Candidate complete-result profile
-
-Every statement in this section is a proposed constraint to test, not a
-description of a shipped API.
-
-### Composition and dispatch
-
-One named A2A surface selects exactly one complete-result capability from a
-frozen registry and its matching compiled plan. A future adapter contributes
-neutral exposure records through ADR 0070; it does not add an A2A runtime to
-core or depend on the HTTP/MCP sibling packages. A surface is a deployment
-projection, not another bounded-context app class.
-
-Publish one deliberately described skill for that surface. Skill names,
-descriptions and examples are explicit public metadata, not copied handler
-docstrings or instructions that execute. Multiple-skill dispatch needs its
-own contract: a skill ID is descriptive metadata in this protocol, not the
-equivalent of MCP's tool-name selector. Do not select capabilities from text,
-caller metadata, tenant values or a claimed execution identity.
-
-### Input and successful output
-
-The first candidate accepts one structured message part containing an object
-of capability inputs. Reject unsupported text/file mixtures, multiple parts,
-recognized state or routing fields outside the profile and unsupported
-output-mode requests before handler effects. Unrecognized fields are ignored
-as specification section 5.7 recommends; fixed dispatch means they cannot
-select work (ADR 0098 D2). Validate size, depth and JSON-compatible values at the adapter
-boundary; the compiled input contract remains authoritative. A transport
-field may not replace a DI parameter or trusted context.
-
-An immediate successful result becomes one agent message with one structured
-part containing an object envelope, provisionally `{"result": value}`.
-The envelope permits scalar, collection and null results without pretending
-the underlying output is always an object. The value must have passed the
-existing compiled output contract and the reviewed serialization boundary.
-No return-annotation inference or second application output declaration is
-introduced. The envelope, field-presence rules and null behavior need an ADR
-and round-trip client tests before they become a compatibility promise.
-
-No task is invented around a synchronous result. The first profile does not
-accept task continuation or maintain conversation history. Requests implying
-existing task/context state must be explicitly refused according to the
-reviewed binding contract, rather than silently running a fresh invocation.
-Message identifiers and metadata remain untrusted correlation, never Agnara
-execution identities, idempotency keys or resumption authority.
-
-### Authentication, policy and failures
-
-The host authenticates the caller and supplies a verified principal through
-an explicit adapter bridge. Its credentials, raw request and SDK objects do
-not reach domain handlers. The existing execution boundary evaluates policy,
-confirmation and validation before dependencies and handler effects.
-
-Capability discovery and security-scheme declarations grant no authority.
-The first profile creates no confirmation evidence from message acceptance,
-card metadata or client claims. A canonical interaction-required outcome is
-not a suspended A2A task; refusal/mapping needs a documented safe outcome.
-There is no delegated authority or transport idempotency projection.
-
-The feasibility report must map every canonical failure category and host
-authentication failure to an exact binding outcome. Distinguish malformed
-protocol input from application denial/failure; never return a successful
-agent message containing an unmarked error. Unexpected exceptions, output
-violations and schema diagnostics must not expose values, paths or internal
-policy details. Cancellation propagates to owned work; a timeout is distinct
-from a durable task cancellation operation.
-
-### Card publication and lifecycle
-
-Filter selected capabilities and fields before constructing or serializing
-a card, following ADR 0046. Explicitly configured public metadata must cover
-the required card/skill fields; missing consent fails composition rather
-than falling back to private definition text. Publish only the interface,
-protocol revision and modes actually served. Streaming, push notifications,
-extended cards and extensions remain unadvertised until implemented and
-tested. Signing and authenticated card variants need separate decisions.
-
-The proposed first hosted card is explicitly public and independent of
-caller credentials. Any later per-principal card needs request-isolated
-filtering and a private cache contract before implementation. Public-card
-cache validators must describe the complete public bytes, not only the
-application version. Card caching never bypasses invocation authorization.
-The host supplies the advertised deployment URL; request headers must not
-silently choose it. No private URL or credential is inferred from runtime DI.
-
-An application host owns the chosen SDK/server tier, a container and their
-event loop. Requests drain or cancel before clients/server resources and
-containers close; teardown order must be demonstrated for the selected tier.
-Use structured ownership, propagate cancellation and avoid process-global
-registries or retained background tasks. No cross-loop reuse, durable task
-store or free-threading support follows from immutable discovery metadata.
-
-## Feasibility gates and proposed work sequence
-
-These work packages require their own Issues and review. A2A-01 has the
-isolated checkpoint linked above; later slices remain separate work. No
-runtime package or workflow change is authorized by this RFC.
-
-| Slice | Required evidence before closure |
-| --- | --- |
-| A2A-01: specification/SDK feasibility | Exact protocol/spec/SDK identities; installed Python 3.14 resolution and import/call evidence in an isolated experiment; inventory of the selected SDK tier's defaults, dependencies and lifecycle. Classify every required operation as implemented, expressly optional or blocking with normative references. |
-| A2A-02: projection decision | ADR answers routing, structured envelope, principal bridge, complete failure table, card consent, size/time limits, identifiers and unsupported operations. Public API proposal is reviewed against the manifest; no example import exists before implementation. |
-| A2A-03: internal adapter fixture | Official pinned client round trips across the chosen binding; no handler/reflection/policy reimplementation. Keep SDK types and dependencies inside the adapter/experiment. Card projection alone cannot close this slice. |
-| A2A-04: governed usable surface | Separate approval for exports, exact adapter dependencies, installed-wheel consumers, runnable examples and exposure/introspection integration. Update maturity only for behavior proven by CI. |
-
-A2A-01 must examine `SendMessage` and all required task retrieval/list/cancel
-behavior, including what happens when no tasks exist. Check the remaining
-streaming, push and extended-card operations individually against the pinned
-specification. A false feature flag is not a blanket excuse to omit an
-operation whose requirements say otherwise. Choose one binding and prove it;
-do not list JSON-RPC, HTTP+JSON and gRPC as supported merely because the SDK
-contains implementations. No implementation pin is chosen by this RFC.
+- Which additional hosts and protocol revisions have reproducible evidence?
+  What compatibility guarantees would justify promoting the exports?
+- Which authorization and key-management rules would permit filtered or signed
+  cards? How would discovery avoid revealing private capabilities?
+- What state, cancellation and error contracts would additional interaction
+  modes require? Evaluate tasks and streaming separately from complete results.
+  [Delegation](0005-protocol-neutral-delegation.md) remains a separate question.
 
 ## Threat and acceptance matrix
 
-| Boundary | Required future test evidence |
+| Boundary | Evidence required for changes |
 | --- | --- |
 | Skill versus dispatch | Another skill ID, capability ID or tenant claim cannot redirect an invocation. Recognized continuation/routing fields fail without effects; unrecognized fields are ignored and cannot select work. |
 | Publication and authority | Hidden capabilities, fields and deployment details never reach serialized cards. A visible skill still refuses an unauthorized caller before DI/handler effects. |
@@ -194,31 +34,433 @@ contains implementations. No implementation pin is chosen by this RFC.
 | Protocol truthfulness | Card interfaces/flags match served behavior; unsupported revision/operation and no-task cases follow the reviewed required-operation matrix. |
 | Packaging and boundaries | Core imports no SDK; sibling adapters are not dependencies. The exact SDK pin, public exports and installed-wheel tests match the accepted contract. |
 
-## Questions requiring a decision
+## Wire contract
 
-1. Can the selected revision and SDK tier satisfy mandatory operations while
-   returning only immediate messages, and with what exact no-task responses?
-2. Is one capability per surface a useful first deployment model, or is an
-   application-owned dispatcher necessary before an adapter is worthwhile?
-3. Which binding and minimal SDK extras meet lifecycle/authentication needs
-   without introducing another hidden HTTP composition model?
-4. What exact envelope, failure table and unsupported-interaction outcome are
-   safe and interoperable? What body, part, depth and time bounds are chosen?
-5. Is public-card-only discovery sufficient initially? Which decisions would
-   separately authorize filtered cards, signatures, tasks or additional modes?
+The following constraints come from proposed ADR 0098. See the [current guide](../A2A_SERVICE.md) for supported use.
 
-[ADR 0098](../adr/0098-a2a-complete-result-projection.md) proposes answers for
-the first profile; #695 exercises it and #701 adds the provisional public
-surface under [ADR 0099](../adr/0099-a2a-provisional-public-surface.md).
-The [current guide](../A2A_SERVICE.md) links A2A-04b's runnable example,
-installed candidate-wheel consumers and bounded Uvicorn/h11 loopback evidence.
-It also documents the opt-in application-owned disconnect recipe under proposed
-ADR 0100. These fixtures do not settle broader host/protocol support or promote
-the provisional exports to stable; those remain separate maintainer decisions.
-[RFC 0005](0005-protocol-neutral-delegation.md) owns delegation and
-[RFC 0009](0009-streaming-model.md) owns the protocol-neutral streaming
-questions; this proposal does not settle either by adopting SDK defaults.
+### D1 — Scope, revision and binding
 
-[spec]: https://github.com/a2aproject/A2A/blob/3303592588e388e62e0f69f701af531d2f4e3991/docs/specification.md
-[proto]: https://github.com/a2aproject/A2A/blob/3303592588e388e62e0f69f701af531d2f4e3991/specification/a2a.proto
-[sdk-project]: https://github.com/a2aproject/a2a-python/blob/0d9dafb92328144384eca58a6e8ab80cb8f7d445/pyproject.toml
+The first profile serves one binding, JSON-RPC 2.0 over HTTP, at protocol
+revision `1.0` exactly. It answers `SendMessage` with one immediate `Message`
+and never creates a `Task`. Streaming, push notifications, extended cards,
+extensions, signed cards, HTTP+JSON and gRPC remain unserved and unadvertised.
+
+An admission gate owned by the adapter runs before the SDK dispatcher. It
+compares the `A2A-Version` header with the reviewed set `{"1.0"}` by exact
+`Major.Minor` and returns `VersionNotSupportedError` (`-32009`) otherwise.
+An empty header means revision `0.3` (section 3.6.2, required) and is refused
+the same way. This replaces the SDK validator, which A2A-01 observed accepting
+`1.99` on a `1.0` interface. Adding a revision needs a reviewed record and its
+own tests.
+
+### D2 — Dispatch is fixed by composition
+
+A surface is composed with exactly one complete-result capability and its
+compiled plan, recorded as an ADR 0070 exposure. No request field selects
+work. Skill IDs, `tenant`, metadata, extensions, message text and claimed
+identities are never dispatch inputs. A deployment that needs several
+capabilities composes several surfaces at distinct URLs. A multi-skill
+dispatcher needs its own decision.
+
+Unknown request fields are ignored, as section 5.7 recommends for forward
+compatibility. This resolves a conflict with RFC 0010, which proposed
+rejecting "extra routing selectors". Because dispatch is fixed, an
+unrecognized field cannot change which capability runs. The A2A-01
+observation that the SDK discards a synthetic `capabilityId` is therefore
+the intended outcome, not a gap. The admission gate does not re-parse raw
+JSON to look for extra keys. RFC 0010 is updated accordingly.
+
+**Recognized** fields that imply behavior outside the profile are refused
+before invocation; see D6. Rejecting them is not a dispatch decision; it stops
+the server from silently running a fresh invocation for a request that
+expected state.
+
+### D3 — Input envelope and numeric domain
+
+The request message must have `role: ROLE_USER` and exactly one `Part`
+carrying `data` whose value is a JSON object of capability inputs. That object
+is the only input source. Part `metadata`, `filename` and `media_type` (when
+present it must be `application/json`) select nothing.
+
+The SDK parses `data` as protobuf `Value`, which has one double-precision
+number type. With the inspected protobuf 7.36.2 runtime, every JSON number
+reaches Python as `float`: `5` arrives as `5.0`, and `9007199254740993`
+arrives as `9007199254740992.0`. Without normalization, any capability with an
+`int` parameter would reject every well-formed call. The adapter applies one
+documented conversion before the compiled input contract runs:
+
+- a finite float with an integral value and magnitude at most
+  `2**53 - 1` becomes `int`;
+- any other finite float stays `float`;
+- an integral value of magnitude `2**53` or more is refused as
+  `invalid_input`, because it may already have been rounded; this also
+  refuses legitimate values such as `1e20`;
+- booleans, strings, `null`, objects and arrays pass unchanged.
+
+The compiled input contract remains authoritative: the adapter never invents
+defaults, coerces strings or fills dependency parameters. The standard
+schema's existing rule that accepts a JSON integer for a declared `float`
+then applies unchanged. Exact
+values outside this domain must be modelled as strings by the application;
+the adapter never stringifies a number. A fractional `5.5` passed to an `int`
+parameter still fails validation in the kernel.
+
+The A2A-01 report recorded the rounding. The integral-float observation was
+reproduced with the same isolated environment on 2026-10-28 by parsing
+`{"a": 5, "c": 9007199254740993}` with `google.protobuf.json_format`. A2A-03
+must turn both into regression tests through the official client.
+
+### D4 — Successful output envelope
+
+A successful outcome becomes one agent `Message` (`role: ROLE_AGENT`) with a
+fresh server-generated `messageId` and one `data` part whose value is
+`{"result": value}`, with `mediaType` `application/json`. The value has
+already passed the plan's output contract (ADR 0086). The envelope keeps the
+ADR 0043 rules: explicit JSON built-ins only, tuples become arrays, no cycles,
+the binding's depth ceiling (D7), and `null` stays distinct from an absent
+part.
+
+Integers outside `±(2**53 - 1)` and non-finite floats cannot be carried
+faithfully by `Value` and become a redacted `internal_failure` instead of a
+rounded success. Clients see integral numbers serialized as JSON numbers that
+protobuf may render with a fractional part (`5.0`); this is a property of the
+binding, not a change to the capability contract. The response sets no
+`contextId` and no `taskId`. A2A-03 showed that the official client accepts a
+message without `contextId` at the inspected pin. If a later pin does not, a
+fresh opaque value per response is the fallback, never an echo of client input.
+
+### D5 — Authentication, principal and policy
+
+The host authenticates the caller in front of the adapter, as with HTTP
+composition. A missing or invalid credential is refused there with HTTP `401`
+and a challenge for the declared scheme (section 3.3.2, required), before the
+SDK parses a body. The adapter takes a required, explicit principal resolver
+over the authenticated request scope and has no anonymous default. A
+deployment that wants an anonymous surface must say so.
+
+SDK `ServerCallContext.state`, raw headers and credentials never reach the
+capability context. A2A-01 observed the default context builder copying
+headers, including `Authorization`, into SDK state; the adapter's handler
+reads only the resolved principal. The adapter's context builder replaces the
+default and copies exactly one header into SDK state: the already-admitted
+`A2A-Version`, which the SDK's version validator reads from there. Without it,
+every request is treated as revision `0.3` and refused (A2A-03). No other
+header, and never a credential, enters SDK state. Card `securitySchemes` and
+`securityRequirements` are public metadata configured at composition and grant
+no authority. The kernel evaluates policy, confirmation and input validation
+before dependency acquisition and handler effects (ADR 0024, AGENTS.md
+security discipline).
+
+The first profile has no confirmation evidence channel. Composition refuses a
+capability declared with `Confirmation.REQUIRED`. With `Confirmation.POLICY`, a
+resulting `INTERACTION_REQUIRED` outcome is refused as in D6; it never becomes
+an `INPUT_REQUIRED` or `AUTH_REQUIRED` task.
+
+### D6 — Failure table
+
+Failures are JSON-RPC error objects, never a successful `Message` wrapping an
+error. The representation is the one the SDK dispatcher can emit at the
+inspected pin: it selects the JSON-RPC code from the exception type and builds
+the `google.rpc.ErrorInfo` detail itself, with domain `a2a-protocol.org` and a
+reason from its own table (A2A-03). The Agnara category travels in
+`ErrorInfo.metadata` as `{"agnaraCode": "<failure_code>"}`, and clients that
+need the category read it there. Error `data` never carries canonical
+`Failure.details`, validation paths, values, exception text or policy
+internals.
+
+The adapter's handler must not let any exception other than an SDK
+`A2AError` escape. The dispatcher answers any other exception with its raw
+`str(e)` as the message, which would leak exception text. Every unexpected
+path, including failures while building the response, becomes the redacted
+`internal_failure` row below.
+
+**Protocol input, decided before invocation:**
+
+| Condition | Outcome | Basis |
+| --- | --- | --- |
+| Body exceeds the byte limit (D7) | HTTP `413`, no JSON-RPC body | Profile |
+| Invalid JSON / invalid request object | `-32700` / `-32600` from the SDK | JSON-RPC 2.0 |
+| Unknown method | `-32601` | JSON-RPC 2.0 |
+| `A2A-Version` empty or not in `{"1.0"}` | `-32009` | Section 3.6.2, required |
+| `message.taskId` present | `-32001` `TaskNotFoundError` | Section 3.4.2, required: no tasks exist |
+| `message.contextId` present | `-32004` `UnsupportedOperationError` | Section 3.4.1, required: reject, do not generate |
+| `referenceTaskIds` or message `extensions` non-empty | `-32004` | Profile |
+| `configuration.taskPushNotificationConfig` present | `-32003` | Section 3.3.4, required |
+| `acceptedOutputModes` non-empty and excludes `application/json` | `-32005` `ContentTypeNotSupportedError` | Section 3.3.2 |
+| A text, raw or URL part, or a non-JSON `mediaType` | `-32005` | Section 3.1.1 |
+| Zero or several parts, a non-object `data`, `role` not user, non-empty `tenant`, or JSON depth over the limit | `-32602` Invalid params | Section 3.3.2 validation |
+| Number outside the D3 domain | `-32602`, `agnaraCode` `invalid_input` | Profile |
+
+`historyLength` and `returnImmediately` have no effect on a direct `Message`
+(section 3.2.2) and are ignored. Request and message `metadata` are untrusted
+and are not forwarded.
+
+**Canonical capability outcomes** (`agnara.execution.result.FailureCode`):
+
+| `FailureCode` | JSON-RPC code | SDK `ErrorInfo.reason` | `metadata.agnaraCode` | Message |
+| --- | --- | --- | --- | --- |
+| `invalid_input` | `-32602` | `INVALID_PARAMS` | `invalid_input` | Canonical caller-safe message |
+| `unauthenticated` | `-32603` | `UNKNOWN_ERROR` | `unauthenticated` | Canonical message |
+| `forbidden` | `-32603` | `UNKNOWN_ERROR` | `forbidden` | Canonical message |
+| `not_found` | `-32603` | `UNKNOWN_ERROR` | `not_found` | Canonical message |
+| `conflict` | `-32603` | `UNKNOWN_ERROR` | `conflict` | Canonical message |
+| `rate_limited` | `-32603` | `UNKNOWN_ERROR` | `rate_limited` | Canonical message |
+| `interaction_required` | `-32603` | `UNKNOWN_ERROR` | `interaction_required` | Fixed text "Interaction required"; no interaction request is serialized |
+| `unavailable` | `-32603` | `UNKNOWN_ERROR` | `unavailable` | Canonical message |
+| `timeout` | `-32603` | `UNKNOWN_ERROR` | `timeout` | Canonical message |
+| `internal_failure` | `-32603` | `INTERNAL_ERROR` | `internal_failure` | Fixed text "Internal error" |
+
+Only `invalid_input` and `internal_failure` use a JSON-RPC code whose
+meaning matches. The other eight categories share `-32603` because the SDK
+cannot emit anything else for them. A caller distinguishes them by
+`agnaraCode` and the canonical message, never by the code alone.
+
+`unauthenticated` here is a policy outcome after the host accepted a
+credential; host authentication failures are HTTP `401` (D5). Unexpected
+handler exceptions, output-contract violations and unrepresentable results
+reach this table only through the kernel's redacting result path, as
+`internal_failure`. `not_found` describes an application resource and is
+unrelated to `TaskNotFoundError`. A2A-03 asserts every row through the
+official client; A2A-03 did so at this pin.
+
+**Other operations**, as observed for the stateless fixture in A2A-01:
+
+| Operation | Outcome | Basis |
+| --- | --- | --- |
+| `GetTask`, `CancelTask` | `-32001` for any ID | Sections 3.1.3, 3.1.5, 3.3.2: does not exist or is not accessible |
+| `ListTasks` | Empty list, empty `nextPageToken`, after host authentication | Section 3.1.4 |
+| `SendStreamingMessage`, `SubscribeToTask` | `-32004` | Section 3.3.4, required |
+| Push-configuration methods (4) | `-32003` | Section 3.3.4, required |
+| `GetExtendedAgentCard` | `-32004` | Section 3.3.4, required with the flag false |
+
+### D7 — Limits and deadlines
+
+The admission gate reads at most a configured number of body bytes before
+the SDK parses, with a default of 1 MiB. At the inspected pin (protobuf
+7.36.2), the SDK's JSON parser refuses input `data` parameters nested more
+than 47 container levels with `-32602`, before invocation, across both the
+native `upb` (`cp310-abi3`) and pure-Python (`py3-none-any`) backends. By
+contrast, `SendMessageResponse` fails beyond 31 nested `dict` levels in
+`result` under native `upb` while accepting deeper nesting under the
+pure-Python backend selected on free-threaded CPython 3.15t (`cp315t`), and
+`upb` applies a higher limit to nested arrays than to nested objects. To keep
+the profile contract deterministic across interpreters, wheel variants and
+container shapes, the adapter enforces both ceilings explicitly (`47` nested
+container levels per input parameter in `normalize_input` and `31` nested
+container levels for `result` in `project_output`) before protobuf conversion,
+while also retaining the `SendMessageResponse` wrapper check as defense in
+depth so any lower binding limit returns the redacted `internal_failure`
+instead of raw SDK exception text. Applications whose outputs can nest beyond
+31 levels must not use this surface. Both figures remain bounded by the
+dependency pin and must be re-measured whenever protobuf or the SDK changes.
+Each invocation runs under a required, configured deadline with a default of
+30 seconds; expiry yields `timeout` through the existing cooperative deadline
+model ([deadlines](../API_DESIGN.md#deadlines-and-cancellation)). Deployments may lower these
+values. Raising them is allowed but documented as their own risk. These defaults
+are starting points to be measured in A2A-03, not benchmarked guarantees.
+
+### D8 — Agent Card publication
+
+The card is public, unsigned and identical for every caller. Composition
+requires explicit public metadata: card `name`, `description` and `version`,
+plus the skill's `id`, `name`, `description` and at least one tag (section 4.4,
+required fields). Missing metadata fails composition. Nothing falls back to
+docstrings, capability IDs or definition text, and hidden fields are filtered
+before construction (ADR 0046).
+
+The card publishes exactly one `AgentInterface` with binding `JSONRPC`,
+`protocolVersion` `"1.0"` and the URL supplied by the host; request headers
+never choose that URL. All capability flags are `false`. Input and output
+modes are `["application/json"]`. The ETag covers the full serialized public
+bytes, and the host chooses the `Cache-Control` policy; A2A-01 observed the SDK
+emitting none. Per-caller cards, signatures and the extended card need
+separate decisions.
+
+### D9 — Identifiers
+
+The response `messageId` is a random UUID generated per response. Client
+`messageId`, `metadata` and any tenant value are untrusted correlation data.
+They are never an Agnara execution identity, idempotency key, principal or
+resumption token, and they are not echoed into the response. The kernel's
+execution ID is not exposed on the wire. Transport idempotency
+(section 3.3.1, optional) is not offered.
+
+### D10 — Handler tier and lifecycle
+
+The adapter implements the SDK's lower-level `RequestHandler` interface rather
+than `DefaultRequestHandler`. For this profile, the default V2 handler's
+active-task, queue and store machinery would be configured and then never
+used, and its input-mode validation is off by default. The adapter's handler
+implements exactly D3–D6, and A2A-03 re-tests every check the default handler
+would otherwise have provided.
+
+The handler owns no background work and no task state. Each `SendMessage`
+awaits its invocation inside the request task, so cancellation of that task
+propagates to the owned work (RFC 0010 lifecycle). A socket disconnect is not
+itself task cancellation: the A2A-04b2 Uvicorn/h11 fixture does not cancel an
+active handler when the peer closes. The configured kernel deadline still
+cancels waiting work and releases invocation resources; an immediate
+disconnect-cancellation policy needs explicit host ownership. The host creates
+the SDK routes, admission gate, handler and container on one event loop inside
+its ASGI lifespan. On shutdown it stops accepting requests, lets in-flight
+invocations finish or cancels them at the deadline, closes SDK resources and
+then the container. No process-global registry is used.
+
+## Provisional surface
+
+Proposed ADR 0099 defines the provisional interface.
+
+### D1 — Stability: provisional
+
+Every `agnara_a2a` export is classified `provisional` in
+[public-api.json](../public-api.json), the first use of that term. A
+provisional name is governed, importable and checked like a stable one, but
+its signature and behaviour may change in a minor release after a reviewed
+decision. It is not part of the 1.x compatibility promise. A module is either
+entirely provisional or entirely stable; promotion to `stable` needs its own
+record after A2A-04b evidence.
+
+### D2 — Exports
+
+| Name | Kind | Mirrors |
+| --- | --- | --- |
+| `A2a(app, *, surface="default")` | Exposure declaration at the composition root | `Mcp` |
+| `A2a.skill(capability, /, *, id, name, description, tags)` | Publishes the surface's single capability | `Mcp.tool` |
+| `A2a.compile()` / `A2a.compile_surface()` | Returns the `A2aSkillExposure`, or it with its ADR 0070 record | `Mcp.compile*` |
+| `A2aSkillExposure` | Frozen capability plus explicit skill metadata | `McpToolExposure` |
+| `A2aAgentCard(name, description, version)` | Explicit agent-level card metadata | — |
+| `A2aDefinitionError` | Composition refusals, a `DefinitionError` | `McpToolDefinitionError` |
+| `build_a2a_app(exposure, plans, di_container, *, card, url, principals, challenge, timeout=30.0, max_body_bytes=1048576, card_cache_control=None)` | Returns an ASGI 3 application | `build_mcp_server` |
+| `A2A_PROTOCOL_VERSION`, `SUPPORTED_A2A_PROTOCOL_VERSIONS`, `A2A_PYTHON_SDK_VERSION` | Exact identities | MCP constants |
+
+A surface serves exactly one capability (ADR 0098 D2): a second `skill` call
+fails, and so does compiling an empty surface. Skill and card fields are
+required, non-empty and never derived from definition text (ADR 0098 D8). A
+capability declared with `Confirmation.REQUIRED` is refused at `skill` time
+(ADR 0098 D5). Unlike `Mcp`, there is no tool-name table to freeze, so
+`compile()` returns the single exposure rather than a mapping.
+
+### D3 — Principal resolver and challenge
+
+`principals` is a required `Callable[[Mapping[str, Any]], Principal | None]`
+over the ASGI scope, the same shape as the HTTP discovery and Explorer
+resolvers. The host authenticates in front of the application and leaves its
+result in the scope; the resolver maps it to a `Principal`. Returning `None`
+answers `401` with `challenge` as the `WWW-Authenticate` value before the body
+is read, which is the ADR 0098 D5 refusal. A surface that should be anonymous
+returns an explicit anonymous principal; there is no default. Any other return
+type is a programming error and raises `TypeError`.
+
+### D4 — Mounting and lifecycle
+
+`build_a2a_app` returns an ASGI application that answers JSON-RPC at its root
+and the public card at `/.well-known/agent-card.json`. The host mounts it at
+`url`, which the card publishes verbatim. The application owns no background
+work, no task state and no SDK resource needing shutdown; the host owns the DI
+container and closes it after the application's lifespan (ADR 0098 D10).
+`card_cache_control` passes the host's `Cache-Control` choice to the SDK's card
+route, which already emits an `ETag`.
+
+### D5 — Dependency pin
+
+`agnara-a2a` declares `a2a-sdk[http-server]==1.3.0`, under ADR 0010's exact-pin
+rule, and `docs/distributions.json` records it as the adapter's third-party
+requirement. The workspace lock resolves it jointly with every other member
+and adds protobuf 7.36.2, the runtime the ADR 0098 D7 ceilings were measured
+on. The adapter imports Starlette's `Router` and `Request` directly, because
+the SDK's route factories return Starlette routes; Starlette arrives through
+the `http-server` extra and is not declared separately. The kernel imports
+nothing new.
+
+## Disconnect ownership
+
+Proposed ADR 0100 bounds the opt-in host recipe.
+
+Recommend an **explicit host-owned policy around a dedicated A2A ASGI
+surface**, while retaining the current deadline-owned adapter behavior by
+default. The initial proposal/prototype was reviewed in PR #710; follow-up
+Issue #711 provides a copyable application-owned recipe and exact-source
+installed-wheel/host evidence. This is not a supported framework wrapper or
+public API, and it does not change this record's `Proposed` status.
+
+### D1 — Composition and authority
+
+The host chooses the policy at composition, after installing its trusted
+authentication result in the scope. A request cannot enable or disable it.
+The policy reads no credentials, selects no principal, evaluates no capability
+policy and classifies no business failure. The adapter and kernel retain all
+their existing authentication, materialization, authorization, DI and output
+contracts. Discovery metadata never grants authority.
+
+The application recipe wraps only HTTP POST calls to the dedicated surface. GET/card
+and lifespan traffic pass through with the original callables. It does not
+claim support for other middleware stacks, generic HTTP streaming, WebSockets,
+MCP, A2A tasks or other hosts and bindings.
+
+### D2 — One lazy receive owner with bounded buffering
+
+A request owns one application task and one receive-pump task in a
+`TaskGroup`. Only the pump calls the underlying ASGI `receive`. It starts
+reading only after the application first requests input. A refusal before
+that point can return without reading any body; starting an eager monitor
+before authentication would change that boundary and is rejected.
+
+A capacity permit and a one-slot FIFO allow at most one queued or currently
+being received event, in addition to whatever event the application already
+owns. The pump cannot read the next event while the slot is full. The original
+event object, bytes and `more_body` marker pass through unchanged and in order.
+There is no second JSON parser or whole-body copy. Existing host chunk limits
+and the adapter's total-body limit remain necessary; an event-count bound is
+not a new byte bound. All mutable state belongs to one request/event loop.
+
+If an application stops consuming an incomplete body while the slot is full,
+the pump deliberately does not drain more data merely to find a disconnect.
+Detection can then wait for the next application read. The target A2A gate
+consumes the body before entering a capability; a generic application that
+starts long work with unread input is outside this evidence.
+
+### D3 — Cancellation and joining
+
+When the receive owner observes `http.disconnect` before a terminal response
+has completed, it cancels the pending application task and joins its cleanup.
+It stops and joins the pump when the application ends. Success, application
+errors, receive/send errors and caller cancellation all leave through the same
+structured owner; no detached watcher or global connection registry is used.
+
+The outer host may suppress only the `CancelledError` it deliberately caused
+for a disconnected peer. Cancellation of the outer request owner still
+propagates, including when it races with disconnect-triggered cleanup.
+Non-cancellation exceptions propagate through `TaskGroup`; the recipe does
+not serialize their diagnostics or turn them into a canonical business error.
+An infrastructure error-response/logging policy remains the host's concern.
+
+### D4 — Completed responses and races
+
+Completion means the final `http.response.body` event with `more_body=False`
+has been accepted by the downstream `send`. Headers alone do not complete a
+response. A completed response or an already finished application wins over
+a later disconnect, and its remaining cooperative cleanup is joined without
+adding a disconnect cancellation.
+
+This matters because Uvicorn can return `http.disconnect` from `receive`
+after a response completes, even when this is not evidence of a new peer
+failure. The wrapper must not interrupt successful-response cleanup on that
+signal. A transport `send` error is preserved as an error, not fabricated as a
+capability outcome. Completion is an observed ASGI boundary, not proof that a
+remote client consumed or persisted the response.
+
+### D5 — Limits and effects
+
+Cancellation is cooperative. The policy cannot interrupt blocking synchronous
+code or force a handler/provider that suppresses cancellation to terminate.
+The kernel deadline and host shutdown ownership remain independent safeguards;
+the recipe adds no replacement timeout. Body size bounds do not establish
+a read-time bound for a slow peer; hosts still own appropriate admission and
+read/shutdown timeouts.
+
+Cancelling work does not roll back effects already performed, establish
+delivery, provide durable execution or make retries safe. Client message IDs
+remain untrusted correlation values, not idempotency keys (ADR 0098 D9).
+Applications must decide whether disconnect cancellation fits their operation
+and persistence contracts. The policy grants no authorization, confirmation or
+transactional guarantee.

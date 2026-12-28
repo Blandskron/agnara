@@ -117,3 +117,15 @@ agnara app create payments --with http,mcp,tasks
 without changing the conceptual model.
 
 Scaffolding is therefore part of the product architecture, not an afterthought.
+
+## Name and positioning
+
+**Agnara** uses the tagline “Capability-native Python for the agentic era.”
+Describe it as a protocol-neutral Python framework and link the
+[maturity matrix](docs/MATURITY.md) for supported surfaces. Keep comparisons
+technical and respectful. Suggested repository topics include `python`,
+`python314`, `api-framework`, `agentic-ai`, `mcp`, `a2a` and `openapi`.
+
+The preliminary 2026-08-31 name search did not establish trademark clearance.
+Check names, domains and package registries before commercial branding,
+acquisition, publication or trademark filing.

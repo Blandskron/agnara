@@ -6,6 +6,7 @@ import asyncio
 import json
 import os
 import subprocess
+import sys
 from collections.abc import Awaitable, Callable, MutableMapping
 from pathlib import Path
 from typing import Any
@@ -250,7 +251,16 @@ def test_clean_room_installs_wheels_without_workspace_source_discovery(tmp_path:
     wheelhouse.mkdir()
     workspace = Path(__file__).parents[3]
     build = subprocess.run(
-        ["uv", "build", "--all-packages", "--wheel", "--out-dir", str(wheelhouse)],
+        [
+            "uv",
+            "build",
+            "--python",
+            sys.executable,
+            "--all-packages",
+            "--wheel",
+            "--out-dir",
+            str(wheelhouse),
+        ],
         check=False,
         cwd=workspace,
         text=True,
@@ -260,7 +270,7 @@ def test_clean_room_installs_wheels_without_workspace_source_discovery(tmp_path:
 
     environment = tmp_path / "environment"
     created = subprocess.run(
-        ["uv", "venv", "--python", "3.14", str(environment)],
+        ["uv", "venv", "--python", sys.executable, str(environment)],
         check=False,
         text=True,
         capture_output=True,

@@ -29,10 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 NEW_MARKDOWN = (
     "docs/AGENT_GUIDE.md",
     "docs/AGENT_SELECTION.md",
-    "docs/CHOOSING_AGNARA.md",
-    "docs/AGENT_DISCOVERY.md",
     "docs/DOCUMENTATION_MCP.md",
-    "docs/AGENT_STARTERS.md",
     "docs/AGENT_DISCOVERY_BENCHMARK.md",
     "examples/README.md",
 )
@@ -40,8 +37,8 @@ NEW_MARKDOWN = (
 
 def test_version_and_index_metadata_match_documented_baseline() -> None:
     index = load_index()
-    assert index["version"] == "1.0.3"
-    assert index["release_commit"] == "c25d9eb5b2d432f652c4661a1925cb38baa63c82"
+    assert index["version"] == "1.0.4"
+    assert index["release_commit"] == "b6fa9f1a9df9f8f2940d7bc351a4d40295887686"
     for entry in index["documents"]:
         assert entry["version"] == index["version"]
         assert entry["title"] and entry["topic"] and entry["description"] and entry["audience"]
@@ -73,6 +70,7 @@ def test_source_change_is_detected_by_check_mode(tmp_path: Path) -> None:
         shutil.copy(path, tmp_path / path.name)
     for path in ROOT.glob("*.txt"):
         shutil.copy(path, tmp_path / path.name)
+    shutil.copy(ROOT / "index.html", tmp_path / "index.html")
     shutil.copytree(
         ROOT / "packages",
         tmp_path / "packages",
@@ -187,3 +185,21 @@ def test_benchmark_prompts_and_schema_are_valid_without_claimed_results() -> Non
             assert prompts["target_version"] in item["text"]
     Draft202012Validator.check_schema(json.loads((benchmark / "result.schema.json").read_text()))
     assert not (benchmark / "results.json").exists()
+
+
+def test_runnable_example_provenance_matches_104_baseline() -> None:
+    examples_readme = (ROOT / "examples/README.md").read_text(encoding="utf-8")
+    for stale in (
+        "unreleased checkout/candidate wheels",
+        "target unreleased fixes",
+        "current-checkout output fixes",
+    ):
+        assert stale not in examples_readme
+
+    a2a_example = (ROOT / "examples/a2a_service.py").read_text(encoding="utf-8")
+    assert "unreleased checkout" not in a2a_example
+    assert "1.0.3 A2A wheel" not in a2a_example
+
+    sqlite_guide = (ROOT / "docs/SQLITE_PERSISTENCE.md").read_text(encoding="utf-8")
+    assert "releases/tag/v1.0.4" in sqlite_guide
+    assert "releases/tag/v1.0.3" not in sqlite_guide

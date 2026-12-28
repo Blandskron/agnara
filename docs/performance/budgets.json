@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "documentation": "docs/performance/README.md",
+  "documentation": "PERFORMANCE.md",
   "checked_by": "scripts/check_performance_budgets.py",
   "methodology": {
     "summary": "Budgets are ratios between two scenarios measured in the same process and the same run. An absolute nanosecond limit is not portable between a workstation and a shared CI runner, so it would fail on a busy machine instead of on a regression.",

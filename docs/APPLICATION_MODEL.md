@@ -44,8 +44,8 @@ Workspace / Project
 ## Terminology
 
 The hierarchy illustrates architectural roles, not adapter availability. HTTP
-and MCP are implemented adapters; A2A has an unreleased provisional surface
-for one complete-result profile (ADR 0099); Events and Tasks remain reserved. See
+and MCP are implemented adapters. Agnara 1.0.4 added a provisional A2A
+complete-result profile (ADR 0099). Events is reserved and there is no task runtime. See
 [current maturity](MATURITY.md) before selecting a transport or runtime.
 
 ### Project
@@ -162,7 +162,7 @@ supports complete-result composition through a plan-supplied
 identity, context and invocation dependencies, and evaluates its own policy
 and confirmation requirement. Deadlines cannot be extended, and cancellation
 propagates through the awaited child. See the runnable
-[nested invocation guide](NESTED_INVOCATION.md) and
+[nested invocation guide](API_DESIGN.md#nested-invocation) and
 [ADR 0093](adr/0093-nested-capability-invocation-contract.md).
 
 This does not change the cross-app public module boundary or provide a bridge

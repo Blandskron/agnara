@@ -3,8 +3,8 @@
 The JSON files here are the reviewed source definitions for `main`, `develop`
 and `v*` release tags. They are version controlled so the intended enforced
 configuration is reviewable in the repository rather than only visible in
-GitHub settings. ADR 0092 found no active GitHub rulesets; Blandskron imports
-or updates these definitions after approving the governance PR.
+GitHub settings. The maintainer authorizes governance changes separately.
+Compare the live configuration with these definitions after applying changes.
 
 `protect-release-tags.json` makes every `v*` tag immutable: it blocks update,
 force-update and deletion. It deliberately does **not** restrict creation. The
@@ -16,16 +16,14 @@ in the repository creates release tags any more.
 
 ## Applying
 
-They can be imported through **Settings → Rules → Rulesets → New ruleset →
-Import a ruleset**, or with the API:
+For existing rulesets use the repository rulesets API to update the matching
+ID. Compare the name, branch, enforcement, bypass list and every rule first.
+Do not create an overlapping ruleset. Verify the effective rules separately:
 
 ```bash
-gh api --method POST repos/OWNER/REPO/rulesets \
-  --input .github/rulesets/protect-develop.json
+gh api repos/Blandskron/agnara/rules/branches/develop
+gh api repos/Blandskron/agnara/rules/branches/main
 ```
-
-To update an existing ruleset, `PUT` to
-`repos/OWNER/REPO/rulesets/<ruleset-id>` with the same payload.
 
 ## What they enforce
 
@@ -47,41 +45,21 @@ Both branches, identically:
 | `non_fast_forward` | Force pushes rejected |
 | `deletion` | The branch cannot be deleted |
 
-## Human approval is a commitment, not an enforced control
+## Profile A for a sole maintainer
 
-`required_approving_review_count` is `0`, and that is deliberate rather than an
-oversight. GitHub does not let a pull request author approve their own pull
-request, so on a repository with one human maintainer a required approval is
-not a stricter rule — it is a rule that can only be satisfied by having some
-other account approve the maintainer's own work. That would manufacture the
-review trail ADR 0092 exists to keep honest, which is worse than not enforcing
-it. `docs/releases/1.0-release-rehearsal.md` section 7 reached the same
-conclusion and this configuration follows it.
+`required_approving_review_count` is `0`. Manual diff review is a maintainer
+commitment, not an enforced control. See the [review procedure](../../GIT_WORKFLOW.md#pull-request-review-model).
 
-What is enforced instead is everything that does not require a second person:
-no direct pushes, `CI` green, the branch up to date with its base
-(`strict_required_status_checks_policy`), every review conversation resolved,
-no force push, no deletion.
+| PR control | Setting |
+| --- | --- |
+| `require_last_push_approval` | `false` |
+| `require_extra_approval_for_unattributed_changes` | `false` |
+| `require_code_owner_review` | `false` |
+| `required_reviewers` | `[]` |
+| `dismiss_stale_reviews_on_push` | `true` |
 
-So the review half of `Issue → branch → PR → CI → review → approval → merge` is
-a commitment the maintainer keeps, recorded in the PR's review trail, not a
-control the platform applies. `GIT_WORKFLOW.md` says the same thing in the same
-words, on purpose: the previous version of this file claimed one approval was
-required while the workflow documentation described a rule nothing enforced,
-and a governance document that overstates its own enforcement is worse than one
-that admits the gap.
-
-`dismiss_stale_reviews_on_push` and `require_last_push_approval` stay `true` in
-these definitions. With no approval required they gate nothing today; they are
-kept so that adding a second maintainer or a review bot is a one-line change to
-`required_approving_review_count` rather than a redesign.
-
-These JSON files are the reviewed source definitions. Applying them is a
-maintainer action through Settings or the API — this repository change does not
-silently mutate GitHub settings. All three are now applied and active:
-`protect-release-tags`, and `protect-develop`/`protect-main` as of #455
-(2026-09-22), confirmed by reading the live configuration back and diffing it
-field by field against these files.
+No second account is required. Revisit the profile when another independent
+maintainer becomes available or the risk profile changes.
 
 ## Why no bypass actors
 

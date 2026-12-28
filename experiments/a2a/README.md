@@ -5,7 +5,7 @@ not an Agnara adapter or application example. The
 [report](../../docs/research/a2a-initial-feasibility.md) owns conclusions and limits.
 This probe adds no `agnara_a2a` API and uses its own isolated SDK environment.
 The current checkout separately declares the adapter's SDK dependency and
-provisional exports under [ADR 0099](../../docs/adr/0099-a2a-provisional-public-surface.md).
+provisional exports under [ADR 0099](../../docs/rfc/0010-a2a-initial-projection.md#provisional-surface).
 Use the [current guide](../../docs/A2A_SERVICE.md) for application instructions;
 the retained experiment does not own current package status.
 
@@ -55,7 +55,7 @@ or proposal to change Agnara's domain semantics.
 ## A2A-03 adapter fixture
 
 [fixture.py](fixture.py) is an internal, experiment-only implementation of the
-[ADR 0098](../../docs/adr/0098-a2a-complete-result-projection.md) profile. It
+[ADR 0098](../../docs/rfc/0010-a2a-initial-projection.md#wire-contract) profile. It
 consists of an admission gate in front of the SDK, a context builder that
 passes only the resolved principal and the `A2A-Version` header, and a no-task
 `RequestHandler`. That handler invokes compiled Agnara plans through public
@@ -86,7 +86,7 @@ The fixture is not an `agnara-a2a` API, example or support claim.
 ## Host disconnect policy checkpoint
 
 The [original prototype](https://github.com/Blandskron/agnara/blob/46307ea2635b6c7799ec92d1afab87e4308a4205/experiments/a2a/disconnect_policy.py)
-for [ADR 0100](../../docs/adr/0100-opt-in-host-disconnect-cancellation.md) is
+for [ADR 0100](../../docs/rfc/0010-a2a-initial-projection.md#disconnect-ownership) is
 preserved in Git. Following review of PR #710, its implementation moved to the
 application-owned [companion module](../../examples/a2a_disconnect.py) in #711;
 there is no duplicate implementation or experiment import in application code.

@@ -57,7 +57,7 @@ python scripts/check_distributions.py --workspace "$PWD" --dist dist/ \
     --expected-version <target-version>
 uv venv --python 3.14 <external>/.venv
 uv pip install --python <external>/.venv/bin/python \
-    "mcp==2.2.0" "opentelemetry-api>=1.45.1,<2"
+    "mcp==2.2.0" "opentelemetry-api>=1.45.2,<2"
 uv pip install --python <external>/.venv/bin/python \
     --no-index --find-links dist/ dist/*.whl
 <external>/.venv/bin/python -I scripts/check_distributions.py \
@@ -328,14 +328,14 @@ mechanism.
 ## Free-threading gate
 
 Free-threaded validation remains research, not a current support claim.
-The [Python 3.15 research plan](docs/research/python-315-readiness.md)
+The [Python 3.15 research plan](ROADMAP.md#python-315-readiness)
 separates conventional interpreter compatibility, free-threaded core checks
 and ecosystem checks. No new CI lane or Python support declaration follows
 from documenting that plan; the required baseline remains Python >=3.14.
 
 Failures must not be hidden by re-enabling the GIL. A run whose dependencies
 enable it is not free-threaded evidence. The
-[support declaration gate](docs/research/python-315-readiness.md#p315-12--support-declaration)
+[support declaration gate](ROADMAP.md#p315-12--support-declaration)
 also keeps conventional 3.15 support separate from free-threaded maturity.
 
 ## Merge governance gate
@@ -358,7 +358,7 @@ not close it, because GitHub auto-closes only on the default branch.
 
 A single-agent self-review is not represented as an independent GitHub approval.
 
-Where independent reviewer identities exist, use them for formal approval.
+Follow [Profile A](GIT_WORKFLOW.md#pull-request-review-model) for manual diff review and critical risk acceptance.
 
 ## Changelog and release consistency gate
 

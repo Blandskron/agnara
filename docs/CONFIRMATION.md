@@ -87,7 +87,7 @@ or the effect. A later validation, resource, handler or cancellation failure
 does not restore it. This example deliberately requires fresh approval for
 another attempt. Approval consumption is not a transaction with the business
 effect and does not provide exactly-once execution or idempotency; see the
-[direct idempotency guide](DIRECT_IDEMPOTENCY.md) for the separate contract.
+[direct idempotency guide](API_DESIGN.md#direct-idempotency) for the separate contract.
 
 ## Request interaction or deny evidence
 

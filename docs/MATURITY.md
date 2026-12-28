@@ -1,20 +1,8 @@
 # Subsystem Maturity
 
-This document answers one question: **what exists today?**
-
-It is the authoritative status record. `ROADMAP.md` says where Agnara is
-going, `docs/INITIATIVES.md` says in what order, and this file says what is
-true now. When they disagree, this file wins and the others are wrong.
-
-Every status below was verified against the code on the commit that last
-edited this file, not against another document. Where a status is qualified,
-the qualification is the point: "the runtime propagates cancellation" and
-"the runtime offers a cancellation API" are different claims, and conflating
-them is how a framework acquires documentation nobody trusts.
-
-`tests/architecture/test_documentation_consistency.py` checks the parts of
-this table a machine can check, so a package cannot quietly gain or lose a
-public surface without this file failing.
+This is the status record for the current checkout. The [backlog](../BACKLOG.md)
+tracks pending work. `tests/architecture/test_documentation_consistency.py`
+checks the public surface counts against the installed packages.
 
 ## Vocabulary
 
@@ -36,19 +24,22 @@ A subsystem with no entry is `RESEARCH` by default. Absence is not a promise.
 | Package | Status | Published to PyPI | Public names | Notes |
 | --- | --- | --- | --- | --- |
 | `agnara` | `IMPLEMENTED` | yes | 41 | Standard-library kernel. [Plan tests](../tests/unit/execution/test_plan.py) and the subsystem table below define the implemented boundary; durable execution, delegation and cross-application composition remain absent. |
-| `agnara-http` | `IMPLEMENTED` | yes | 14 | [Public composition tests](../tests/http/test_public_composition.py) cover the stable API; HTTP/SSE, OpenAPI, documentation UIs and filtered Explorer are implemented. WebSockets are absent; third-party provider extension and JSON discovery remain internal. |
+| `agnara-http` | `IMPLEMENTED` | yes | 14 | [Public composition tests](../tests/http/test_public_composition.py) cover the stable API; HTTP/SSE, experimental WebSockets, OpenAPI, documentation UIs and filtered Explorer are implemented. Third-party provider extension and JSON discovery remain internal. |
 | `agnara-mcp` | `IMPLEMENTED` | yes | 20 | [Pinned SDK tests](../tests/mcp/test_sdk_conformance.py) cover bounded tool discovery/invocation. No MRTR resumption, Tasks extension or packaged network-transport lifecycle; see the MCP table and conformance guide. |
-| `agnara-cli` | `IMPLEMENTED` | yes | 4 | [Project generation tests](../tests/cli/test_project_create.py) and `tests/cli/` cover scaffolding and introspection. Static `doctor` diagnostics are implemented in the unreleased checkout; an explicit runtime mode checks composition and manifest app registration. A development-server command remains absent. |
+| `agnara-cli` | `IMPLEMENTED` | yes | 4 | [Project generation tests](../tests/cli/test_project_create.py) and `tests/cli/` cover scaffolding and introspection. Static `doctor` diagnostics are available; an explicit runtime mode checks composition and manifest app registration. A development-server command remains absent. |
 | `agnara-telemetry` | `IMPLEMENTED` | yes | 2 | [Metrics](../tests/telemetry/test_metrics.py) and [tracing tests](../tests/telemetry/test_tracing.py) cover explicit hooks. SDK/provider/exporter setup, propagation and shutdown remain host-owned. |
-| `agnara-a2a` | `EXPERIMENTAL` | yes | 8 | Unreleased checkout. [Surface tests](../tests/a2a/test_a2a_surface.py) drive the ADR 0098 complete-result profile through the pinned official client in process: one capability per surface, JSON-RPC at revision 1.0, no tasks, streaming or push notifications. Every export is `provisional` (ADR 0099). [Runnable guide](A2A_SERVICE.md) and installed candidate-wheel consumers run in the existing cross-platform test matrix. [Loopback tests](../tests/a2a/test_a2a_network.py) measure Uvicorn 0.52.4/h11, including disconnects and graceful shutdown. Post-entry peer disconnect relies on kernel deadline cleanup, not immediate request cancellation; no A2A support is claimed. The published 1.0.3 wheel is still the empty namespace. |
-| `agnara-events` | `PLANNED` | yes | 0 | [Namespace](../packages/agnara-events/src/agnara_events/__init__.py) reserved; no event publication, broker integration or AsyncAPI runtime. Not a completed adapter. |
+| `agnara-a2a` | `EXPERIMENTAL` | yes | 8 | Provisional since 1.0.4. [Surface tests](../tests/a2a/test_a2a_surface.py) drive the ADR 0098 complete-result profile through the pinned official client in process: one capability per surface, JSON-RPC at revision 1.0, no tasks, streaming or push notifications. Every export is `provisional` (ADR 0099). [Runnable guide](A2A_SERVICE.md) and installed candidate-wheel consumers run in the existing cross-platform test matrix. [Loopback tests](../tests/a2a/test_a2a_network.py) measure Uvicorn 0.52.4/h11, including disconnects and graceful shutdown. Post-entry peer disconnect relies on kernel deadline cleanup, not immediate request cancellation; no A2A support is claimed. |
+| `agnara-events` | `EXPERIMENTAL` | yes | 19 | Provisional under ADR 0101/0103. Inbound CloudEvents 1.0 structured-mode decoder, 13-outcome manual settlement, cooperative shutdown and opt-in AsyncAPI 3.1.0 / Draft-07 projection; zero broker dependencies. Covered by `tests/events/`, [inbound guide](EVENTS_INBOUND.md) and a live RabbitMQ 4.2.5 / `aio-pika` 9.6.1 round-trip fixture; no event publishing, binary mode, batching, streaming or confirmation channel is supported. |
+
+The [Events compatibility review](rfc/0011-event-initial-projection.md#compatibility-review-2026-12-10)
+retained provisional status for the adapter's public surface. A stability
+proposal requires wider host and upgrade evidence.
 
 `IMPLEMENTED` means the stated contract works with test evidence; it does not
 mean every proposed feature or roadmap item is complete. Five packages expose
-implemented, bounded public surfaces. A2A has an experimental, provisional
-surface in this checkout and Events remains a reserved namespace; neither is a
-supported adapter, even though both distributions can be built, installed and
-imported.
+implemented, bounded public surfaces. A2A and Events have experimental,
+provisional surfaces in this checkout; neither is a stable adapter, even though
+all seven distributions can be built, installed and imported.
 
 Package verification starts with `scripts/check_distributions.py`, which
 checks the seven-package publication inventory, metadata, exact core pins,
@@ -59,18 +50,16 @@ check dependency direction. These checks complement the behavioral suites;
 a successful build alone is not completion evidence. Reproduce validation
 with the commands in [QUALITY_GATES.md](../QUALITY_GATES.md).
 
-All seven distributions have a published synchronized 1.0.3 set. This table
-describes the current repository, including subsequent changes under
-`CHANGELOG.md` `[Unreleased]`; it is not an inventory of a historical wheel.
-Historical release reconstruction uses Git tags or GitHub Releases. No next
-publication target has been selected. The published namespaces do not imply
-an implemented A2A or event adapter.
+All seven distributions have a synchronized published 1.0.4 set. The
+[1.0.4 manual](../index.html) covers that release. This matrix also covers
+unreleased checkout changes recorded in [the changelog](../CHANGELOG.md).
 
 Every distribution's public surface is classified in
 `docs/public-api.json` and enforced in both directions by the release gate:
-174 classified exports across 13 modules: 166 `stable` and the 8 `provisional`
-`agnara_a2a` names. Those entries are
-import paths rather than distinct symbols: 174 names are reachable at 174 canonical paths,
+193 classified exports across 13 modules: 166 `stable`, the 8 `provisional`
+`agnara_a2a` names, and the 19 `provisional` `agnara_events` names. Those
+entries are import paths rather than distinct symbols: 193 names are reachable
+at 193 canonical paths,
 because a name is classified once per module it can be imported from.
 `agnara-cli` has four governed names; implementation helpers are not public
 imports (ADR 0076).
@@ -87,7 +76,7 @@ The fourteen public exports follow the 1.x compatibility contract.
 
 | Subsystem | Status | Evidence and limits |
 | --- | --- | --- |
-| Capability declaration and metadata | `IMPLEMENTED` | Effects, risk, confirmation, idempotency, scopes. RFC 0001. |
+| Capability declaration and metadata | `IMPLEMENTED` | Effects, risk, confirmation, idempotency and scopes. |
 | Capability identity | `IMPLEMENTED` | `<namespace>.<name>`; namespace is the owning app. ADR 0065. |
 | Capability registry and freeze | `IMPLEMENTED` | ADR 0005. Registration closes at `compile()`. |
 | App / bounded-context model | `IMPLEMENTED` | `App`, `AppDescriptor`, `Agnara.include`. ADR 0011, ADR 0065. |
@@ -102,12 +91,12 @@ The fourteen public exports follow the 1.x compatibility contract.
 | Policy engine | `IMPLEMENTED` | Pre-handler evaluation, scopes, principals, confirmation. ADR 0024. |
 | Confirmation requirements | `IMPLEMENTED` | Declaration and verification; no durable pending-approval state. |
 | Telemetry hooks | `IMPLEMENTED` | Start and terminal events. ADR 0023. No span model in the kernel. |
-| Unified exposure model | `IMPLEMENTED` | `agnara.exposure`: neutral identity, per-surface adapter compilation, one frozen availability registry. ADR 0070, RFC 0006. Both shipped adapters go through it. |
+| Unified exposure model | `IMPLEMENTED` | `agnara.exposure`: neutral identity, per-surface adapter compilation, one frozen availability registry. ADR 0070. Both shipped adapters go through it. |
 | Introspection snapshot | `IMPLEMENTED` | Versioned, frozen, no runtime objects reachable. ADR 0045. Exposures are derived from the frozen exposure registry. |
 | Discovery visibility | `IMPLEMENTED` | Per-field publication decisions. ADR 0046. |
 | Execution identity | `IMPLEMENTED` | ADRs 0087, 0088 and 0091. Each `ExecutionContext` owns an opaque runtime-generated identity; direct idempotency reuse adopts the claimed logical identity while each lifecycle invocation retains a fresh telemetry `invocation_id`. Caller metadata cannot choose it. HTTP returns only the generated identity in `agnara-execution-id`; HTTP/MCP request IDs are bounded untrusted correlation only, never execution selection, authority or idempotency proof. |
 | Idempotency | `IMPLEMENTED` for explicit direct complete-result invocation; `PLANNED` for adapter projections | ADRs 0089 and 0091 define atomic capability/principal/key/fingerprint transitions and an explicit `ExecutionContext` option. An `Idempotency.YES` direct capability claims before dependencies and handler work, reuses completed successes, abandons failures/cancellation, and fails closed on store or stale-codec errors. The reusable store conformance suite fixes TTL start and inclusive expiry semantics, deterministic races and bounded cleanup; the in-memory reference store remains process-local. HTTP/MCP accept no idempotency key or selector. |
-| Streaming results | `IMPLEMENTED` (kernel and HTTP SSE) | ADR 0084, ADR 0085, ADR 0086, RFC 0009. `open_stream` owns a declared async generator: pull-based demand with no kernel buffer, policy and input validation before the first unit, `StreamInterrupted` for failure after output, and an explicit `StreamTerminal`. `output=...` declares and validates each unit before delivery; omitted output is the intentional unconstrained `Any` contract. `Http.sse` projects it over HTTP with a delayed response start, one `message` event per unit, an explicit terminal event and owned disconnect handling; MCP, A2A, events and WebSockets do not project it. |
+| Streaming results | `IMPLEMENTED` (kernel and HTTP SSE); `EXPERIMENTAL` (WebSockets) | ADR 0084, ADR 0085, ADR 0086, ADR 0104, RFC 0009. `open_stream` owns a declared async generator: pull-based demand with no kernel buffer, policy and input validation before the first unit, `StreamInterrupted` for failure after output, and an explicit `StreamTerminal`. `output=...` declares and validates each unit before delivery; omitted output is the intentional unconstrained `Any` contract. `Http.sse` projects it over HTTP with a delayed response start, one `message` event per unit, an explicit terminal event and owned disconnect handling; `Http.websocket` (experimental) projects it over ASGI 3.0 WebSockets with fail-closed `Origin` validation and pre-accept first pull. MCP, A2A and events do not project it. |
 | Audit trail | `PLANNED` | The word appears in docstrings; there is no audit system. |
 | Capability-to-capability composition | `IMPLEMENTED` for same-snapshot complete results | ADR 0093. `CapabilityRuntime` accepts one frozen capability snapshot and only its identity-matching compiled plans, then injects an invocation-scoped `CapabilityInvoker`; each child has fresh identity/context and its own policy, confirmation, validation and DI lifecycle. A child receives a detached direct actor and only a bounded correlation label: parent confirmation/idempotency, raw invocation metadata and delegation evidence do not cross. Deadline may only shorten, cancellation propagates through nested work, and direct/indirect recursion or depth exhaustion are refused before the next effect. A streaming target returns a canonical conflict before producer start; a streaming parent cannot receive an invoker. Delegation, stream and cross-app composition remain unsupported. |
 | Multi-tenancy | `RESEARCH` | No tenant concept anywhere in the kernel. |
@@ -123,7 +112,7 @@ The fourteen public exports follow the 1.x compatibility contract.
 | Request binding | `IMPLEMENTED` | Path, query, header, JSON body, cookie, form field and file upload. ADR 0026, ADR 0072. Repeated values and collections are refused by decision. |
 | Response serialization | `IMPLEMENTED` | Deterministic success responses. ADR 0027. |
 | RFC 9457 problem responses | `IMPLEMENTED` | ADR 0028, ADR 0030. |
-| OpenAPI projection | `IMPLEMENTED` | Deterministic input/output projection, pinned against a fixture. Unreleased HTTP adopts compiled output schemas for published 200 JSON bodies (proposed ADR 0097); Any stays unconstrained, HEAD/204 stay bodyless and SSE operations are omitted. ADR 0032 and the HTTP composition guide. |
+| OpenAPI projection | `IMPLEMENTED` | Deterministic input/output projection, pinned against a fixture. HTTP uses compiled output schemas for published 200 JSON bodies (proposed ADR 0097); Any stays unconstrained, HEAD/204 stay bodyless and SSE operations are omitted. ADR 0032 and the HTTP composition guide. |
 | Documentation providers | `IMPLEMENTED` | Swagger UI, ReDoc and Scalar, vendored and version-pinned. ADR 0036-0040. |
 | Discovery endpoint | `IMPLEMENTED` | ADR 0049. |
 | Explorer | `IMPLEMENTED` | Read-only shell. ADR 0052. |
@@ -131,7 +120,7 @@ The fourteen public exports follow the 1.x compatibility contract.
 | Public composition API | `IMPLEMENTED` | Fourteen stable exports compose and compile an ASGI application through supported entry points. ADR 0071. |
 | Cookies, forms, multipart, uploads | `IMPLEMENTED` | Public binding sources with bounded in-memory bodies and multipart part count. ADR 0072. |
 | SSE streaming projection | `IMPLEMENTED` | ADR 0085. `Http.sse` is a GET-only, bounded projection with delayed response commitment, one message per unit, one explicit terminal event, no replay/keepalive policy, pull-based demand and owned disconnect cleanup. `tests/http/test_sse.py` supplies ASGI conformance evidence. |
-| WebSockets | `PLANNED` | The ASGI boundary handles no `websocket` scope, and WebSocket streaming still needs its own decision. |
+| WebSockets | `EXPERIMENTAL` | ADR 0104. `Http.websocket` projects one streaming capability over ASGI 3.0 WebSockets with fail-closed `allowed_origins` validation, handshake-bound inputs (`PATH`, `QUERY`, `HEADER`, `COOKIE`), pre-accept first pull, UTF-8 JSON text frames (`unit`, `terminal`, `interrupted`), a `65_536`-byte default `max_frame_bytes` ceiling, pull-coupled `send`/`receive` cancellation, and no subprotocol negotiation or OpenAPI projection. Covered by `tests/http/test_websocket.py` (ASGI + RFC 6455 TCP loopback). |
 | Middleware / interceptors | `DEFERRED` | No extension point, deliberately: ADR 0072 keeps cross-cutting concerns at the ASGI layer, which already wraps an `HttpApplication`. |
 | CORS, compression, static files, proxy headers, trusted hosts | `DEFERRED` | None present. ADR 0072 records where each belongs instead: the reverse proxy, the ASGI server, or ASGI middleware around the application. |
 | Content negotiation, conditional and range requests | `RESEARCH` | None present. |
@@ -162,12 +151,12 @@ The fourteen public exports follow the 1.x compatibility contract.
 | --- | --- | --- |
 | CLI scaffolding | `IMPLEMENTED` | `project create`, `app create`, architectures, `--with`, profiles, aliases. |
 | CLI introspection | `IMPLEMENTED` | `apps`, `inspect`, `graph`, `schema openapi`, `context`. |
-| CLI static diagnostics | `IMPLEMENTED` (unreleased checkout) | `doctor` reports interpreter, manifest, contained app paths and synchronized installed HTTP/MCP metadata without imports or writes. Proposed ADR 0096. Runtime registration, DI cycles, protocol configuration, architecture rules, transitive dependencies and the manifest Python constraint remain unchecked. |
-| CLI runtime composition diagnostics | `IMPLEMENTED` (unreleased checkout) | Opt-in `doctor --runtime` imports and compiles a trusted explicit target and compares declared app names and available descriptor modules with registered apps. No invocation or host startup. |
+| CLI static diagnostics | `IMPLEMENTED` | `doctor` reports interpreter, manifest, contained app paths and synchronized installed HTTP/MCP metadata without imports or writes. Proposed ADR 0096. Runtime registration, DI cycles, protocol configuration, architecture rules, transitive dependencies and the manifest Python constraint remain unchecked. |
+| CLI runtime composition diagnostics | `IMPLEMENTED` | Opt-in `doctor --runtime` imports and compiles a trusted explicit target and compares declared app names and available descriptor modules with registered apps. No invocation or host startup. |
 | Project manifest | `IMPLEMENTED` | `agnara.toml`. ADR 0059. No schema version field yet. |
-| Telemetry bridges | `IMPLEMENTED` | Optional OpenTelemetry metrics and spans. `tests/integration/telemetry/` proves one FastAPI 0.141.1 host trace with nested capability spans, concurrent isolation, stream terminal closure and redaction using SDK 1.45.1 in-memory export. Host extraction, providers, exporters and shutdown remain application-owned; compilation, nested invocation and streaming are additionally proven in an interpreter where `opentelemetry` is unimportable. No network-exporter or framework-support claim follows. ADR 0054-0058. |
-| A2A | `EXPERIMENTAL` (unreleased checkout) | ADR 0098 complete-result profile behind provisional `agnara_a2a` exports (ADR 0099); official-client in-process and bounded Uvicorn/h11 loopback evidence. The unwrapped host relies on kernel deadline cleanup after a post-entry peer disconnect. The opt-in [application-owned recipe](A2A_SERVICE.md#try-the-opt-in-recipe) adds cooperative disconnect cancellation with exact-source installed-wheel/host evidence; it is not a public API or support promotion. Tasks, streaming, push notifications, extended or signed cards and other bindings are absent. |
-| Events / AsyncAPI | `PLANNED` | Namespace reserved. |
+| Telemetry bridges | `IMPLEMENTED` | Optional OpenTelemetry metrics and spans. `tests/integration/telemetry/` proves one FastAPI 0.141.1 host trace with nested capability spans, concurrent isolation, stream terminal closure and redaction using SDK 1.45.2 in-memory export. Host extraction, providers, exporters and shutdown remain application-owned; compilation, nested invocation and streaming are additionally proven in an interpreter where `opentelemetry` is unimportable. No network-exporter or framework-support claim follows. ADR 0054-0058. |
+| A2A | `EXPERIMENTAL` | ADR 0098 complete-result profile behind provisional `agnara_a2a` exports (ADR 0099); official-client in-process and bounded Uvicorn/h11 loopback evidence. The unwrapped host relies on kernel deadline cleanup after a post-entry peer disconnect. The opt-in [application-owned recipe](A2A_SERVICE.md#try-the-opt-in-recipe) adds cooperative disconnect cancellation with exact-source installed-wheel/host evidence; it is not a public API or support promotion. Tasks, streaming, push notifications, extended or signed cards and other bindings are absent. |
+| Events / AsyncAPI | `EXPERIMENTAL` | ADR 0101/0103 provisional inbound CloudEvents 1.0 structured-mode consumer and opt-in AsyncAPI 3.1.0 / Draft-07 projector (`agnara_events`); broker SDKs and retry topology stay host-owned. No event publication, binary mode, batching or stability commitment. |
 | Tasks and durable execution | `RESEARCH` | No package, no abstraction. |
 | Workflows | `RESEARCH` | Whether Agnara should own one is undecided. |
 | Realtime | `RESEARCH` | |
@@ -191,7 +180,7 @@ The fourteen public exports follow the 1.x compatibility contract.
 | Cross-platform CI | `IMPLEMENTED` | Linux, macOS, Windows. |
 | Packaging gate | `IMPLEMENTED` | Builds and inspects all seven wheels/sdists, then installs all seven wheels outside the workspace with first-party index access disabled. |
 | Release readiness program | `IMPLEMENTED` | Evidence expires against the commit it was recorded on. |
-| Benchmarks | `IMPLEMENTED` | Six benchmark programs are inventoried in `docs/benchmarks/coverage.md`. `runtime_paths.py` covers registration/freeze, compilation, DI, policies, identity, idempotency, composition, embedding and stream phases. |
+| Benchmarks | `IMPLEMENTED` | Seven benchmark programs are inventoried in [Performance](../PERFORMANCE.md#coverage). `runtime_paths.py` covers registration/freeze, compilation, DI, policies, identity, idempotency, composition, embedding and stream phases. |
 | Performance budgets | `IMPLEMENTED` | `docs/performance/budgets.json` holds 15 calibrated core limits enforced by `scripts/check_performance_budgets.py`. CI first proves a synthetic over-budget artifact fails. Each release still needs current CI evidence and review. |
 | Property testing and fuzzing | `IMPLEMENTED` | Bounded, derandomized property and fuzz regression lanes cover routing, schemas, dependency graphs, capability identity and idempotency; they are not continuous fuzzing or formal verification. |
 | Protocol conformance suites | `IMPLEMENTED` | The MCP adapter runs its version-pinned SDK/conformance coverage in CI. This is adapter-level evidence, not an upstream network-transport suite or a claim of complete protocol conformance. |

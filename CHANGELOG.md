@@ -5,6 +5,107 @@ full history are available through Git tags and GitHub Releases.
 
 ## [Unreleased]
 
+### Added
+
+- Add a [Tachyon profiling driver and stream opening investigation](PERFORMANCE.md#stream-opening-and-tachyon-profiles) for conventional CPython 3.15 (#865).
+
+- Publish [paired 3.15 and 3.15t core measurements](PERFORMANCE.md#free-threaded-core-results) for Linux, Windows and macOS (#861).
+
+- Add experimental paired CPython `3.14.11` vs `3.15.3` benchmarking
+  (`scripts/run_python_315_benchmarks.py`,
+  `.github/workflows/python-315-benchmarks.yml`) across Linux, Windows and
+  macOS, publishing the `P315-04` report
+  (`PERFORMANCE.md#python-315-results`) with zero distribution confounds
+  and all 15 `3.14` performance budgets satisfied. Existing budgets remain
+  unchanged.
+
+- Add experimental conventional CPython 3.15 and independent free-threaded
+  CPython 3.15t `Core` (clean-room zero-dependency `agnara` wheel plus
+  8-thread barrier concurrency, deadline, cancellation and DI/idempotency
+  cleanup checks) and `Ecosystem` validation lanes across Linux, Windows and
+  macOS, publishing the 86-row `3.15`/`3.15t` dependency matrices and `P315-02`
+  validation report. Installed wheel and host integration tests use the
+  interpreter running pytest. The free-threaded ecosystem lane reports the
+  pytest result even if the browser suite fails. The required CI baseline
+  remains Python 3.14.
+
+- Accept ADR 0104 and add the experimental `Http.websocket` ASGI 3.0
+  streaming projection in `agnara-http` with fail-closed `allowed_origins`
+  validation, handshake-bound inputs (`PATH`, `QUERY`, `HEADER`, `COOKIE`),
+  pre-accept first pull, UTF-8 JSON text frames (`unit`, `terminal`,
+  `interrupted`), `max_frame_bytes=65_536` default ceiling, pull-coupled
+  disconnect/unexpected-frame cancellation, and `tests/http/test_websocket.py`
+  (in-memory ASGI conformance and RFC 6455 TCP loopback verification).
+
+- Add the searchable Agnara 1.0.4 manual at the repository root for GitHub
+  Pages and consolidate duplicate navigation and planning documentation.
+
+- Implement the EVT-03/EVT-04 inbound event projection in `agnara-events`
+  (strict CloudEvents 1.0 JSON decoder, broker-neutral delivery/settlement
+  consumer covering all 13 ADR 0101 outcome rows and cooperative shutdown, and
+  opt-in AsyncAPI 3.1.0 / Draft-07 projection), exposing 19 `provisional`
+  exports under proposed ADR 0103 alongside `examples/events_inbound.py`,
+  `docs/EVENTS_INBOUND.md`, installed candidate-wheel dogfooding
+  (`tests/reference_apps/events_guide.py`), discovery index / Documentation MCP
+  coverage (`docs/index.json`), `tests/events/`, and the live RabbitMQ 4.2.5 /
+  `aio-pika` 9.6.1 probe. `agnara-events` retains zero broker dependencies.
+
+### Changed
+
+- Adopt [Blandskron GitFlow Profile A](GIT_WORKFLOW.md#pull-request-review-model)
+  for single-account maintainer review on `main` and `develop`. Keep PRs,
+  strict CI and resolved conversations mandatory (#873).
+
+- Consolidate invocation examples in the [API design guide](docs/API_DESIGN.md), HTTP streams in [HTTP composition](docs/HTTP_COMPOSITION.md) and discovery in the [CLI guide](docs/CLI_SPEC.md). The [ADR index](docs/adr/README.md) links original adapter proposals.
+
+- Find historical proposals by number in the [ADR](docs/adr/README.md) and [RFC](docs/rfc/README.md) indexes. Their original texts are pinned to Git revisions.
+
+- Consolidate research criteria in [Roadmap](ROADMAP.md), benchmark methods and budgets in [Performance](PERFORMANCE.md), and Python validation reports in [one evidence file](docs/research/python-315-validation.md).
+
+- Accept ADR 0101 (initial inbound event projection) and ADR 0102
+  (application-owned durable execution recovery).
+
+- Retire answered RFCs to linked Git history and consolidate discovery,
+  schema and adapter guidance around their current contracts.
+
+- Align agent discovery and the local documentation MCP corpus with the
+  published 1.0.4 API. The loader still accepts frozen 1.0.3 snapshots.
+
+- Align the root `index.html` 1.0.4 reference manual UX/UI with Blandskron brand
+  guidelines v1.0, adding self-hosted visual tokens, accessible light/dark theme
+  switching, keyboard search shortcuts, active navigation tracking, and copyable
+  code blocks while preserving all 1.0.4 API content.
+
+### Fixed
+
+- Enforce ADR 0098's 47-level input and 31-level output nesting ceilings
+  explicitly in `agnara-a2a` before protobuf conversion, keeping refusal and
+  redaction behavior deterministic across native `upb` (`cp310-abi3`) and
+  pure-Python (`py3-none-any`, including free-threaded CPython 3.15t)
+  `protobuf` backends.
+
+- Harden `agnara-events` boundaries against unpaired Unicode surrogates in
+  CloudEvents JSON, exposure metadata, and AsyncAPI exports; restrict
+  `subscription_id` to safe RFC 6901 pointer characters; bound AsyncAPI schema
+  translation depth (`32`), duplicate `required` entries, and contradictory
+  numeric/length bounds; and add deterministic Hypothesis adversarial fuzzing
+  in `tests/property/test_events_adversarial.py`.
+
+- Require OpenTelemetry API 1.45.2 or later in the 1.x line for the telemetry
+  and MCP adapters and the standalone documentation MCP server. This covers
+  [GHSA-mf5v-w3w3-f6cg](https://github.com/advisories/GHSA-mf5v-w3w3-f6cg)
+  in the SDK's trace-context extraction. The workspace uses API and SDK
+  1.45.2 with semantic conventions 0.66b2.
+
+- Reject unpaired Unicode surrogates before writing plain or pretty OpenAPI
+  byte exports.
+
+- Reject duplicate JSON object keys in serialized OpenAPI targets before the
+  CLI writes an export.
+
+- Treat `SystemExit` from CLI target evaluation as a failure, including when a
+  target requests exit code zero before inspection or OpenAPI export finishes.
+
 ## [1.0.4] - 2026-11-10
 
 ### Fixed

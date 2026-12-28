@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -18,9 +19,12 @@ ADDITIONAL_GUIDES = ("fastapi_embedding.py", "sqlite_persistence.py")
 STRUCTURED_GUIDES = (
     ("a2a_service.py", "a2a_guide.py", "A2A_GUIDE_ARTIFACT_OK"),
     ("a2a_disconnect.py", "a2a_disconnect_guide.py", "A2A_DISCONNECT_RECIPE_ARTIFACT_OK"),
+    ("events_inbound.py", "events_guide.py", "EVENTS_GUIDE_ARTIFACT_OK"),
     ("direct_streaming.py", "direct_streaming_guide.py", "DIRECT_STREAMING_GUIDE_ARTIFACT_OK"),
     ("mcp_tools.py", "mcp_guide.py", "MCP_GUIDE_ARTIFACT_OK"),
+    ("http_mcp.py", "http_mcp_guide.py", "HTTP_MCP_GUIDE_ARTIFACT_OK"),
     ("http_sse.py", "sse_guide.py", "SSE_GUIDE_ARTIFACT_OK"),
+    ("http_websocket.py", "websocket_guide.py", "WEBSOCKET_GUIDE_ARTIFACT_OK"),
     ("schema_contracts.py", "schema_guide.py", "SCHEMA_GUIDE_ARTIFACT_OK"),
     ("dependencies.py", "dependencies_guide.py", "DEPENDENCIES_GUIDE_ARTIFACT_OK"),
     ("invocation_telemetry.py", "telemetry_guide.py", "TELEMETRY_GUIDE_ARTIFACT_OK"),
@@ -164,11 +168,24 @@ def test_reference_apps_run_from_fresh_installed_artifacts(tmp_path: Path) -> No
     env = {**os.environ, "UV_CACHE_DIR": str(cache)}
 
     _run(
-        [UV, "build", "--all-packages", "--wheel", "--out-dir", str(dist)],
+        [
+            UV,
+            "build",
+            "--python",
+            sys.executable,
+            "--all-packages",
+            "--wheel",
+            "--out-dir",
+            str(dist),
+        ],
         cwd=WORKSPACE_ROOT,
         environment=env,
     )
-    _run([UV, "venv", "--python", "3.14", str(environment_dir)], cwd=tmp_path, environment=env)
+    _run(
+        [UV, "venv", "--python", sys.executable, str(environment_dir)],
+        cwd=tmp_path,
+        environment=env,
+    )
     python = _python(environment_dir)
     _run(
         [
@@ -180,8 +197,8 @@ def test_reference_apps_run_from_fresh_installed_artifacts(tmp_path: Path) -> No
             "mcp==2.2.0",
             "a2a-sdk[http-server]==1.3.0",
             "uvicorn==0.52.4",
-            "opentelemetry-api>=1.45.1,<2",
-            "opentelemetry-sdk==1.45.1",
+            "opentelemetry-api>=1.45.2,<2",
+            "opentelemetry-sdk==1.45.2",
             "fastapi==0.141.1",
             "starlette==1.6.0",
             "litestar==2.24.0",

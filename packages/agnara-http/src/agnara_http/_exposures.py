@@ -25,6 +25,7 @@ from collections.abc import Iterable
 from agnara.exposure import CompiledExposure, SurfaceCompilation, SurfaceId
 from agnara_http._dispatch import _compile_exposures, _CompiledExposure, _HTTPExposure
 from agnara_http._routing import _FrozenRouteRegistry
+from agnara_http._websocket import _CompiledWebSocketExposure
 
 #: The adapter kind this package contributes, and the ``transport`` value its
 #: exposures carry into introspection.
@@ -35,6 +36,7 @@ ADAPTER = "http"
 DEFAULT_SURFACE = "default"
 
 type _HTTPRoutes = _FrozenRouteRegistry[_CompiledExposure]
+type _WebSocketRoutes = _FrozenRouteRegistry[_CompiledWebSocketExposure]
 
 
 def _http_surface(name: str = DEFAULT_SURFACE) -> SurfaceId:
@@ -54,9 +56,10 @@ def _local_name(method: str, path_template: str) -> str:
 def _derive_exposures(
     surface: SurfaceId,
     routes: _HTTPRoutes,
+    websocket_routes: _WebSocketRoutes | None = None,
 ) -> tuple[CompiledExposure, ...]:
     """Read neutral records out of the compiled route table itself."""
-    return tuple(
+    http_records = tuple(
         CompiledExposure.of(
             surface,
             _local_name(route.method, route.path_template),
@@ -65,12 +68,25 @@ def _derive_exposures(
         )
         for route in routes
     )
+    if websocket_routes is None:
+        return http_records
+    ws_records = tuple(
+        CompiledExposure.of(
+            surface,
+            _local_name("WEBSOCKET", route.path_template),
+            route.target.plan.definition.id,
+            {"transport": "websocket", "path": route.path_template},
+        )
+        for route in websocket_routes
+    )
+    return (*http_records, *ws_records)
 
 
 def _compile_exposure_surface(
     exposures: Iterable[_HTTPExposure],
     *,
     surface: str = DEFAULT_SURFACE,
+    websocket_routes: _WebSocketRoutes | None = None,
 ) -> SurfaceCompilation[_HTTPRoutes]:
     """Compile one named HTTP surface into dispatch truth and neutral records.
 
@@ -82,4 +98,8 @@ def _compile_exposure_surface(
     """
     routes = _compile_exposures(exposures)
     identity = _http_surface(surface)
-    return SurfaceCompilation(identity, routes, _derive_exposures(identity, routes))
+    return SurfaceCompilation(
+        identity,
+        routes,
+        _derive_exposures(identity, routes, websocket_routes=websocket_routes),
+    )

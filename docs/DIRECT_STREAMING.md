@@ -12,8 +12,7 @@ The example uses only governed public imports. Each case compiles a capability,
 binds an invocation-scoped provider, creates a container on the running event
 loop and closes it in `finally`. The resource and trusted principal are local
 fixtures; no database, network connection or production authentication is used.
-This guide describes the current checkout, including unreleased output fixes;
-it does not establish the behavior of the published 1.0.3 wheel.
+The stream-unit validation rules in this guide are available in Agnara 1.0.4.
 
 Expected standard output (the deliberately failing cases also emit runtime
 log warnings):
@@ -106,7 +105,7 @@ provider closure, container shutdown and no leftover tasks, without sleeps.
 The demonstration uses a separate five-second watchdog; its expiry fails the
 run and is not a displayed invocation result. To set a real invocation budget,
 supply an absolute monotonic `Invocation.deadline`, as described in
-[deadlines](DEADLINES.md). A deadline during entry raises `TimeoutError`;
+[deadlines](API_DESIGN.md#deadlines-and-cancellation). A deadline during entry raises `TimeoutError`;
 during a pull it raises `StreamInterrupted` with `FailureCode.TIMEOUT` and
 records `StreamTerminal.TIMED_OUT`. These deadline paths are covered by the
 existing core streaming tests, not demonstrated by this example. Cancellation
@@ -123,7 +122,7 @@ uv run pytest tests/docs/test_direct_streaming_example.py tests/architecture
 ```
 
 This is direct Python consumption evidence. For the separately implemented
-HTTP projection, see [HTTP SSE](HTTP_SSE.md). It establishes no MCP streaming,
+HTTP projection, see [HTTP SSE](HTTP_COMPOSITION.md#sse-example). It establishes no MCP streaming,
 network backpressure, durable resumption or cross-task stream sharing support.
 
 The installed candidate-wheel lane copies this exact example unchanged into

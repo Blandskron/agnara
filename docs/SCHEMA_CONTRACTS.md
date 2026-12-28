@@ -1,9 +1,7 @@
 # Python input contracts and explicit JSON boundaries
 
-Version boundary: this guide includes JSON enum and numeric validation fixes
-recorded under `CHANGELOG.md` `[Unreleased]`. Those edge-case corrections are
-not present in published 1.0.3. For a baseline dataclass example, use
-[http_service.py](../examples/http_service.py). Public imports are unchanged.
+The enum and numeric JSON behavior described here shipped in 1.0.4.
+For an HTTP dataclass example, use [http_service.py](../examples/http_service.py).
 
 Run the complete standard-library example from a synchronized checkout:
 
@@ -135,6 +133,14 @@ The core schema port remains replaceable. The standard adapter is the shipped
 implementation; Pydantic/msgspec adapters remain experiments. The helper's
 conversions apply to standard schemas; an unknown custom schema receives its
 input unchanged, so a custom adapter must define its own boundary behavior.
+
+HTTP and MCP use the compiled input schema and materialize JSON after
+policy checks. Equivalent JSON numbers can match declared numeric enum or
+literal values. An exact literal match takes precedence, and booleans never
+match numbers. Out-of-range integers in a float field fail with the input
+path unless another union branch accepts the value. MCP rejects standard
+tool input schemas containing `bytes`. HTTP has explicit
+[binary bindings](HTTP_COMPOSITION.md).
 
 ## Evidence and ownership
 

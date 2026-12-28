@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import subprocess
+import sys
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from importlib.metadata import version
@@ -81,11 +84,16 @@ def build_app() -> tuple[Agnara, dict[str, Any]]:
         return 2**60
 
     @app.capability
-    def nest(levels: int) -> Any:
+    def nest(levels: int, kind: str = "dict") -> Any:
         value: Any = 0
         for _ in range(levels):
-            value = {"n": value}
+            value = [value] if kind == "list" else {"n": value}
         return value
+
+    @app.capability(output=int)
+    def accept_nested(value: Any) -> int:
+        state["effects"] += 1
+        return 1
 
     @app.capability(output=str)
     async def slow() -> str:
@@ -382,7 +390,14 @@ def test_every_canonical_failure_carries_its_category(code: FailureCode, rpc_cod
 
 
 @pytest.mark.parametrize(
-    ("name", "payload"), [("explode", {}), ("huge", {}), ("nest", {"levels": 40})]
+    ("name", "payload"),
+    [
+        ("explode", {}),
+        ("huge", {}),
+        ("nest", {"levels": 32, "kind": "dict"}),
+        ("nest", {"levels": 32, "kind": "list"}),
+        ("nest", {"levels": 40, "kind": "dict"}),
+    ],
 )
 def test_unexpected_and_unrepresentable_results_are_redacted(
     name: str, payload: dict[str, Any]
@@ -404,6 +419,189 @@ def test_unexpected_and_unrepresentable_results_are_redacted(
             assert "secret" not in reply.text and "Traceback" not in reply.text
 
     run(scenario())
+
+
+def test_exact_input_and_output_nesting_boundaries_hold() -> None:
+    def wrap(levels: int, kind: str) -> Any:
+        value: Any = 0
+        for _ in range(levels):
+            value = [value] if kind == "list" else {"n": value}
+        return value
+
+    async def scenario() -> None:
+        async with serve("accept_nested") as (http, _, state):
+            for kind in ("dict", "list"):
+                accepted = await rpc(http, {"message": message({"value": wrap(47, kind)})})
+                assert result_of(accepted) == 1
+            assert state["effects"] == 2
+            for kind in ("dict", "list"):
+                refused = await error_of(http, {"message": message({"value": wrap(48, kind)})})
+                assert refused["code"] == -32602
+            assert state["effects"] == 2
+
+        async with serve("nest") as (http, _, _state):
+            for kind in ("dict", "list"):
+                ok_reply = await rpc(http, {"message": message({"levels": 31, "kind": kind})})
+                assert result_of(ok_reply) == wrap(31, kind)
+                err = await error_of(http, {"message": message({"levels": 32, "kind": kind})})
+                assert err["code"] == -32603 and err["message"] == "Internal error"
+                assert agnara_code(err) == "internal_failure"
+
+    run(scenario())
+
+
+def test_pure_python_protobuf_backend_enforces_identical_nesting_ceilings() -> None:
+    """CPython 3.15t resolves ``protobuf-*-py3-none-any.whl`` (no C ``upb``).
+
+    Run the public A2A surface in a fresh interpreter with
+    ``PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION=python`` so CI proves the 47/31
+    boundaries hold even when native ``upb`` is absent.
+    """
+    probe = """
+import asyncio
+import os
+from typing import Any
+
+from google.protobuf.internal import api_implementation
+import httpx
+
+from agnara import Agnara, Principal
+from agnara.di import DIContainer, DIRegistry
+from agnara.execution import ExecutionPlan
+from agnara_a2a import A2a, A2aAgentCard, build_a2a_app
+
+assert api_implementation.Type() == "python", api_implementation.Type()
+
+def wrap(levels: int, kind: str) -> Any:
+    value: Any = 0
+    for _ in range(levels):
+        value = [value] if kind == "list" else {"n": value}
+    return value
+
+app = Agnara("purepb")
+effects = 0
+
+@app.capability
+def echo_or_nest(value: Any, out_levels: int, kind: str = "dict") -> Any:
+    global effects
+    effects += 1
+    if out_levels == 0:
+        return 1
+    return wrap(out_levels, kind)
+
+a2a = A2a(app)
+a2a.skill(echo_or_nest, id="nest", name="Nest", description="Tests depth", tags=("a2a",))
+compiled_exposure = a2a.compile()
+plans = [ExecutionPlan.compile(d, DIRegistry()) for d in app.compile().values()]
+container = DIContainer(DIRegistry())
+asgi = build_a2a_app(
+    compiled_exposure,
+    plans,
+    container,
+    card=A2aAgentCard(name="PurePB", description="Pure protobuf check", version="1.0"),
+    url="http://agent.test/",
+    principals=lambda _scope: Principal("alice"),
+    challenge='Bearer realm="agent.test"',
+)
+
+async def main() -> None:
+    headers = {"Authorization": "Bearer alice", "A2A-Version": "1.0"}
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=asgi),
+        base_url="http://agent.test",
+        headers=headers,
+    ) as client:
+        for kind in ("dict", "list"):
+            ok_in = await client.post(
+                "/",
+                json={
+                    "jsonrpc": "2.0",
+                    "id": "in-47",
+                    "method": "SendMessage",
+                    "params": {
+                        "message": {
+                            "messageId": "m1",
+                            "role": "ROLE_USER",
+                            "parts": [
+                                {"data": {"value": wrap(47, kind), "out_levels": 0, "kind": kind}}
+                            ],
+                        }
+                    },
+                },
+            )
+            assert "result" in ok_in.json(), ok_in.text
+
+            bad_in = await client.post(
+                "/",
+                json={
+                    "jsonrpc": "2.0",
+                    "id": "in-48",
+                    "method": "SendMessage",
+                    "params": {
+                        "message": {
+                            "messageId": "m2",
+                            "role": "ROLE_USER",
+                            "parts": [
+                                {"data": {"value": wrap(48, kind), "out_levels": 0, "kind": kind}}
+                            ],
+                        }
+                    },
+                },
+            )
+            assert bad_in.json()["error"]["code"] == -32602, bad_in.text
+
+            ok_out = await client.post(
+                "/",
+                json={
+                    "jsonrpc": "2.0",
+                    "id": "out-31",
+                    "method": "SendMessage",
+                    "params": {
+                        "message": {
+                            "messageId": "m3",
+                            "role": "ROLE_USER",
+                            "parts": [{"data": {"value": 0, "out_levels": 31, "kind": kind}}],
+                        }
+                    },
+                },
+            )
+            assert "result" in ok_out.json(), ok_out.text
+
+            bad_out = await client.post(
+                "/",
+                json={
+                    "jsonrpc": "2.0",
+                    "id": "out-32",
+                    "method": "SendMessage",
+                    "params": {
+                        "message": {
+                            "messageId": "m4",
+                            "role": "ROLE_USER",
+                            "parts": [{"data": {"value": 0, "out_levels": 32, "kind": kind}}],
+                        }
+                    },
+                },
+            )
+            err = bad_out.json()["error"]
+            assert err["code"] == -32603 and err["message"] == "Internal error", bad_out.text
+            assert any(
+                item.get("metadata", {}).get("agnaraCode") == "internal_failure"
+                for item in err.get("data", [])
+            ), err
+    assert effects == 6, effects
+    await container.aclose()
+
+asyncio.run(main())
+"""
+    completed = subprocess.run(
+        [sys.executable, "-c", probe],
+        check=False,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION": "python"},
+        timeout=30,
+    )
+    assert completed.returncode == 0, f"{completed.stdout}\n{completed.stderr}"
 
 
 def test_tuples_are_projected_as_arrays() -> None:

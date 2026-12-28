@@ -5,7 +5,7 @@ canonical result mapping, OpenAPI, optional documentation UIs and a filtered
 read-only Explorer.
 
 ```bash
-pip install "agnara-http==1.0.3"
+pip install "agnara-http==1.0.4"
 ```
 
 Import the fourteen stable composition names from `agnara_http`. The
@@ -16,9 +16,8 @@ Implementation modules carry no separate public compatibility promise.
 
 This package pins the exact synchronized `agnara` version and has no runtime
 dependency on a web framework, server, schema library or sibling adapter.
-The published baseline is 1.0.3; current checkout fixes are recorded under
-`CHANGELOG.md` `[Unreleased]`. A checkout version string does not prove that a
-fix exists in the published wheel.
+See the [changelog](../../CHANGELOG.md) for checkout fixes under
+`[Unreleased]`.
 
 ## Compilation and request execution
 
@@ -57,7 +56,7 @@ Server-Sent Events endpoint. It delays response commitment until a first unit
 or terminal outcome, validates declared output units, preserves pull-based
 demand, and owns disconnect cancellation and resource cleanup. Replay,
 keepalive scheduling, WebSockets and other streaming transports are outside
-this contract. See the [SSE guide](../../docs/HTTP_SSE.md).
+this contract. See the [SSE guide](../../docs/HTTP_COMPOSITION.md#sse-example).
 
 ## OpenAPI, documentation and discovery
 
@@ -86,7 +85,7 @@ third-party provider extension remain internal.
 Filtering and authorization precede publication. Human UIs and machine-readable
 schema publication can be configured independently. See
 [HTTP composition](../../docs/HTTP_COMPOSITION.md),
-[introspection](../../docs/INTROSPECTION.md) and
+[introspection](../../docs/CLI_SPEC.md#filtered-capability-discovery) and
 [current maturity](../../docs/MATURITY.md).
 
 ## Evidence and limits

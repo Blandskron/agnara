@@ -54,17 +54,14 @@ a model/provider label, invent an email, or credit an agent that did not
 participate.
 
 Blandskron is repository owner, maintainer, architecture/governance decision
-maker, formal reviewer and merge authority. For agent-written commits he is
-not the author or a co-author by default. His normal contribution is a formal
-GitHub Pull Request review. Do not add automatic `Co-authored-by` trailers;
-when several agents materially author separate portions, prefer separate,
-accurately authored commits.
+maker, reviewer and merge authority. Preserve the identity of each material
+implementer. Do not credit the maintainer for code solely because he reviewed
+it or add automatic co-author trailers. Prefer separate commits for separate
+implementers.
 
-The implementing agent opens or prepares a PR to `develop`, requests review
-from `Blandskron`, and leaves it unmerged. Self-review and conversation
-comments are supplementary evidence only: they never substitute for GitHub's
-formal `Approve`, `Request changes`, or `Comment` review flow. Do not create
-empty commits/PRs, fabricate reviews or manipulate history for statistics.
+The implementing agent opens or prepares a PR to `develop` and leaves it unmerged.
+Follow the [Profile A review model](#pull-request-review-model). Never create
+empty commits, fabricate reviews or manipulate history for statistics.
 
 If the available GitHub client cannot create the PR as the agent's own
 App/bot identity, record that limitation in the PR without falsifying its
@@ -333,7 +330,7 @@ Documentation
 Breaking changes
 Changelog decision
 Authorship
-Formal maintainer review
+Maintainer diff review
 Checklist
 ```
 
@@ -352,7 +349,7 @@ default, so the keyword creates the link and nothing more.
 
 Close the Issue explicitly after merging. See step 12.
 
-### 10. Formal maintainer review gate
+### 10. Maintainer diff review gate
 
 Review the complete diff, not only the final commit.
 
@@ -365,16 +362,13 @@ gh pr checks <number>
 
 Resolve all actionable review comments and failed checks.
 
-The implementation agent requests review from `Blandskron`. A normal PR
-conversation comment, including a self-review comment, is not a formal review.
-The maintainer uses GitHub's **Files changed → Review changes → Approve /
-Request changes / Comment** flow. The agent addresses requested changes in a
-new commit authored by the same verified agent, then waits for another formal
-review. Agents do not approve or merge their own PRs.
+Apply the [review model](#pull-request-review-model) to the latest diff.
+After any fix, rerun the checks and hand the updated diff back to Blandskron.
+Agents do not approve or merge their own PRs.
 
 ### 11. Maintainer merge
 
-Only Blandskron merges an agent-authored PR after his formal review and all
+Only Blandskron merges an agent-authored PR after reviewing the final diff and all
 required CI. Before merging, verify the result will preserve the verified
 agent implementation author. A merge commit preserves the branch commit;
 squash is allowed only when the resulting GitHub author metadata is verified
@@ -405,21 +399,25 @@ Then select the next Issue.
 
 ## Pull Request review model
 
-GitHub does not permit a Pull Request author to approve their own PR.
+Agnara uses **Blandskron GitFlow v1.0, Profile A** (BLK-ENG-001, page 5)
+for approvals while Blandskron is the sole maintainer. The repository keeps
+its integration branch. Normal work goes to `develop`, releases and hotfixes
+reach `main` through PRs, and changes on `main` propagate back by PR.
+Reassess on 2027-12-27 or earlier if ownership, risk or review capacity changes.
 
-Every agent-authored PR requires a formal GitHub review by Blandskron. The PR
-requests him as reviewer; he evaluates the Issue, architecture, diff, tests,
-CI, security, compatibility, documentation and performance implications, then
-uses `Approve`, `Request changes`, or `Comment`. Required CI never replaces
-that human decision.
-
-A self-review or conversation comment may identify defects and is encouraged,
-but it is not a formal review and does not satisfy the review this policy
-requires — which the platform does not enforce, so nothing but discipline
-stands behind it. The
-implementation agent fixes requested changes, using its verified agent author
-identity, and waits for re-review. An agent never fabricates a review, approves
-its own PR or merges it.
+1. The implementer checks the diff and records tests, impact and rollback.
+2. If the PR belongs to `Blandskron`, leave it ready for his manual review.
+   Do not request him as a reviewer on his own PR, use another account or
+   simulate independent approval. For a different PR author, request
+   Blandskron's review when available.
+3. Blandskron examines the final diff, verifies attribution, resolves feedback
+   and checks the latest CI before personally merging through GitHub.
+   Each new push requires another look. The PR and merge record the decision.
+   A formal GitHub approval is optional. Agent checks cannot replace this step.
+4. Before publishing a critical change, obtain external review or have the
+   maintainer document and explicitly accept the residual risk in the PR.
+   Record impact, mitigation, rollback and the decision owner. This does not
+   grant release authorization or waive deployment and security gates.
 
 ## Self-review protocol
 
@@ -573,72 +571,17 @@ After resolution:
 
 ## Branch protection / rulesets
 
-The reviewed source definitions for `main` and `develop` live in
-`.github/rulesets/` so the intended enforced configuration is reviewable here
-and not only in GitHub settings. Blandskron applies these reviewed definitions
-after the governance PR is approved.
+The [versioned rulesets](.github/rulesets/README.md) cover both `main` and
+`develop`. Every change requires a PR, resolved threads and passing aggregate
+`CI` against an up-to-date base. Force pushes and branch deletion are blocked.
+Squash and merge commits remain available subject to attribution checks.
 
-`protect-release-tags` is applied and active: a `v*` tag cannot be moved,
-force-updated or deleted, and creation is deliberately not restricted because
-the approved release workflow run is the only thing that creates one
-(ADR 0082). The two branch definitions are not yet applied, so the live
-rulesets still carry the pre-review configuration.
+### Profile A controls
 
-Once applied, both branches enforce:
-
-- Pull Request required, so direct pushes are rejected;
-- the aggregate `CI` status check must pass before merge;
-- the branch must be up to date with its base before merge
-  (`strict_required_status_checks_policy`);
-- review conversations must be resolved;
-- force pushes rejected;
-- branch deletion blocked;
-- merge methods limited to squash and merge commit.
-
-Verified by attempting each violation:
-
-```text
-git push origin develop
-  ! [remote rejected] develop -> develop
-  - Changes must be made through a pull request.
-  - Required status check "CI" is expected.
-
-git push --force origin main:develop
-  ! [remote rejected] main -> develop
-  - Cannot force-push to this branch
-```
-
-### Human approval is a commitment, not an enforced control
-
-`required_approving_review_count` is `0`, and that is a decision rather than an
-oversight. GitHub does not let a pull request author approve their own pull
-request, so on a repository with one human maintainer a required approval is
-not a stricter rule — it is a rule that can only be satisfied by having some
-other account approve the maintainer's own work. Manufacturing that review
-trail would defeat ADR 0092, which exists to keep authorship and review
-honest rather than merely present.
-
-So the `review → approval` half of the rule above is a commitment Blandskron
-keeps, evidenced by the formal review on each pull request, and not something
-the platform enforces. Stating that plainly is the point: the earlier version
-of this section claimed one approval was required while nothing enforced it,
-and a governance document that overstates its own enforcement is worse than one
-that admits the gap. The governance rule is explicit about this platform limitation.
-
-Everything that does not need a second person **is** enforced: no direct
-pushes, `CI` green, the branch up to date with its base, every review
-conversation resolved, no force push, no deletion. Agents still request review
-from Blandskron and still leave the PR unmerged; none of that changes.
-
-If a second maintainer or a review bot ever exists, raising
-`required_approving_review_count` to `1` makes the documented rule real, and
-the definitions already carry `dismiss_stale_reviews_on_push` and
-`require_last_push_approval` so that becomes a one-line change. Until then
-those two parameters gate nothing.
-
-The reviewed definitions in `.github/rulesets/` must be imported or updated by
-the maintainer after this PR is approved. This policy does not silently change
-GitHub settings.
+`required_approving_review_count` is `0`. Human diff review is a maintainer
+commitment, not an enforced control. Both `require_last_push_approval` and
+`require_extra_approval_for_unattributed_changes` are `false`. Optional
+approvals go stale on new pushes. Release tag protection remains separate.
 
 ### No bypass actors
 
@@ -702,7 +645,7 @@ An authorized Agnara agent may autonomously:
 It must not:
 
 - approve its own PR;
-- substitute an agent review for Blandskron's required formal review;
+- substitute an agent review for Blandskron's manual review;
 - merge an agent-authored PR;
 - fabricate review;
 - bypass required checks;

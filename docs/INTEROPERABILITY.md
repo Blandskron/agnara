@@ -109,6 +109,7 @@ versions stay pinned outside distributable dependencies.
 | [SQLite](../examples/sqlite_persistence.py) | Canonical success/refusal/failure/cancellation, fresh-observer rows, rollback and ordered port/runtime/session/engine teardown. | Sequential local fixture, not concurrent session sharing or a durable store adapter. |
 | [MCP tools](../examples/mcp_tools.py) | Official-client discovery order/cache hints, closed schemas, text/structured envelopes, refusal/errors/redaction and provider/connection cleanup. | Anonymous in-process dispatcher; no sockets, JSON-RPC framing, OAuth or wider conformance. |
 | [HTTP SSE](../examples/http_sse.py) | Independent complete-frame decoding, units/counts, terminal/problems/redaction, disconnect, empty stream and producer/provider order without prefetch. | In-memory ASGI capture; no socket chunk parsing, reconnect or replay. |
+| [HTTP WebSockets](../examples/http_websocket.py) | Experimental ADR 0104 projection: fail-closed `Origin` rejection, pre-accept policy/input/first-pull refusal, UTF-8 JSON `unit`/`terminal`/`interrupted` frames, close codes (`1000`/`1008`/`1011`), redaction and disconnect cancellation with DI teardown. | In-memory ASGI capture and `tests/http/test_websocket.py` RFC 6455 TCP loopback; no subprotocol negotiation, Option B body framing, or stability commitment. |
 | [Schemas](../examples/schema_contracts.py) | Typed Python/JSON/default outcomes, serialization, input identity, unchanged wire data, error paths and complete compiled schemas. | Standard schema adapter only; container closure, policy/materialization order and cancellation remain separate checkout evidence. |
 | [Dependencies](../examples/dependencies.py) | Refusals, singleton reuse, distinct invocation resources, shared branch identity and closed flags; event-gated child cancellation with handler/invocation/singleton teardown order. | Local resources on one event loop; owner-cancellation, cleanup failures and repeated-cancellation behavior remain outside this candidate-wheel observation. |
 | [Telemetry](../examples/invocation_telemetry.py) | Six outcomes, observer-failure isolation, paired unique attempt/execution IDs, correlation, field sets, duration/count contracts and payload privacy. | Local synchronous observers; container closure remains separate checkout evidence, with no exporter/production collector claim. |
@@ -118,53 +119,13 @@ versions stay pinned outside distributable dependencies.
 | [Direct idempotency](../examples/direct_idempotency.py) | Exact sequential receipts/refusals, principal isolation and two effects; event-gated concurrent in-progress refusal and denial, later receipt/identity reuse and exactly one effect. | One process and event loop; no threads, multiple workers, durable persistence, lease expiry, restart, HTTP/MCP-selector or independent resource-close evidence. |
 | [Nested invocation](../examples/nested_invocation.py) | Exact authorized summary, explicit successful fallback for child denial, parent/no-scope refusal before effects, distinct root execution identities and ordered independent handler traces. | Sequential complete-result calls in one compiled application per case; no independent child identity/context, resource-close, cancellation, delegation or cross-application evidence from this guide consumer. |
 | [Direct streaming](../examples/direct_streaming.py) | Seven ordered typed unit/count/terminal/refusal observations, exact redacted failures, demand and producer/provider traces, plus propagated caller cancellation and cleanup without surviving tasks. | Local direct Python stream owner; independent container-close/deadline checks remain checkout evidence, with no network backpressure, durable resumption or cross-task sharing claim. |
+| [Inbound events](../examples/events_inbound.py) | CloudEvents 1.0 acceptance (`9007199254740993`), canonical `CONFLICT`, lexical `2.0` and mismatched-type refusals without `Ledger` acquisition, redacted `internal_failure` release, shutdown cancellation cleanup before `delivery.release` and detached AsyncAPI 3.1.0 projection. | In-memory `DeliverySource` fixture under provisional ADR 0101/0103 exports; live RabbitMQ 4.2.5 / `aio-pika` 9.6.1 round trips remain a separate Docker experiment, with no event publishing, batching or stability commitment. |
 
-Each guide has negative validation proofs in `tests/release/` for its stated
-contract: altered results/metadata, leaked internals, unexpected effects and
-missing/reordered cleanup fail the corresponding gate. SSE units/counts and
-schema booleans cannot be substituted with equal Python numeric values;
-SSE diagnostic checks also inspect decoded JSON for escaped text. Structured
-consumers check that no tasks survive. Introspection additionally rejects shared
-mutable serialization containers before exercising mutation isolation.
-Deferred dataclass annotations resolve through registered unchanged modules.
-
-The separate `tests/reference_apps/nested_resource_lifecycle.py` consumer runs
-seven cases against those same installed wheels. It checks child context and
-resource isolation, shared singleton ownership, refusals, redaction and nested
-cancellation with ordered teardown. Its cancellation handler preserves owner
-and watchdog cancellation; a deterministic owner-cancellation race is tested
-in the checkout. These observations belong to that reference fixture, not to
-the minimal nested guide's output or an additional transport support claim.
-
-This is candidate-wheel evidence tied to the reviewed source commit, not a
-regression claim against already-published PyPI artifacts or a new general
-framework support tier. Current source-specific tests retain the detailed
-checks; this table summarizes their boundary rather than duplicating a growing
-chronology of completed work.
-
-The installed-wheel side-by-side FastAPI consumer compiles its live HTTP child
-inside the host lifespan and explicitly exchanges ASGI startup/shutdown
-messages through an owned task group with bounded handshake waits.
-[FastAPI does not drive mounted-child lifespan automatically](https://fastapi.tiangolo.com/advanced/events/#sub-applications).
-The fixture verifies the child's actual lifecycle callbacks and singleton
-resource reuse, then resource closure before child stop and host stop on one
-loop, for normal and exceptional host exits. A third installed-wheel scenario
-waits for a blocked resource read, cancels and joins its owned HTTP caller,
-and verifies read exit while the singleton remains active before host shutdown.
-The consumer checks exact lifecycle order and no surviving tasks. Local tests
-additionally exercise cancellation of the consumer owner before joining and at
-HTTP completion, failed handshakes and a silent startup timeout. This is
-explicit in-process caller cancellation, not evidence of peer-disconnect
-handling, a generic host adapter, automatic drainage or merged OpenAPI.
-
-The Litestar fixture constructs its runtime and container inside the host's
-lifespan, invokes them on that loop and closes them at lifespan exit. Generator
-resource probes verify singleton reuse, invocation isolation and cleanup on
-success, handler failure and an exceptional test-client exit. Denied calls
-acquire no resources. The host drains invocation work before singleton
-shutdown; tests do not manually close an active runtime from the test caller's
-loop. This is application-owned fixture wiring, not automatic lifecycle
-integration or permission to share a runtime across loops or threads.
+The fixture tests in `tests/release/` check output, redaction and execution
+traces. The separate `tests/reference_apps/nested_resource_lifecycle.py`
+consumer proves child resource isolation and cleanup. The
+[side-by-side FastAPI fixture](../tests/reference_apps/side_by_side_fastapi.py)
+exercises the ASGI handshake and cancellation scenarios.
 
 ## Experimental
 
@@ -179,15 +140,68 @@ before support is claimed.
 There is no generic host facade, synchronous embedding bridge, automatic
 mounted-child lifespan management, OpenAPI merge, automatic retry, durable
 idempotency store, cross-application invocation or delegated authority.
-WebSockets and MCP streaming are not projections of the kernel stream.
-`agnara-a2a` has an unreleased provisional complete-result surface (ADR 0099),
+MCP, A2A and event streaming are not projections of the kernel stream; `Http.websocket` (ADR 0104) is an `EXPERIMENTAL` ASGI 3.0 stream projection without stability commitments (see [HTTP WebSockets](HTTP_COMPOSITION.md#websocket-example)).
+`agnara-a2a` has a provisional complete-result surface (ADR 0099),
 with in-process and a bounded real-loopback Uvicorn/h11 fixture. Peer disconnect
 after handler entry relies on deadline cleanup; this is not a supported host
 integration. See the [A2A guide](A2A_SERVICE.md#real-loopback-host-evidence).
-`agnara-events` exposes no runtime API. GraphQL, gRPC,
-brokers, task queues and workflow engines require separate contracts before
+`agnara-events` exposes a provisional ADR 0101/0103 inbound CloudEvents 1.0
+structured-mode consumer and opt-in AsyncAPI 3.1.0 / Draft-07 projection,
+verified by installed candidate wheels and a live RabbitMQ 4.2.5 / `aio-pika`
+9.6.1 fixture; broker SDKs stay host-owned, and event publishing, batching,
+binary mode and stability commitments remain absent. See the
+[inbound events guide](EVENTS_INBOUND.md). GraphQL, gRPC,
+task queues and workflow engines require separate contracts before
 implementation.
 
 The [maturity matrix](MATURITY.md) owns current subsystem claims;
 [architecture](../ARCHITECTURE.md), [security](../SECURITY.md) and
 [public API policy](PUBLIC_API.md) own their respective contracts.
+
+## Starlette and Litestar order examples
+
+The [Starlette](STARLETTE_EMBEDDING.md) and [Litestar](LITESTAR_EMBEDDING.md) examples share the following behavior for `POST /orders`.
+
+`authenticate()` recognizes demonstration bearer tokens. Alice receives
+`orders:read`; Bob is authenticated without that scope. Unknown credentials,
+missing credentials and other schemes yield 401 at the host boundary. Replace
+this token dictionary with trusted production verification; clients must never
+choose their granted scopes or confirmation evidence.
+
+| Case | Host status | Error or value |
+| --- | --- | --- |
+| Alice submits an integer | 200 | `{"order_id":7}` |
+| Bob submits an object | 403 | `forbidden` |
+| Missing/unknown credential | 401 | `unauthenticated` |
+| Malformed JSON or non-object body | 400 | `malformed_json` or `object_required` |
+| Missing/string `order_id` | 422 | `invalid_input` |
+| Handler failure | 500 | `internal_failure` |
+
+### Resource ownership
+
+`build_host()` retains a `State` handle in its composition closure. The async
+lifespan declares and freezes capabilities, binds the application audit port,
+compiles execution plans and constructs the live container/runtime on its loop.
+Each route call creates a fresh invocation/context over that container.
+
+The audit provider is an async singleton generator. The runtime closes it at
+lifespan exit, then the host clears its runtime/container handles. The audit is
+an in-memory application fixture, not durable storage or a transaction API.
+Its events observe loop identity in host state; no event loop is injected into
+a business handler.
+
+Await each call, or use owned concurrent work such as `asyncio.TaskGroup`.
+Drain calls, or cancel and await them, before runtime shutdown. Never share a
+live container/runtime across loops or OS threads, and never nest `asyncio.run`
+inside a route. Cancellation propagates instead of becoming an HTTP success
+or canonical failure. The lifespan's `finally` closes resources on normal and
+exceptional host exit.
+
+### Error mapping
+
+`failure_response()` maps forbidden/input/timeout/conflict outcomes to
+403/422/504/409; other outcomes use the example's 500 fallback. It publishes only
+the canonical code, never failure details or private diagnostics. These are
+application-owned mappings for this example, not framework HTTP semantics or
+a complete mapping for every policy interaction. Extend the mapping explicitly
+when adding capabilities with other outcomes.
