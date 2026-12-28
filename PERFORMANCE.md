@@ -879,6 +879,50 @@ as portable claims, or a set of workloads as a universal ranking. No numbers,
 results or new performance budgets are supplied by this plan. Existing
 [budget definitions](#performance-budgets) remain unchanged.
 
+## Python 3.15 support review
+
+**Approved support policy (#891, #893).** Agnara supports conventional
+CPython 3.14 and 3.15. Python 3.14 remains the minimum and release baseline.
+Free-threaded CPython 3.15t is experimental, with reduced coverage on Windows.
+This decision applies to the current checkout. Published artifacts retain
+the metadata they shipped with.
+
+The [3.14 CI run](https://github.com/Blandskron/agnara/actions/runs/52333457707)
+and [3.15 validation run](https://github.com/Blandskron/agnara/actions/runs/52333457671)
+both checked out integration commit `f9cc1abe6d3a09013892d81b84073ed4757f8d30`
+for [candidate a295d67](https://github.com/Blandskron/agnara/commit/a295d678c91fc76c3c40802eefcf1ef1277c5472)
+on base `e2449d1`. Counts are per platform and interpreter, before separate
+browser runs. Import counts include seven editable workspace distributions.
+
+| Platform | 3.14.11 passed / skipped | 3.15.3 final passed / skipped | 3.15 imports | 3.15 browser tests | Evidence |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Linux x86-64 | 5008 / 36 | 5008 / 36 | 83 / 83 | 32 / 32 | [Linux job](https://github.com/Blandskron/agnara/actions/runs/52333457671/job/161858154466) |
+| Windows AMD64 | 5008 / 36 | 5008 / 36 | 86 / 86 | 32 / 32 | [Windows job](https://github.com/Blandskron/agnara/actions/runs/52333457671/job/161858154301) |
+| macOS arm64 | 5008 / 36 | 5008 / 36 | 83 / 83 | 32 / 32 | [macOS job](https://github.com/Blandskron/agnara/actions/runs/52333457671/job/161858154485) |
+
+- **Coverage.** The full suites included architecture and public API
+  checks. Installed-artifact tests exercised the seven local wheels in
+  fresh environments using the test interpreter. Each conventional 3.15
+  job also verified the wheel and source distribution inventory.
+- **Skips.** All six suites deferred 32 browser checks. They passed in
+  each 3.15 job and in the dedicated 3.14 browser job (15 plus 17).
+  Two single-name module cases had no applicable ordering or duplicate
+  mutation. Two release-readiness checks had empty evidence parameter
+  sets. Neither empty set establishes release readiness.
+- **Installation.** Locked installs succeeded with the GIL enabled.
+  On all three 3.15 runners, msgspec 0.21.1, pydantic-core 2.46.5 and
+  PyYAML 6.0.3 built from source. Account for native toolchains when
+  reproducing the workspace. Wheel-only installation remains unverified.
+- **Benchmark sanity.** All 16 runtime paths produced three positive
+  finite elapsed samples on each 3.15 runner (200 iterations, one warmup).
+  Inspect `runtime-paths.json`, `dependencies.json`, sync and build logs
+  in the conventional evidence artifacts. The 3.14 budget job passed.
+  No relative performance claim follows from these smoke measurements.
+- **Scope.** Free-threaded support requires a separate decision. Windows
+  3.15t used a reduced ecosystem suite. See the
+  [platform limitations](docs/research/python-315-validation.md#free-threaded)
+  and [approval criteria](ROADMAP.md#p315-12--support-declaration).
+
 ## Python 3.15 results
 
 [#859](https://github.com/Blandskron/agnara/issues/859) implements the paired
@@ -996,6 +1040,204 @@ better (`<1.000x` means `3.15.3` is faster or smaller than `3.14.11`).
      and stdlib dataclasses outside HTTP request handling);
    - cold-start subprocess import timing for `agnara` and `agnara-cli`;
    - in-process HTTP SSE / WebSocket streaming benchmark.
+
+## CPython 3.15 sentinel experiment
+
+**P315-10 (#889). Retain the two private object markers.** The named
+sentinel improves debugger output and can narrow a typed union. Neither
+current caller needs to copy or serialize the marker. Python 3.14.4 lacks
+the builtin. A version-dependent fallback would give the same private
+name different copying and typing behavior across supported interpreters.
+
+| Probe | Fresh object | Module-level named sentinel on 3.15 |
+| --- | --- | --- |
+| Separate constructions | Distinct identities | Distinct even with the same name |
+| Truth and representation | Truthy, includes address | Truthy, displays `_MISSING` |
+| Shallow and deep copy | New identities | Original identity |
+| Same-process pickle round trip | New identity | Original if the global name resolves to that instance |
+| Direct JSON encoding | TypeError | TypeError |
+
+A second sentinel named `_MISSING` looked identical in the debugger but
+raised `PicklingError` because the global binding referred to the first.
+Keep identity checks and do not expose these markers as wire values.
+
+### DI and CLI behavior
+
+The [resolver](packages/agnara/src/agnara/core/di/resolver.py) uses a
+private marker on both singleton cache reads. The
+[CLI target resolver](packages/agnara-cli/src/agnara_cli/_target.py) checks
+each dotted attribute by identity. The experiment used the original markers
+on Windows AMD64 CPython 3.14.4, 3.15.3 and 3.15.3t, then temporarily
+substituted independent named sentinels in the two 3.15 processes. The
+free-threaded interpreter reported the GIL disabled. These were sequential
+behavior checks, not concurrency measurements.
+
+For each configuration, two resolutions returned the identical value with
+one provider call for each of `None`, `False`, `0`, an empty string and a
+distinct object. CLI lookup preserved each value and raised `TargetError`
+for a missing child. No change to cache contents, public signatures or
+target diagnostics is needed.
+
+### Typing and reproduction
+
+With ty 0.0.77 targeting 3.15, an identity check on `int | _MISSING`
+narrowed the branches to the sentinel and `int`. The 3.14 target reported
+an unresolved builtin. The `int | object` control remained `object` on
+both targets and failed the declared integer return. These synthetic
+unions do not imply narrowing in the existing dynamically typed cache.
+
+[Probes, results and checker diagnostics](docs/benchmarks/data/p315-10-windows.zip)
+use checkout `35459df`. Extract outside the repository. From the checkout
+install the two local packages with `uv pip install --target DIR --no-deps
+packages/agnara packages/agnara-cli` into an empty directory. Set
+`PYTHONPATH` to that directory and run the extracted `probe.py` under
+each interpreter, using `-X gil=0` for 3.15t. Object addresses were
+redacted in the archive. Run `ty check --python-version 3.15 --output-format concise`
+with each of `plain.py` and `narrow.py` separately, then repeat with 3.14.
+The negative controls intentionally produce the diagnostics described above.
+
+## CPython 3.15 frozendict experiment
+
+**P315-09 (#887). Retain MappingProxyType.** CPython 3.14.4 lacks the
+`frozendict` builtin. On this Windows x64 host the frozen mapping used 32
+fewer shallow bytes than a proxy plus its backing dictionary in both sizes.
+Its median lookup was faster than a proxy over a copy in these samples.
+Construction and equality varied with build and size. These isolated results
+do not establish application throughput or justify a compatibility layer.
+
+| Build | Keys | Form | Bytes | Build ns | Lookup ns | Equal ns | Copy ns | Warm hash ns |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3.15 | 8 | view | 312 | 394.5 | 137.2 | 526.7 | 389.9 | — |
+| 3.15 | 8 | snapshot | 312 | 469.8 | 82.8 | 446.9 | 365.4 | — |
+| 3.15 | 8 | frozen | 280 | 463.1 | 75.2 | 376.3 | 92.3 | 151.0 |
+| 3.15 | 128 | view | 3368 | 231.3 | 92.0 | 5140.3 | 1866.5 | — |
+| 3.15 | 128 | snapshot | 3368 | 1901.3 | 100.1 | 4627.1 | 1294.0 | — |
+| 3.15 | 128 | frozen | 3336 | 1577.0 | 71.3 | 5083.2 | 59.8 | 145.6 |
+| 3.15t | 8 | view | 312 | 202.8 | 101.0 | 608.8 | 456.0 | — |
+| 3.15t | 8 | snapshot | 312 | 514.2 | 106.2 | 565.7 | 411.9 | — |
+| 3.15t | 8 | frozen | 280 | 556.9 | 90.3 | 513.3 | 87.3 | 142.4 |
+| 3.15t | 128 | view | 3368 | 216.1 | 127.0 | 7671.1 | 1487.1 | — |
+| 3.15t | 128 | snapshot | 3368 | 1452.5 | 107.6 | 7111.6 | 1405.8 | — |
+| 3.15t | 128 | frozen | 3336 | 1572.9 | 87.4 | 7674.3 | 101.1 | 122.1 |
+
+The input was a dense dictionary of string keys and integer values. **View**
+wraps the input directly, **snapshot** wraps a shallow dictionary copy and
+**frozen** calls `frozendict(d)`. Bytes count the wrapper and one backing
+dictionary for proxies, even when shared. They exclude key and value objects.
+Lookup reads the last key. Equality compares distinct equal mappings. Copy
+times the method, which returns different types. Hashing follows warmup.
+
+### Behavior and migration constraints
+
+- Only the view reflected a replaced source entry. All three exposed later
+  mutation of a nested list. A frozen mapping with that list raised
+  `TypeError` on hashing. Equal frozen mappings with scalar values and
+  reversed insertion order had equal hashes. The dict-backed proxies were
+  unhashable. All three compared equal to equivalent dictionaries.
+- Proxy `.copy()` returned a writable dict. Frozen `.copy()` and
+  `copy.copy` returned the original object. Deep copy and pickle round trips
+  produced distinct equal frozen objects for the scalar fixture. JSON
+  decoded to an ordinary dict. Both proxies raised `TypeError` for direct
+  JSON encoding, pickle, `copy.copy` and `copy.deepcopy`.
+- Eight synchronized readers each checked 50,000 pairs of reads per form
+  on both builds. There were no writers. This does not establish safety for
+  concurrent mutation. The 3.15t process verified the GIL stayed disabled.
+- The capability registry copies definitions before wrapping. Execution plans
+  wrap locally built dependency and schema maps. Policy hints explicitly
+  validate nested values and MCP tools build a private name index. These are
+  snapshot candidates only. Preserve validation and inspect writable-copy
+  callers and live views before any future ADR. A frozen shell cannot make
+  contained objects immutable.
+
+[Driver and raw samples](docs/benchmarks/data/p315-09-windows.zip) at
+`df72731`, CPython 3.15.3, Windows AMD64. Extract to a writable directory.
+Set `PYTHONHASHSEED=42` and `PYTHON_JIT=0`. Run `python measure.py gil`
+with conventional 3.15.3 and `py -3.15t -X gil=0 measure.py nogil`
+in a copy of the directory. Each replaces its corresponding JSON file.
+Times are medians of nine rounds rotating form order, with 1,000 warmups
+and 30,000 timed operations per cell per round in one process per build.
+Treat small differences as host-specific observations.
+
+## CPython 3.15 lazy imports
+
+**P315-08 (#885). Retain eager imports.** On Windows x64, deferring imports
+made unused package roots cheap. It did not improve end-to-end CLI help.
+Eight alternating fresh process pairs produced byte-identical help output.
+Median launch through exit took 235.0 ms eager and 244.7 ms lazy, including
+filter setup. The small HTTP startup difference below came with a higher
+traced peak. This single host does not justify changing import semantics.
+
+| Fresh process task | Eager / lazy ms | Eager / lazy peak MiB | Eager / lazy loaded modules |
+| --- | ---: | ---: | ---: |
+| CLI root | 154.03 / 0.44 | 11.64 / 0.13 | 293 / 53 |
+| HTTP root | 183.27 / 0.45 | 12.95 / 0.13 | 303 / 53 |
+| MCP root | 676.16 / 0.49 | 39.35 / 0.13 | 670 / 53 |
+| Telemetry root | 147.93 / 0.48 | 10.92 / 0.13 | 278 / 53 |
+| CLI import through help | 170.15 / 168.37 | 12.20 / 12.50 | 294 / 306 |
+| HTTP example through lifespan startup | 201.09 / 193.45 | 13.00 / 13.45 | 305 / 311 |
+
+Table values are medians of six alternating pairs inside fresh interpreters
+after setup. Module counts include interpreter defaults. Two separate pairs
+measured peak Python allocations with tracemalloc, excluding interpreter
+startup. HTTP timing includes registration, compilation, container startup
+and lifespan entry. The memory probe also includes shutdown. Every HTTP run
+produced the same four capability IDs in the same order. Root imports never
+access exports. For example, lazy MCP deferred the SDK, Pydantic and
+OpenTelemetry until later use. Root timings exclude that deferred cost.
+
+### Semantics and reproduction
+
+- Synthetic fixtures shifted a missing dependency error from import to first
+  access and delayed a registration side effect. A two-module cycle that
+  failed eagerly resolved under deferral. Eight simultaneous readers saw one
+  side effect and shared object identities for both the fixture and MCP
+  invoker in each mode. This was a GIL-enabled smoke test.
+- CPython 3.14.4 rejected `lazy import json` at parse time and lacked
+  `sys.set_lazy_imports`. Keep 3.15 syntax out of shipped modules. Leave the
+  kernel and global import policy untouched.
+- [Drivers, dependency pins and samples](docs/benchmarks/data/p315-08-windows.zip)
+  use CPython 3.15.3 with JIT off at `1caa86e`. Extract outside the checkout.
+  In a fresh environment install the archived requirements and editable
+  packages from `packages/` for agnara, agnara-cli, agnara-http, agnara-mcp
+  and agnara-telemetry. From repository root run the extracted `run.py`,
+  `controls.py` and `report.py` with that interpreter. Use a copy because
+  the first two overwrite adjacent JSON. The lazy arm enables mode `all`
+  with an importer filter limited to the CLI and three adapter trees.
+  Direct CLI wall timing filters only the CLI. No network service is started.
+- Both arms used the same wheel-compatible environment. The locked
+  pydantic-core 2.46.5 lacked a usable wheel here. The experiment used
+  2.50.5 with Pydantic 2.14.4 and other versions recorded in the archive.
+  These results do not validate the locked dependency matrix.
+
+## CPython 3.15 JIT experiment
+
+**P315-06 (#883). Keep the JIT optional.** On this Windows 11 x64 host,
+both Agnara invocation paths took longer with the JIT enabled in all six
+pairs. The direct async handler improved. These observations do not establish
+a default for other builds, hosts or applications.
+
+| Measurement | Off | On | Paired on/off median | Range |
+| --- | ---: | ---: | ---: | ---: |
+| Fresh process and import (ms) | 160.93 | 157.11 | 0.979 | 0.938–0.993 |
+| Direct async handler (ns/op) | 72.82 | 65.70 | 0.919 | 0.861–0.933 |
+| Canonical invoke result (ns/op) | 6993.48 | 7856.66 | 1.113 | 1.064–1.181 |
+| Compiled invoke (ns/op) | 5188.98 | 5782.79 | 1.114 | 1.083–1.137 |
+
+[Driver and raw samples](docs/benchmarks/data/p315-06-windows.zip)
+(executable paths shortened). Extract outside the checkout. From repository
+root at `eb06fb8`, run `python path/to/jit.py` with the conventional Windows
+CPython 3.15.3 AMD64 build (MSC 1952) and `py -3.15t` available. The driver
+writes `jit.json` in the working directory. Probes outside the timers confirmed
+GIL enabled and JIT available with `PYTHON_JIT=0` and `1` respectively disabling
+and enabling it. The 3.15.3 free-threaded build reported GIL off and JIT
+unavailable even when requested, so it was ineligible for a paired comparison.
+
+Six pairs alternate order, starting with off. Each mode times a fresh process
+importing `agnara.execution` through exit (OS caches retained), then runs
+`benchmarks/runtime_invocation.py --iterations 20000 --samples 7 --warmups 3 --json`
+in another process. Off and on are medians across rounds using each round's
+median sample for warm workloads. Ratios are computed within pairs first.
+The small startup difference includes process scheduling and import costs.
 
 ## Free-threaded core results
 

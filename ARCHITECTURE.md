@@ -453,7 +453,7 @@ Requirements:
 - cancellation propagation;
 - deadlines;
 - context isolation;
-- immutable registries after freeze; free-threaded validation remains research.
+- immutable registries after freeze; free-threaded CPython 3.15t is experimental.
 
 Mutable global caches require locks or immutable replacement strategies.
 

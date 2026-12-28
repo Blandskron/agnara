@@ -19,8 +19,8 @@ Codex collected the conventional `3.15.3` cells that feed the
 the separate free-threaded `3.15.3t` cells that feed the
 [P315-02 free-threaded validation](python-315-validation.md#free-threaded) and the
 [concurrency audit](python-315-validation.md#concurrency). Python `>=3.14` remains the
-required CI and release baseline; these results are research evidence, not an
-official Python 3.15 or free-threading support declaration.
+minimum requirement. See the [approved conventional CPython 3.14 and 3.15
+matrix](../../PERFORMANCE.md#python-315-support-review). CPython 3.15t is experimental.
 
 ### Verified conventional run
 
@@ -383,9 +383,9 @@ P315-01
 validation specified in the [Python 3.15 plan](../../ROADMAP.md). The
 required CI and release baseline remains CPython 3.14.
 
-The [experimental workflow](../../.github/workflows/python-315-validation.yml)
+The [validation workflow](../../.github/workflows/python-315-validation.yml)
 runs on Linux, Windows and macOS for pull requests to `develop` that change the
-validation workflow, reports or installed-artifact fixtures. Each job
+workflow, packages, tests, dependency inputs or validation reports. Each job
 provisions CPython 3.15.3 final, verifies the conventional interpreter,
 syncs the workspace from `uv.lock` and records the tested source commit,
 operating system, interpreter and installed dependency evidence.
@@ -559,14 +559,12 @@ backend-independent A2A nesting ceiling fix
 ([#851](https://github.com/Blandskron/agnara/issues/851),
 [PR #853](https://github.com/Blandskron/agnara/pull/853)).
 
-Python `>=3.14` remains the required CI and release baseline. Passing these
-research lanes does not promote free-threaded Python in
-[`docs/MATURITY.md`](../MATURITY.md) or establish an official Python 3.15
-support claim (`P315-12`).
+CPython 3.15t remains [experimental](../MATURITY.md). Conventional CPython
+3.15 support does not extend to free-threaded builds.
 
 ### Lane separation and GIL invariants
 
-The [experimental workflow](../../.github/workflows/python-315-validation.yml)
+The [validation workflow](../../.github/workflows/python-315-validation.yml)
 runs two independent free-threaded lanes alongside the conventional
 [P315-01 lane](python-315-validation.md#compatibility) across Linux x86-64, Windows x64
 and macOS arm64:
@@ -659,7 +657,7 @@ host/schema fixture has its own platform outcome:
 | Schema experiments (`pydantic==2.13.5` / `pydantic-core==2.46.5`, `msgspec==0.21.1`) | `PASS` | `PASS` | `PASS` | Both C/Rust extensions built `cp315t` wheels from `sdist` and passed with `GIL=False` on all three OSes. |
 | Property / adversarial fuzzing (`hypothesis==6.168.0`, `jsonschema==4.26.0`) | `PASS` | `PASS` | `PASS` | `hypothesis` (`cp315-abi3t`) and `rpds-py` (`cp315t`) kept `GIL=False` across all bounded property suites. |
 
-### Boundaries and remaining gates before `P315-12`
+### Free-threaded limitations
 
 - Lifecycle confinement remains unchanged: one `DIContainer` and
   `CapabilityRuntime` belong to one owning event loop (`P315-03`); cross-thread
@@ -667,6 +665,5 @@ host/schema fixture has its own platform outcome:
   stores such as `InMemoryIdempotencyStore`.
 - Windows `3.15t` support for `agnara-mcp` and `agnara-a2a` remains blocked on
   upstream `cp315t`/`abi3t` wheels for `pywin32` and `cryptography`.
-- Performance and profiling work packages (`P315-04`, `P315-05`, `P315-07`) and
-  optional 3.15 language-feature evaluations (`P315-06`, `P315-08`..`P315-10`)
-  precede any `P315-12` support review.
+- See the [P315-12 conventional review](../../PERFORMANCE.md#python-315-support-review)
+  for the same-commit matrix and the separate free-threaded scope.

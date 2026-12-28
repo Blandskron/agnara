@@ -11,6 +11,10 @@ full history are available through Git tags and GitHub Releases.
 
 ### Added
 
+- Support conventional CPython 3.15 alongside 3.14 across all seven packages.
+  Python 3.14 remains the minimum. Free-threaded 3.15t is experimental.
+  [Validation matrix](PERFORMANCE.md#python-315-support-review) (#893).
+
 - Add a [Tachyon profiling driver and stream opening investigation](PERFORMANCE.md#stream-opening-and-tachyon-profiles) for conventional CPython 3.15 (#865).
 
 - Publish [paired 3.15 and 3.15t core measurements](PERFORMANCE.md#free-threaded-core-results) for Linux, Windows and macOS (#861).
@@ -56,21 +60,24 @@ full history are available through Git tags and GitHub Releases.
 
 ### Changed
 
+- Run Python 3.15 validation on the consolidated research and performance reports and capture runtime path smoke measurements (#891).
+
 - Adopt [Blandskron GitFlow Profile A](GIT_WORKFLOW.md#pull-request-review-model)
   for single-account maintainer review on `main` and `develop`. Keep PRs,
   strict CI and resolved conversations mandatory (#873).
 
-- Consolidate invocation examples in the [API design guide](docs/API_DESIGN.md), HTTP streams in [HTTP composition](docs/HTTP_COMPOSITION.md) and discovery in the [CLI guide](docs/CLI_SPEC.md). The [ADR index](docs/adr/README.md) links original adapter proposals.
-
-- Find historical proposals by number in the [ADR](docs/adr/README.md) and [RFC](docs/rfc/README.md) indexes. Their original texts are pinned to Git revisions.
-
-- Consolidate research criteria in [Roadmap](ROADMAP.md), benchmark methods and budgets in [Performance](PERFORMANCE.md), and Python validation reports in [one evidence file](docs/research/python-315-validation.md).
+- Consolidate the [roadmap](ROADMAP.md), [benchmarks](PERFORMANCE.md),
+  [experiment instructions](docs/REFERENCE_RESEARCH.md#reproducing-adapter-and-worker-experiments)
+  and [release guide](docs/releases/README.md). The [ADR](docs/adr/README.md)
+  and [RFC](docs/rfc/README.md) indexes preserve numbered decisions,
+  remaining questions and original records (#896).
 
 - Accept ADR 0101 (initial inbound event projection) and ADR 0102
   (application-owned durable execution recovery).
 
-- Retire answered RFCs to linked Git history and consolidate discovery,
-  schema and adapter guidance around their current contracts.
+- Use the [API design guide](docs/API_DESIGN.md) for invocation, the
+  [HTTP guide](docs/HTTP_COMPOSITION.md) for streaming and the
+  [CLI guide](docs/CLI_SPEC.md) for discovery.
 
 - Align agent discovery and the local documentation MCP corpus with the
   published 1.0.4 API. The loader still accepts frozen 1.0.3 snapshots.

@@ -9,10 +9,9 @@ the milestone and the [maturity matrix](docs/MATURITY.md) for current behavior.
 - [ ] Maintain runnable tutorials, reference applications and interoperability
   evidence against the governed API and explicit host contract.
 - [ ] Evaluate further protocol projections in separate feasibility Issues.
-- [~] Advance the remaining measurement and language-feature
-  [Python 3.15 research work packages](ROADMAP.md#python-315-readiness)
-  (`P315-06` JIT check, then lazy imports, frozendict and sentinel evaluation) before
-  `P315-12` support review.
+- [ ] Recheck the Windows 3.15t ecosystem when compatible dependency wheels
+  become available. Keep [free-threaded coverage](docs/research/python-315-validation.md#free-threaded)
+  separate from conventional support.
 
 Handle regressions, security fixes, dependency updates and CI failures through
 normal Issue and PR review. Preserve decision and release evidence when
