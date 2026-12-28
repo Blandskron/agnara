@@ -66,3 +66,69 @@ Measure repeated conversion costs before drawing conclusions about hot paths.
 ```console
 uv run pytest tests/experiments/test_msgspec_schema_adapter.py tests/experiments/test_pydantic_schema_adapter.py
 ```
+
+## Reproducing adapter and worker experiments
+
+Run from the repository root. These fixtures document feasibility. Consult the
+[maturity matrix](MATURITY.md) before using a projection in an application.
+
+### A2A probe
+
+Use the isolated SDK environment. See the [feasibility report](research/a2a-initial-feasibility.md) for wire limits.
+[Full setup, safety constraints and observations](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/experiments/a2a/README.md).
+[Recorded output](../experiments/a2a/observed-windows.json).
+
+```powershell
+uv venv experiments/a2a/.venv --python 3.14.4
+uv pip sync --require-hashes --python experiments/a2a/.venv/Scripts/python.exe experiments/a2a/requirements.lock
+experiments/a2a/.venv/Scripts/python.exe experiments/a2a/probe.py
+```
+
+```powershell
+uv pip install --no-deps --python experiments/a2a/.venv/Scripts/python.exe ./packages/agnara
+experiments/a2a/.venv/Scripts/python.exe -m experiments.a2a.fixture_probe
+```
+
+### Event broker probe
+
+Use PowerShell 7, a running Linux Docker engine and CPython 3.14.4.
+The runners create disposable RabbitMQ containers on loopback and remove
+their containers and anonymous volumes on exit. Use the isolated lockfile.
+The fixture tests delivery and replay against a SQLite read model.
+[Full setup, safety constraints and observations](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/experiments/events/README.md).
+
+```powershell
+uv venv experiments/events/.venv --python 3.14.4
+uv pip sync --require-hashes --python experiments/events/.venv/Scripts/python.exe experiments/events/requirements.lock
+uv pip install --no-deps --python experiments/events/.venv/Scripts/python.exe ./packages/agnara
+& ./experiments/events/run.ps1
+```
+
+```powershell
+uv pip install --no-deps --python experiments/events/.venv/Scripts/python.exe ./packages/agnara ./packages/agnara-events
+& ./experiments/events/run_evt03.ps1
+```
+
+### Durable worker probe
+
+The worker uses a private temporary directory and terminates its own children. Run with assertions enabled.
+[Full setup, safety constraints and observations](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/experiments/durable/README.md).
+[Recorded output](../experiments/durable/observed-windows.json).
+
+```sh
+uv sync --locked
+uv run python scripts/check_public_imports.py experiments/durable
+uv run python -m experiments.durable.probe
+```
+
+### WebSocket probe
+
+The harness uses local ASGI and TCP loopback. It does not validate a production server.
+[Full setup, safety constraints and observations](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/experiments/websocket/README.md).
+[Recorded output](../experiments/websocket/observed-windows.json).
+
+```sh
+uv sync --locked
+uv run python scripts/check_public_imports.py experiments/websocket
+uv run python -m experiments.websocket.probe
+```

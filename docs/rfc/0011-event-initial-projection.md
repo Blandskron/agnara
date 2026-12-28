@@ -5,11 +5,11 @@
 - Tracking: GitHub Issues #691 and #770
 - [Original options, sources and evaluation plan](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/rfc/0011-event-initial-projection.md)
 
-[ADR 0101](../adr/0101-initial-inbound-event-projection.md) settles the inbound
+[ADR 0101](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0101-initial-inbound-event-projection.md) settles the inbound
 CloudEvents profile. [ADR 0103](#provisional-surface)
 describes the provisional exports. Use the [inbound guide](../EVENTS_INBOUND.md)
 for settlement, authentication, limits and AsyncAPI, and the
-[broker experiment](../../experiments/events/README.md) for live delivery evidence.
+[broker experiment](../REFERENCE_RESEARCH.md#event-broker-probe) for live delivery evidence.
 
 ## Open questions
 
@@ -80,7 +80,7 @@ support, event publishing, streaming handlers or confirmation channels.
 The maintainer chose to keep all 19 exports provisional and retain
 `EXPERIMENTAL` maturity. The [inbound guide](../EVENTS_INBOUND.md) and its
 installed-wheel consumer exercise the governed imports, delivery outcomes and
-resource lifecycle. The [RabbitMQ fixture](../../experiments/events/README.md#evt-03-internal-projection-round-trip-fixture)
+resource lifecycle. The [RabbitMQ fixture](../REFERENCE_RESEARCH.md#event-broker-probe)
 provides single-node evidence for manual settlement, redelivery and shutdown.
 
 Before proposing a stability ADR, run the public consumer contract against

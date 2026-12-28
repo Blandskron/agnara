@@ -2,7 +2,7 @@
 
 The provisional exports in [ADR 0103](rfc/0011-event-initial-projection.md#provisional-surface)
 implement the inbound CloudEvents 1.0 structured-mode profile decided in
-[ADR 0101](adr/0101-initial-inbound-event-projection.md). Broker transport
+[ADR 0101](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/docs/adr/0101-initial-inbound-event-projection.md). Broker transport
 libraries stay outside `agnara-events`; the host implements `Delivery` and
 `DeliverySource`.
 
@@ -84,7 +84,7 @@ The installed-artifact gate builds all seven candidate wheels, installs them
 outside the checkout, copies the exact example, and runs the
 [consumer](../tests/reference_apps/events_guide.py) under Python `-I`.
 For a live RabbitMQ 4.2.5 / `aio-pika` 9.6.1 round-trip fixture using Docker,
-see [experiments/events/README.md](../experiments/events/README.md). Exports
+see [broker reproduction instructions](REFERENCE_RESEARCH.md#event-broker-probe). Exports
 stay `provisional` and maturity stays `EXPERIMENTAL`; event publishing, binary
 mode, batches, streaming handlers, and per-producer dynamic principals remain
 outside this profile.
