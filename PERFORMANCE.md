@@ -881,11 +881,11 @@ results or new performance budgets are supplied by this plan. Existing
 
 ## Python 3.15 support review
 
-**P315-12 (#891). Recommend maintainer approval for conventional CPython
-3.15 on the tested platforms.** The technical checks passed. The proposed
-statement for review is “Requires Python >=3.14, tested on conventional
-CPython 3.14 and 3.15.” This review leaves the support policy, minimum
-version and release baseline unchanged pending an explicit decision.
+**Approved support policy (#891, #893).** Agnara supports conventional
+CPython 3.14 and 3.15. Python 3.14 remains the minimum and release baseline.
+Free-threaded CPython 3.15t is experimental, with reduced coverage on Windows.
+This decision applies to the current checkout. Published artifacts retain
+the metadata they shipped with.
 
 The [3.14 CI run](https://github.com/Blandskron/agnara/actions/runs/52333457707)
 and [3.15 validation run](https://github.com/Blandskron/agnara/actions/runs/52333457671)
