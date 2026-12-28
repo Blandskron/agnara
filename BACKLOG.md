@@ -11,7 +11,7 @@ the milestone and the [maturity matrix](docs/MATURITY.md) for current behavior.
 - [ ] Evaluate further protocol projections in separate feasibility Issues.
 - [~] Advance the remaining measurement and language-feature
   [Python 3.15 research work packages](ROADMAP.md#python-315-readiness)
-  (`P315-09` frozendict and `P315-10` sentinel evaluation) before
+  (`P315-10` sentinel evaluation) before
   `P315-12` support review.
 
 Handle regressions, security fixes, dependency updates and CI failures through

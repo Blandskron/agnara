@@ -997,6 +997,68 @@ better (`<1.000x` means `3.15.3` is faster or smaller than `3.14.11`).
    - cold-start subprocess import timing for `agnara` and `agnara-cli`;
    - in-process HTTP SSE / WebSocket streaming benchmark.
 
+## CPython 3.15 frozendict experiment
+
+**P315-09 (#887). Retain MappingProxyType.** CPython 3.14.4 lacks the
+`frozendict` builtin. On this Windows x64 host the frozen mapping used 32
+fewer shallow bytes than a proxy plus its backing dictionary in both sizes.
+Its median lookup was faster than a proxy over a copy in these samples.
+Construction and equality varied with build and size. These isolated results
+do not establish application throughput or justify a compatibility layer.
+
+| Build | Keys | Form | Bytes | Build ns | Lookup ns | Equal ns | Copy ns | Warm hash ns |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 3.15 | 8 | view | 312 | 394.5 | 137.2 | 526.7 | 389.9 | — |
+| 3.15 | 8 | snapshot | 312 | 469.8 | 82.8 | 446.9 | 365.4 | — |
+| 3.15 | 8 | frozen | 280 | 463.1 | 75.2 | 376.3 | 92.3 | 151.0 |
+| 3.15 | 128 | view | 3368 | 231.3 | 92.0 | 5140.3 | 1866.5 | — |
+| 3.15 | 128 | snapshot | 3368 | 1901.3 | 100.1 | 4627.1 | 1294.0 | — |
+| 3.15 | 128 | frozen | 3336 | 1577.0 | 71.3 | 5083.2 | 59.8 | 145.6 |
+| 3.15t | 8 | view | 312 | 202.8 | 101.0 | 608.8 | 456.0 | — |
+| 3.15t | 8 | snapshot | 312 | 514.2 | 106.2 | 565.7 | 411.9 | — |
+| 3.15t | 8 | frozen | 280 | 556.9 | 90.3 | 513.3 | 87.3 | 142.4 |
+| 3.15t | 128 | view | 3368 | 216.1 | 127.0 | 7671.1 | 1487.1 | — |
+| 3.15t | 128 | snapshot | 3368 | 1452.5 | 107.6 | 7111.6 | 1405.8 | — |
+| 3.15t | 128 | frozen | 3336 | 1572.9 | 87.4 | 7674.3 | 101.1 | 122.1 |
+
+The input was a dense dictionary of string keys and integer values. **View**
+wraps the input directly, **snapshot** wraps a shallow dictionary copy and
+**frozen** calls `frozendict(d)`. Bytes count the wrapper and one backing
+dictionary for proxies, even when shared. They exclude key and value objects.
+Lookup reads the last key. Equality compares distinct equal mappings. Copy
+times the method, which returns different types. Hashing follows warmup.
+
+### Behavior and migration constraints
+
+- Only the view reflected a replaced source entry. All three exposed later
+  mutation of a nested list. A frozen mapping with that list raised
+  `TypeError` on hashing. Equal frozen mappings with scalar values and
+  reversed insertion order had equal hashes. The dict-backed proxies were
+  unhashable. All three compared equal to equivalent dictionaries.
+- Proxy `.copy()` returned a writable dict. Frozen `.copy()` and
+  `copy.copy` returned the original object. Deep copy and pickle round trips
+  produced distinct equal frozen objects for the scalar fixture. JSON
+  decoded to an ordinary dict. Both proxies raised `TypeError` for direct
+  JSON encoding, pickle, `copy.copy` and `copy.deepcopy`.
+- Eight synchronized readers each checked 50,000 pairs of reads per form
+  on both builds. There were no writers. This does not establish safety for
+  concurrent mutation. The 3.15t process verified the GIL stayed disabled.
+- The capability registry copies definitions before wrapping. Execution plans
+  wrap locally built dependency and schema maps. Policy hints explicitly
+  validate nested values and MCP tools build a private name index. These are
+  snapshot candidates only. Preserve validation and inspect writable-copy
+  callers and live views before any future ADR. A frozen shell cannot make
+  contained objects immutable.
+
+[Driver and raw samples](docs/benchmarks/data/p315-09-windows.zip) at
+`df72731`, CPython 3.15.3, Windows AMD64. Extract to a writable directory.
+Set `PYTHONHASHSEED=42` and `PYTHON_JIT=0`. Run `python measure.py gil`
+with conventional 3.15.3 and `py -3.15t -X gil=0 measure.py nogil`
+in a copy of the directory. Each replaces its corresponding JSON file.
+Times are medians of nine rounds rotating form order, with 1,000 warmups
+and 30,000 timed operations per cell per round in one process per build.
+Treat small differences as host-specific observations.
+
 ## CPython 3.15 lazy imports
 
 **P315-08 (#885). Retain eager imports.** On Windows x64, deferring imports
