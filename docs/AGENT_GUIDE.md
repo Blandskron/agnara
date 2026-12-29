@@ -115,8 +115,10 @@ builder default; preserve its receive ownership and cooperative-effect limits.
 
 ## Events
 
-`agnara-events` is a published reserved namespace with no public runtime API.
-HTTP SSE is a supported streaming projection, not an event-bus adapter.
+The published 1.0.4 `agnara-events` package has no public runtime API.
+This checkout adds [provisional inbound events](EVENTS_INBOUND.md). Check
+the installed exports before using the example. For HTTP server-to-client
+streams use SSE.
 
 ## Tasks
 
@@ -204,9 +206,10 @@ describes current development; the immutable release answers historical claims.
 
 ## Public API references
 
-[public-api.json](public-api.json) owns canonical imports and stability;
-[API_REFERENCE.md](API_REFERENCE.md) is generated from it. For signatures and
-usage of the published 1.0.4 API, use the [reference manual](../index.html).
+[public-api.json](public-api.json) classifies checkout imports. Its generated
+[export reference](API_REFERENCE.md) includes provisional names that may be
+absent from installed wheels. For signatures and usage of the published
+1.0.4 API, use the [reference manual](../index.html).
 [API design](API_DESIGN.md)
 records current design constraints and links to those guides; future proposals
 belong in scoped RFCs rather than usage examples.

@@ -60,6 +60,9 @@ full history are available through Git tags and GitHub Releases.
 
 ### Changed
 
+- Separate checkout-only exports from published agent guidance, clarify CLI
+  availability and consolidate [1.x validation milestones](ROADMAP.md) (#903).
+
 - Run Python 3.15 validation on the consolidated research and performance reports and capture runtime path smoke measurements (#891).
 
 - Adopt [Blandskron GitFlow Profile A](GIT_WORKFLOW.md#pull-request-review-model)

@@ -4,7 +4,8 @@ What an attacker can reach in the current 1.x framework, what Agnara itself
 refuses, and what it deliberately leaves to the application or deployment.
 It covers direct capability execution; the ASGI/HTTP and SSE projection; MCP;
 nested composition and idempotency; embedded and side-by-side hosts; schema,
-persistence and telemetry seams; the local CLI; and published distributions.
+persistence and telemetry seams, the local CLI and published distributions.
+Section 8 also models provisional Events and A2A boundaries in this checkout.
 
 This is source-and-test-backed release evidence, not a production-security
 certification. There is no penetration test, fuzzing corpus, load test,
@@ -157,7 +158,7 @@ this audit; the other paths existed already.
 | An idempotency selector is bound to capability, principal and fingerprint, with atomic in-flight behavior | `tests/unit/execution/test_idempotency.py` |
 | A streaming invocation refuses an idempotency selector instead of discarding it | `tests/security/test_trust_boundaries.py` |
 | Slow SSE/WebSocket consumers exert pull backpressure and disconnect/unexpected-frame/cancellation close the owned stream | `tests/http/test_sse.py`, `tests/http/test_websocket.py` |
-| WebSocket connections without an exact matching `Origin` header or failing pre-accept policy/input/first-pull checks close with `1008`/`1011` before `websocket.accept` and DI open | `tests/http/test_websocket.py`, `tests/property/test_websocket_adversarial.py` |
+| Invalid WebSocket origins fail before DI. Policy, input and first-pull failures close before acceptance. The first pull may already own resources that require cleanup. | `tests/http/test_websocket.py`, `tests/property/test_websocket_adversarial.py` |
 | Host fixtures retain host identity, lifespan and transaction ownership while the core re-evaluates policy | `tests/conformance/test_host_harness.py`, `tests/integration/persistence/test_sqlalchemy_sqlite.py` |
 | The optional OpenTelemetry bridge omits payloads, claims and idempotent results, including in a shared host | `tests/integration/telemetry/test_opentelemetry_shared_host.py` |
 | Reviewed files and built distributions are checked for recognized credential signatures; this does not prove absence of every secret format | `tests/security/test_repository_secrets.py`, `scripts/check_distributions.py` |
@@ -260,13 +261,23 @@ ASGI-child lifespan rather than assuming FastAPI propagates it. These remain
 bounded fixture checks, not a framework support claim or completed release
 security review.
 
-## 8. CLI and reserved distribution boundaries
+## 8. CLI and provisional distribution boundaries
 
 All seven distributions, including `agnara-cli`, `agnara-a2a` and
 `agnara-events`, belong to the reviewed synchronized distribution set (ADR 0073).
-The latter two expose empty `__all__` lists and implement no protocol runtime;
-their current security evidence is package-boundary, archive and installed
-metadata validation, not A2A or event-protocol conformance.
+Packaging checks establish artifact contents. The following scenarios
+describe risks and acceptance tests for the provisional runtimes.
+
+| Actor and asset | Effective control | Deployment responsibility and test |
+| --- | --- | --- |
+| A remote A2A sender seeks a privileged operation or holds resources open | [POST admission](../packages/agnara-a2a/src/agnara_a2a/server.py) checks the host principal before reading the bounded body and dispatches admitted messages with a deadline. | Authenticate at ingress, limit connection rate and test a denied identity, incompatible revision and disconnect after entry. Require zero denied effects and eventual cleanup. [Loopback evidence](../tests/a2a/test_a2a_network.py) does not promise immediate cancellation. |
+| A publisher controls data delivered to a privileged subscription | [Consumer](../packages/agnara-events/src/agnara_events/_consumer.py) uses the configured exposure principal and an attempt deadline. The [envelope](../packages/agnara-events/src/agnara_events/_envelope.py) carries data. | Authenticate publishers and separate subscriptions by authority. Reject malformed deliveries before handler entry. Reconcile committed effects before retrying a lost acknowledgement. |
+| A retrieved document suggests changing an operation during approval | [Confirmation](CONFIRMATION.md) requires independent verification. Risk hints, descriptions and model text confer no authority. | Bind approval to tenant, actor, subject, operation, normalized arguments, revision and expiry. Recheck on resume. Refuse changed input, revoked authority and repeated use before DI. |
+
+In a multi-tenant deployment, interleave principals with overlapping business
+identifiers. Require disjoint discovery, storage and audit records and no
+secrets in projected errors. The host owns quotas, network egress, credential
+rotation, queue bounds and tenant-specific storage access.
 
 The CLI is a local developer tool with the caller's filesystem and Python
 execution authority. Introspection imports the selected application module;
@@ -343,10 +354,9 @@ this corpus is evidence about this corpus. There is also no penetration test,
 no load or denial-of-service testing under real concurrency, no review of the
 vendored documentation bundles' own code, and no analysis of git history for
 previously committed credentials. The CLI review is bounded to section 8;
-there is no hostile-local-filesystem or plugin-execution audit. Events remains
-a reserved distribution with no implemented protocol behavior. The provisional
-A2A projection and application-owned disconnect recipe are outside
-this model's analyzed protocol scope. Their [bounded tests and guide](A2A_SERVICE.md)
-do not constitute a repository-wide A2A security assessment or deployment audit.
+there is no hostile-local-filesystem or plugin-execution audit. The provisional
+[A2A](A2A_SERVICE.md) and [Events](EVENTS_INBOUND.md) analysis covers the
+admission and ownership boundaries in section 8. Broker isolation, application
+disconnect handling and recovery after an external commit require host evidence.
 Native secret scanning and static analysis supplement these limits; they do
 not replace a full historical credential, cryptographic or supply-chain audit.

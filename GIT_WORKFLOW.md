@@ -30,7 +30,8 @@ The workflow must work for both autonomous coding agents and humans.
 
 Different artifacts own different concerns:
 
-- `BACKLOG.md`: product/architecture roadmap and planned work.
+- [Roadmap](ROADMAP.md) sets strategy and milestone acceptance.
+- [Backlog](BACKLOG.md) tracks pending work by milestone.
 - GitHub Issues: executable units of work and discovered defects/tasks.
 - Git branches: isolated implementation state.
 - Pull Requests: integration, review and evidence boundary.
