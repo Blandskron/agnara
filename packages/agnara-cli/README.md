@@ -1,135 +1,75 @@
 # agnara-cli
 
-Project introspection and scaffolding CLI. Owns project/app generators, templates and diagnostics.
+The `agnara` command creates Agnara projects and apps, inspects compiled
+applications and diagnoses an environment. It performs no network access and
+installs nothing.
 
 ```bash
 pip install "agnara-cli==1.1.0"
 agnara --help
 ```
 
-This distribution is built and versioned with the synchronized workspace
-set. Which versions exist on an index is answered by its PyPI project page,
-not by this file: a README ships inside the artifact and cannot describe
-the state of a publication that happens after it is built.
-
-It installs the `agnara` console script.
-The governed Python exports are listed in
-[`docs/API_REFERENCE.md`](../../docs/API_REFERENCE.md); generated projects use
-the governed kernel imports. Importing a project target executes that module.
-
-- Import package: `agnara_cli`
+- Import package: `agnara_cli`, with the governed exports listed in the
+  [API reference](https://github.com/Blandskron/agnara/blob/main/docs/API_REFERENCE.md)
 - Depends on: the exact synchronized `agnara` version
 - Must not import: sibling adapter packages
 
-See `ARCHITECTURE.md` sections 3 and 4 for the package boundaries and the
-allowed dependency graph.
+## Commands
 
-## Status
-
-`agnara project create`, `agnara app create` with its `app-api`, `app-mcp`,
-`app-agent` and `app-worker` profile shorthands, `agnara apps`,
-`agnara inspect`, `agnara graph`, `agnara schema openapi` and `agnara context`
-are implemented. The current checkout also implements the static `doctor`
-baseline described below; a development-server command remains unimplemented.
-The [maturity inventory](../../docs/MATURITY.md) records current boundaries;
-proposed commands in a specification do not make them available.
-
-`agnara --help` lists the commands the installed version actually has, which is
-the answer to trust over any list written down elsewhere.
-
-## `agnara doctor` (1.1.0)
+| Command | What it does |
+| --- | --- |
+| `agnara project create <name>` | Writes a new project with a manifest, composition root and tests. |
+| `agnara app create <name>` | Adds a bounded-context app. `app-api`, `app-mcp`, `app-agent` and `app-worker` are shorthands for a profile. |
+| `agnara apps` | Lists the apps the manifest declares. |
+| `agnara doctor` | Checks the interpreter, manifest, app paths and installed versions. `--runtime` also imports and compiles a trusted target. |
+| `agnara inspect <target>` | Shows the filtered capability snapshot, as text or JSON. |
+| `agnara graph <target>` | Draws capabilities, dependencies and providers from the same snapshot. |
+| `agnara context <target>` | Renders that snapshot as Markdown for a model to read. |
+| `agnara schema openapi <target>` | Exports the OpenAPI document the application already produced. |
 
 ```bash
-agnara doctor --project path/to/project
-agnara doctor --project path/to/project --json
+agnara project create commerce --dry-run
+agnara project create commerce
+cd commerce
+agnara app create payments
+agnara apps
+agnara doctor
 ```
 
-Read-only checks cover the executing Python >=3.14 baseline, strict project
-manifest, contained app directories and installed core/CLI/declared HTTP/MCP
-version metadata. A2A and Events declarations fail with a message about missing
-diagnostic coverage, rather than claiming those provisional adapters have no
-runtime. Tasks declarations fail because no task runtime is implemented. These
-checks do not inspect those distributions' metadata and fail whether or not they
-are installed.
-No project or adapter code is imported, no files are written and no dependencies
-are installed.
+`agnara apps` reads the manifest. To make the generated capabilities visible
+to `agnara inspect`, add the registration printed by `app create` to the end
+of `src/commerce/bootstrap.py`.
 
-Reports always list unchecked runtime and architecture boundaries. The project's
-free-form Python constraint is not evaluated, and matching package metadata does
-not prove importability or transitive dependency compatibility. A passing
-report is not a runtime-readiness assertion. See the
-[doctor contract](../../docs/CLI_SPEC.md#agnara-doctor) and proposed ADR 0096.
+```python
+from commerce.apps.payments import module as payments_module
 
-The versioned JSON or text report goes to stdout. Any failed check exits 1;
-all checks passing exits 0. Argument errors retain exit 2 on stderr.
+payments_module.register(app, dependencies)
+```
 
-## `agnara inspect`
+Run the following command from `commerce` to see `payments.get_record` and
+`payments.list_records`.
 
 ```bash
-agnara inspect billing.bootstrap:app --dependencies registry
-agnara inspect billing.bootstrap:app --json
+agnara inspect commerce.bootstrap:app --path src --dependencies dependencies
 ```
 
-Imports a compiled application and presents its filtered protocol-neutral
-introspection snapshot. Text and `--json` build one snapshot and apply one
-visibility decision, so the two cannot disagree, and neither derives anything
-from OpenAPI.
+The [CLI specification](https://github.com/Blandskron/agnara/blob/main/docs/CLI_SPEC.md) owns options, output formats and
+exit codes, and lists the commands that are only proposed.
+[Scaffolding](https://github.com/Blandskron/agnara/blob/main/docs/SCAFFOLDING.md) describes the generated files and the
+`agnara.toml` manifest.
 
-Importing the target executes the module that defines it. A malformed target
-is rejected before any import happens.
+## Behavior to rely on
 
-The attribute may be a dotted path, so an application held inside a container
-or a factory result needs no rearranging to be inspectable:
-
-```bash
-agnara inspect billing.bootstrap:container.app --dependencies container.registry
-```
-
-`--visibility` selects `full` (default), `agent` or `identity`; `--as-scope`
-simulates a viewer's scopes; `--hide` removes named capabilities. Offline
-inspection is therefore not a documented bypass of a publication decision.
-
-Exit codes are `0` for an answer, `1` for a target the CLI could not use and
-`2` for an invalid command line. Output carries no ANSI decoration. See
-ADR 0047 and `docs/CLI_SPEC.md`.
-
-## `agnara graph`
-
-```bash
-agnara graph billing.bootstrap:app --dependencies registry
-```
-
-Draws capability, dependency and provider relationships from the same filtered
-snapshot, with the same target and visibility arguments. There is no second
-discovery path: both commands read one `View`, so neither can show something
-the other withheld. A withheld relationship source is named rather than drawn
-as an empty tree. See ADR 0048.
-
-## `agnara schema openapi`
-
-```bash
-agnara schema openapi billing.bootstrap:served
-agnara schema openapi billing.bootstrap:document --output openapi.json
-```
-
-Exports the OpenAPI document the composition produced. This package must not
-import `agnara-http`, so it does not project one — which is also the safer
-design: a second projection here could disagree with the one a server serves.
-
-The named attribute may be serialized bytes, the mapping they came from, or a
-zero-argument callable returning either. Bytes are emitted unchanged, so an
-export is byte-identical to what is served. `--output` writes a file and
-refuses to replace one without `--overwrite`. See ADR 0050.
-
-## `agnara context`
-
-```bash
-agnara context billing.bootstrap:app --visibility agent
-agnara context billing.bootstrap:app --output CAPABILITIES.md
-```
-
-Renders the filtered snapshot as Markdown for a model to read, from the same
-shared view `agnara inspect` uses. Every rendering states that seeing a
-capability is not permission to invoke it, and a withheld field is named rather
-than printed as its declared default. Not `llms.txt`, and not a security
-boundary. See ADR 0051.
+- Generation is deterministic, supports `--dry-run` and refuses to replace an
+  existing file unless you pass `--overwrite`.
+- `inspect`, `graph`, `context`, `schema` and `doctor --runtime` import the
+  module you name, so point them only at code you trust. A malformed target is
+  rejected before any import.
+- Seeing a capability is not permission to invoke it. `--visibility`,
+  `--as-scope` and `--hide` reproduce what a viewer may discover, and a withheld
+  field is named instead of shown as its default in text output.
+- Exit code `0` means success, `1` a command that could not complete and `2` an
+  invalid command line.
+- `doctor` fails for projects that declare the A2A, events or tasks exposures,
+  because it has no diagnostic coverage for them. A passing report is not proof
+  that the application is ready to run.

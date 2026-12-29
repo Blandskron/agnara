@@ -54,10 +54,10 @@ EXEMPLARY = (
     "docs/API_DESIGN.md",
     "docs/APPLICATION_MODEL.md",
     "docs/CLI_SPEC.md",
+    "docs/EMBEDDING.md",
     "docs/HTTP_COMPOSITION.md",
     "docs/INTEROPERABILITY.md",
-    "docs/MCP_CONFORMANCE.md",
-    "docs/PROJECT_MANIFEST.md",
+    "docs/MCP_TOOLS.md",
     "docs/SCAFFOLDING.md",
 )
 

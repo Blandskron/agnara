@@ -35,35 +35,13 @@ msgspec experiments are not packaged schema adapters.
 
 ## Validated integration evidence
 
-The [Django async-view guide](DJANGO_EMBEDDING.md) and
-[runnable example](../examples/django_embedding.py) exercise native views with
-`AsyncRequestFactory` and an explicit application-owned async lifecycle.
-Tests cover context isolation, cancellation and same-loop resource cleanup;
-this fixture bypasses URL resolution, middleware and server startup.
-
-The [Litestar embedding guide](LITESTAR_EMBEDDING.md) and its
-[runnable example](../examples/litestar_embedding.py) demonstrate native host
-identity, explicit JSON/outcome mapping and same-loop resource ownership.
-Tests cover concurrent context isolation, propagated cancellation and
-exceptional lifespan exit; this is optional pinned fixture evidence.
-
-The [Starlette embedding guide](STARLETTE_EMBEDDING.md) and its
-[runnable example](../examples/starlette_embedding.py) demonstrate native host
-authentication, input/outcome mapping and same-loop resource ownership. Tests
-exercise concurrent context isolation, cancellation and exceptional host exit;
-this remains an optional pinned fixture rather than a general support tier.
-
-The [SQLite persistence guide](SQLITE_PERSISTENCE.md) demonstrates an
-application ledger port, explicit commit/rollback decisions over canonical
-outcomes and cancellation, and session/engine cleanup. Its
-[runnable example](../examples/sqlite_persistence.py) uses a small sequential
-synchronous SQLite fixture; it does not introduce an ORM adapter or concurrent
+The [embedding guide](EMBEDDING.md) explains the bridge once and then the
+particulars of FastAPI, Starlette, Litestar and Django async views, each with a
+runnable example and its tests. The [SQLite persistence guide](SQLITE_PERSISTENCE.md)
+demonstrates an application ledger port, explicit commit and rollback decisions
+over canonical outcomes and cancellation, and session and engine cleanup with a
+small sequential fixture. It introduces neither an ORM adapter nor a concurrent
 session-sharing contract.
-
-The [FastAPI embedding guide](FASTAPI_EMBEDDING.md) walks through the
-[runnable example](../examples/fastapi_embedding.py), with example-level
-tests for host authentication, policy refusal, concurrent context isolation
-and runtime shutdown on the host loop.
 
 These are executable repository fixtures, with pinned optional dependencies.
 They validate the narrow contract shown, not a general support promise for
@@ -157,51 +135,3 @@ implementation.
 The [maturity matrix](MATURITY.md) owns current subsystem claims;
 [architecture](../ARCHITECTURE.md), [security](../SECURITY.md) and
 [public API policy](PUBLIC_API.md) own their respective contracts.
-
-## Starlette and Litestar order examples
-
-The [Starlette](STARLETTE_EMBEDDING.md) and [Litestar](LITESTAR_EMBEDDING.md) examples share the following behavior for `POST /orders`.
-
-`authenticate()` recognizes demonstration bearer tokens. Alice receives
-`orders:read`; Bob is authenticated without that scope. Unknown credentials,
-missing credentials and other schemes yield 401 at the host boundary. Replace
-this token dictionary with trusted production verification; clients must never
-choose their granted scopes or confirmation evidence.
-
-| Case | Host status | Error or value |
-| --- | --- | --- |
-| Alice submits an integer | 200 | `{"order_id":7}` |
-| Bob submits an object | 403 | `forbidden` |
-| Missing/unknown credential | 401 | `unauthenticated` |
-| Malformed JSON or non-object body | 400 | `malformed_json` or `object_required` |
-| Missing/string `order_id` | 422 | `invalid_input` |
-| Handler failure | 500 | `internal_failure` |
-
-### Resource ownership
-
-`build_host()` retains a `State` handle in its composition closure. The async
-lifespan declares and freezes capabilities, binds the application audit port,
-compiles execution plans and constructs the live container/runtime on its loop.
-Each route call creates a fresh invocation/context over that container.
-
-The audit provider is an async singleton generator. The runtime closes it at
-lifespan exit, then the host clears its runtime/container handles. The audit is
-an in-memory application fixture, not durable storage or a transaction API.
-Its events observe loop identity in host state; no event loop is injected into
-a business handler.
-
-Await each call, or use owned concurrent work such as `asyncio.TaskGroup`.
-Drain calls, or cancel and await them, before runtime shutdown. Never share a
-live container/runtime across loops or OS threads, and never nest `asyncio.run`
-inside a route. Cancellation propagates instead of becoming an HTTP success
-or canonical failure. The lifespan's `finally` closes resources on normal and
-exceptional host exit.
-
-### Error mapping
-
-`failure_response()` maps forbidden/input/timeout/conflict outcomes to
-403/422/504/409; other outcomes use the example's 500 fallback. It publishes only
-the canonical code, never failure details or private diagnostics. These are
-application-owned mappings for this example, not framework HTTP semantics or
-a complete mapping for every policy interaction. Extend the mapping explicitly
-when adding capabilities with other outcomes.

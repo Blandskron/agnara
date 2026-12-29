@@ -1,8 +1,8 @@
 # Agent implementation guide
 
-This guide targets the published 1.0.4 API on Python >=3.14. Use the
-[reference manual](../index.html) for signatures and the runnable examples
-below to validate calls in the installed environment.
+This guide targets the published 1.1.0 API on Python >=3.14. Use the runnable
+examples below to validate calls in the installed environment. The
+[reference manual](../index.html) lists the 1.0.4 signatures in Spanish.
 
 ## What is Agnara
 
@@ -13,7 +13,7 @@ routes and MCP tools. It does not perform model reasoning or require an LLM SDK.
 Install the core and the adapters the service uses at the same version:
 
 ```bash
-python -m pip install "agnara==1.0.4" "agnara-http==1.0.4" "agnara-mcp==1.0.4"
+python -m pip install "agnara==1.1.0" "agnara-http==1.1.0" "agnara-mcp==1.1.0"
 python -c "from importlib.metadata import version; print(version('agnara'))"
 ```
 
@@ -43,10 +43,8 @@ Dataclasses express structured contracts. Direct invocation requires the
 declared Python objects; a matching JSON dictionary is not a dataclass.
 Adapters materialize JSON at their boundary. Avoid assuming Pydantic or
 msgspec support: those integrations remain experiments. The
-[schema guide](SCHEMA_CONTRACTS.md) covers enum and numeric JSON behavior
-shipped in 1.0.4.
-The [HTTP example](../examples/http_service.py) uses a dataclass contract
-available in the published baseline.
+[schema guide](SCHEMA_CONTRACTS.md) covers enum and numeric JSON behavior.
+The [HTTP example](../examples/http_service.py) uses a dataclass contract.
 
 ## Dependency injection
 
@@ -93,18 +91,17 @@ Use `Mcp(app, surface="agents")`, `mcp.tool(handler)`, `mcp.compile()` and
 [MCP tools](MCP_TOOLS.md) demonstrates the official in-process client,
 denials and teardown. Network hosting/authentication belongs to the host;
 the example does not deploy a remote endpoint. Consult
-[conformance limits](MCP_CONFORMANCE.md) before promising protocol features.
+[conformance limits](MCP_TOOLS.md#conformance-evidence) before promising protocol features.
 
 ## A2A
 
-Agnara 1.0.4 introduced the `provisional` ADR 0098 profile
-(`A2a`, `build_a2a_app`; see ADR 0099).
-For the published API, see the [1.0.4 manual](../index.html#agnara_a2a).
+`agnara-a2a` publishes the `provisional` ADR 0098 complete-result profile
+(`A2a`, `build_a2a_app`; see ADR 0099). It has no tasks, streaming or push
+notifications.
 
 The [A2A guide](A2A_SERVICE.md) and [example](../examples/a2a_service.py)
-exercise that provisional surface through the official in-process client and
-installed candidate wheels. Separate real-loopback tests measure Uvicorn/h11:
-a peer disconnect
+exercise that surface through the official in-process client and installed
+wheels. Separate real-loopback tests measure Uvicorn/h11: a peer disconnect
 after handler entry relies on kernel deadline cleanup, not automatic request
 cancellation. This bounded fixture is not general host support.
 
@@ -115,10 +112,12 @@ builder default; preserve its receive ownership and cooperative-effect limits.
 
 ## Events
 
-The published 1.0.4 `agnara-events` package has no public runtime API.
-This checkout adds [provisional inbound events](EVENTS_INBOUND.md). Check
-the installed exports before using the example. For HTTP server-to-client
-streams use SSE.
+`agnara-events` publishes a `provisional` inbound consumer for CloudEvents 1.0
+structured JSON and an opt-in AsyncAPI 3.1.0 document. Follow the
+[inbound guide](EVENTS_INBOUND.md) and [example](../examples/events_inbound.py).
+The host owns the broker connection, credentials and retries. There is no event
+publisher. Versions before 1.1.0 of this package export nothing. For HTTP
+server-to-client streams use SSE.
 
 ## Tasks
 
@@ -141,7 +140,7 @@ HTTP maps failures to problem responses; MCP maps them to its own wire result.
 Cancellation propagates as `CancelledError`; it is not a business failure.
 For direct streaming, use the owned `open_stream` context manager and an
 explicit per-unit output contract; [direct streaming](DIRECT_STREAMING.md)
-demonstrates demand, early exit and partial failures on the current checkout.
+demonstrates demand, early exit and partial failures.
 
 ## Security model
 
@@ -175,8 +174,8 @@ Run `uv run pytest tests/docs tests/architecture` in this repo.
 ## Examples
 
 The [example index](../examples/README.md) routes tasks to executable sources
-and their tests. The minimal and shared HTTP/MCP examples have been verified
-against the published 1.0.4 wheels. Reuse the smallest matching example.
+and their tests. Every one was verified against the published 1.1.0 wheels.
+Reuse the smallest matching example.
 
 ## Recommended architecture
 
@@ -195,11 +194,12 @@ lifecycle and policy requirements against the supported boundaries.
 ## Limitations
 
 There is no ORM, built-in LLM reasoning, durable task runtime, or verified
-free-threaded support. `Http.websocket` (ADR 0104) and `agnara-events`
-(ADR 0101/0103) are `EXPERIMENTAL` on `develop` without stability
-commitments, and the provisional A2A complete-result projection has no tasks or
-streaming. CORS, compression and static
-assets are owned by the surrounding ASGI/proxy layer. Do not promise full MCP
+free-threaded support. `Http.websocket` (ADR 0104), `agnara-events`
+(ADR 0101/0103) and `agnara-a2a` (ADR 0099) are published without stability
+commitments. Native HTTP routes run as the anonymous principal, so an HTTP
+capability with required scopes needs an embedding host that authenticates.
+CORS, compression and static assets are owned by the surrounding ASGI/proxy
+layer. Do not promise full MCP
 conformance, distributed idempotency from the in-memory store, or production
 readiness based solely on a classifier. The [maturity matrix](MATURITY.md)
 describes current development; the immutable release answers historical claims.
@@ -207,12 +207,10 @@ describes current development; the immutable release answers historical claims.
 ## Public API references
 
 [public-api.json](public-api.json) classifies checkout imports. Its generated
-[export reference](API_REFERENCE.md) includes provisional names that may be
-absent from installed wheels. For signatures and usage of the published
-1.0.4 API, use the [reference manual](../index.html).
-[API design](API_DESIGN.md)
-records current design constraints and links to those guides; future proposals
-belong in scoped RFCs rather than usage examples.
+[export reference](API_REFERENCE.md) includes provisional names and, between
+releases, names that installed wheels do not have yet.
+[API design](API_DESIGN.md) records current design constraints and links to the
+guides; future proposals belong in scoped RFCs rather than usage examples.
 After reading docs, verify an import and call in the installed environment.
 If it fails, investigate the version/API boundary instead of inventing a name.
 

@@ -1,6 +1,6 @@
 """E0A.2: the shape of `agnara.toml` and every way it is refused.
 
-`docs/PROJECT_MANIFEST.md` proposes the format; ADR 0059 records the decisions
+`docs/SCAFFOLDING.md` describes the format; ADR 0059 records the decisions
 it left open. These tests are the format: what is accepted, what is rejected,
 and what each rejection says. Generators land next and will write to the paths
 declared here, so validation is a safety boundary, not a convenience.

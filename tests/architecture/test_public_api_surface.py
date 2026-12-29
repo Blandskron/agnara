@@ -216,7 +216,7 @@ def test_policy_lists_every_governed_module(module: str) -> None:
 COUNTED_DOCUMENTS = (
     "docs/PUBLIC_API.md",
     "docs/MATURITY.md",
-    "docs/releases/RELEASE_CHECKLIST.md",
+    "docs/releases/README.md",
 )
 
 #: "337 exports", "337 classified exports", "337 governed exports", ...

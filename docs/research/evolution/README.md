@@ -1,203 +1,206 @@
-# Agnara 1.x engineering audit
+# Strategic evidence, December 2026
 
-29 December 2026 · [Issue 903](https://github.com/Blandskron/agnara/issues/903) ·
-[develop f002a77](https://github.com/Blandskron/agnara/tree/f002a774f37e230e2d7df02056b5479755322006)
+This is the evidence behind the [roadmap](../../../ROADMAP.md): what was
+measured, what it supports and what it cannot prove. It condenses two reviews.
 
-**Retain the kernel. Invest first in evidence that a rule written once still
-holds when a new host or an agent calls the operation.** The highest-value
-immediate fixes concern release-specific guidance and generated applications.
-Another orchestration layer would leave both problems intact.
+- The strategic audit in [#903](https://github.com/Blandskron/agnara/issues/903),
+  run on [develop f002a77](https://github.com/Blandskron/agnara/tree/f002a774f37e230e2d7df02056b5479755322006).
+  Its full reports stay available at the 1.1.0 tag:
+  [overview](https://github.com/Blandskron/agnara/blob/v1.1.0/docs/research/evolution/README.md),
+  [ecosystem](https://github.com/Blandskron/agnara/blob/v1.1.0/docs/research/evolution/ecosystem.md),
+  [agents](https://github.com/Blandskron/agnara/blob/v1.1.0/docs/research/evolution/agents.md),
+  [field](https://github.com/Blandskron/agnara/blob/v1.1.0/docs/research/evolution/field.md),
+  [performance](https://github.com/Blandskron/agnara/blob/v1.1.0/docs/research/evolution/performance.md) and
+  [standards](https://github.com/Blandskron/agnara/blob/v1.1.0/docs/research/evolution/standards.md).
+- The code and documentation audit in
+  [#914](https://github.com/Blandskron/agnara/issues/914), run on the 1.1.0
+  source after publication.
+
+[Agent measurements](agent-measurements.json) and
+[runtime measurements](measurements.json) are frozen records. Both reviews ran
+on Windows x64 with conventional CPython 3.14.4 on a shared workstation. They
+certify neither another platform nor a deployment.
+
+## What the evidence supports
 
 | Decision | Evidence |
 | --- | --- |
-| Keep the additive 1.1.0 candidate under maintainer review | [Release comparison](#release-and-decision-evidence) and [single roadmap](../../../ROADMAP.md) |
-| Differentiate on semantics, including denial before effects | [New parity experiment](#one-rule-three-entry-points), [18 alternatives and complements](ecosystem.md) and [protocol revisions](standards.md) |
-| Keep the two skills and test smaller reading packets | [Agent measurements](agents.md) cover nine prompts, five tools, selection controls and two generated layouts. The regenerated full corpus saves 2,502 tokens. |
-| Investigate registration variance before changing code | [Seven benchmark replays](performance.md) and [measurement records](measurements.json) |
-| Keep authentication, orchestration and persistent recovery with hosts | [Threat model](../../THREAT_MODEL.md) and [independent application trials](field.md) |
-
-The [backlog](../../../BACKLOG.md) is the execution queue. This review is a
-dated evidence record. Product behavior remains governed by [maturity](../../MATURITY.md),
-[API policy](../../PUBLIC_API.md) and the named contracts below.
+| Keep the kernel. Do not add an orchestration layer. | [One rule, three entry points](#one-rule-three-entry-points) and the [comparison](#where-agnara-competes). |
+| Repair the 1.1.0 contracts before adding surfaces. | [Code audit](#code-audit-of-110). |
+| Compete on semantics that hold after discovery, not on "one function, two protocols". | [Comparison](#where-agnara-competes). |
+| Give agents smaller, version-bound reading paths. | [Agents as consumers](#agents-as-consumers). |
+| Leave budgets and the registry alone until a stable host confirms a regression. | [Performance](#performance). |
+| Keep identity, orchestration, brokers and durable recovery with the host. | [Threat model](../../THREAT_MODEL.md), ADR 0102 and the [field contract](#field-consumers). |
 
 ## One rule, three entry points
 
-The existing [shared guide](../../../tests/reference_apps/http_mcp_guide.py)
-checks happy and malformed inputs. The [lifecycle suite](../../../tests/conformance/test_transport_resource_lifecycle.py)
-also checks concurrent ownership, cancellation and denials across four
-surfaces. The new [experiment](../../../tests/research/test_policy_parity.py)
-keeps the same capability, ASGI lifespan, in-process MCP client and plans
-alive. It lists the tool once and then changes a single application rule
-without refreshing the list. All 12 calls passed their assertions.
+[The parity experiment](../../../tests/research/test_policy_parity.py) keeps
+one capability, ASGI lifespan, in-process MCP client and set of plans alive. It
+lists the tool once and then changes one application rule without refreshing
+the list. All 12 calls passed their assertions.
 
-| Rule and input | Direct | HTTP | MCP | Business resource opens / handler entries / closes |
+| Rule and input | Direct | HTTP | MCP | Resource opens / handler entries / closes |
 | --- | --- | --- | --- | --- |
 | Available, valid | Success 7 | 200 | Result 7 | 3 / 3 / 3 |
 | Available, wrong type | Invalid input | 400 | Invalid input | 0 / 0 / 0 |
 | Unavailable, valid | Forbidden | 403 | Forbidden | 0 / 0 / 0 |
 | Unavailable, wrong type | Forbidden | 403 | Forbidden | 0 / 0 / 0 |
 
-Each request evaluated the rule once. Only the three successes acquired a
-resource. No owned task survived shutdown. This demonstrates a mutable
-business decision on one event loop. It does not test a remote identity
-provider, actual token revocation, network transport or a competing stack.
-A custom policy object uses explicit `CapabilityDefinition` registration.
-The convenience decorator accepts declarative metadata. Passing a
-`policies` keyword there fails type checking and execution.
+Each request evaluated the rule once and only the three successes acquired a
+resource. This is a mutable business decision on one event loop. It tests no
+remote identity provider, token revocation, network transport or competing
+stack. The custom policy object needs explicit `CapabilityDefinition`
+registration, because the decorator has no `policies` argument.
 
-## Inventory and architecture gaps
+## Code audit of 1.1.0
 
-A scan of package manifests and source at the base revision found seven
-distributions, 117 Python source files under their `src` directories and
-231 test modules named `test_*.py`. Public root counts differ from totals
-across all governed submodules. See the [executable inventory](../../MATURITY.md#distributions).
+The review read the source of the seven distributions, the repository scripts,
+the workflows and every Markdown file. A finding was filed only after an
+executable reproduction against the 1.1.0 source. The baseline suite passed
+5,023 tests with 38 skips, so each of these is a gap the suite did not cover.
 
-| Package · root names · Python files | Runtime dependencies beyond the exact core pin | Verified scope and ceiling |
-| --- | --- | --- |
-| agnara · 41 · 48 | None, this is the kernel | Implemented declarations, plans, DI, policy, invocation, streams, introspection and extension ports. No durable scheduler or cross-app authority. |
-| agnara-http · 14 · 22 | None | Stable composition, ASGI, RFC 9457, SSE, OpenAPI and reviewed UIs. Experimental server-stream WebSocket. JSON discovery endpoint and third-party UI extension are internal. |
-| agnara-mcp · 20 · 9 | mcp 2.2.0 and OpenTelemetry API from 1.45.2 below 2 | Implemented bounded SDK profile. Transport lifecycle, Tasks and resumable interactions exceed it. |
-| agnara-cli · 4 · 24 | None | Generator and local diagnostics. Profiles select templates. There is no general capability invocation command. |
-| agnara-telemetry · 2 · 3 | OpenTelemetry API from 1.45.2 below 2 | Implemented hook bridges. Host supplies providers, propagation, exporters and shutdown. |
-| agnara-a2a · 8 · 6 | a2a-sdk with HTTP server extra 1.3.0 | Provisional one-skill JSON-RPC result. No push, tasks or general streaming. |
-| agnara-events · 19 · 5 | None | Provisional inbound structured events and optional AsyncAPI. No publisher, broker implementation or durable processing guarantee. |
-
-### Source review and consequences
-
-| Boundary and primary evidence | Observation | Decision and falsifiable check |
-| --- | --- | --- |
-| [Declaration and compile](../../../packages/agnara/src/agnara/application.py), [registry](../../../packages/agnara/src/agnara/capability/registry.py) | Application compilation closes registration. Plans and exposures have separate owners. Compiled metadata can still reference user objects. | Replace complete versioned snapshots on reconfiguration. Check duplicates and consistency across readers. Avoid a live global registry. |
-| [Plan](../../../packages/agnara/src/agnara/execution/plan.py), [schemas](../../SCHEMA_CONTRACTS.md) | The plan prepares signature, schemas, graph and policy order. Explicit output controls validation. Serialization also has adapter-specific constraints. | Compile once per composed surface. Compare strict round trips, unsupported shapes and output failure before publishing optional schema adapters. |
-| [Resolver](../../../packages/agnara/src/agnara/core/di/resolver.py) | Provider parameter bindings are cached on first resolution. Singleton initialization holds one container lock during creation. Invocation and singleton stacks close separately. | Measure first versus warm resolution and two unrelated slow initializers. Change locking only if contention is isolated and cancellation, order and once-only cleanup remain correct. |
-| [Preflight](../../../packages/agnara/src/agnara/execution/_preflight.py), [runtime](../../../packages/agnara/src/agnara/execution/runtime.py) | Required scopes and policy checks precede materialization and effects. An adapter may already have parsed a bounded envelope. Replay preparation evaluates policy again. | Test both a malformed wire message and a valid envelope with invalid business input. Only the latter reaches the policy contract. Never infer authority from discovery. |
-| [Context](../../../packages/agnara/src/agnara/execution/context.py), [nested calls](../../adr/0093-nested-capability-invocation-contract.md) | Child context and identity are fresh. The caller owns cancellation. Cross-app delegation is unresolved. | Bound fan-out and time at the caller. Require independent child authorization. Keep conversation state and durable coordination external. |
-| [Stream lifetime](../../DIRECT_STREAMING.md), [HTTP](../../HTTP_COMPOSITION.md) | First pull may acquire resources before handshake commitment. Backpressure and cooperative cancellation cannot preempt synchronous side effects. | Distinguish denial before acquisition from teardown after acquisition. Test slow readers, early close and terminal failure after partial output. |
-| [Errors](../../../packages/agnara/src/agnara/execution/result.py), [telemetry](../../TELEMETRY.md) | Canonical outcomes let each projection retain native errors. Correlation IDs do not identify retries. Observer cost depends on provider configuration. | Preserve cancellation, redact internal errors and compare trace counts with committed effects. Bound metric labels, isolate exporter failures and never log raw arguments by default. |
-| [Introspection](../../../packages/agnara/src/agnara/introspection/descriptors.py), [surface agreement](../../../tests/integration/test_surface_agreement.py) | The wire revision is 1. The original architecture example used revision 0 and a different object shape. | This change uses an actual filtered snapshot and tests it. Check viewer-specific exposure detail, private names and stale catalogue behavior independently. |
-| [CLI](../../CLI_SPEC.md), [version-aware guidance](agents.md) | The spec mixed proposed commands with installed commands. The original manifest label suggested blanket stability. Generated test discovery misses app tests. | This change scopes guidance and links the schema example. Remaining [template](https://github.com/Blandskron/agnara/issues/904) and [lookup](https://github.com/Blandskron/agnara/issues/905) work has separate acceptance tests. |
-
-## Target architecture
-
-The application owns a capability and its explicit ports. Compile the registry,
-plans, input/output and policy configuration at startup. Each adapter validates
-its own exposure and produces a dispatch artifact plus neutral availability
-records where supported. The composition root owns one lifecycle per loop.
-Serve a filtered discovery snapshot, then verify the actor and policy at each
-execution. Emit a safe result, preserve cancellation, close each scope and
-report the outcome. Keep application-owned side effects behind the policy
-boundary. Make protocol-specific features opt-in.
-
-| Projection | Preserve locally | Refuse or delegate |
-| --- | --- | --- |
-| Python | Typed inputs, canonical result, explicit direct idempotency and pull-based streams | No ambient principal or implicit cross-application calls |
-| HTTP / SSE | Status, headers, binding, problem details and stream commitment | Host verifies identity, TLS, CORS, ingress quotas and proxy trust |
-| MCP | Tool name, filtered list, schemas, request correlation and protocol errors | Reauthorize at call. Host owns remote session, consent and model selection |
-| A2A | Card, admitted message, principal resolution and deadline | Tasks, push and stream require separate profile review |
-| Events | Structured envelope, bounded attempts, outcome and settlement mapping | Broker ACLs, retries, dead letters and effect reconciliation are external |
-| WebSocket | Exact origin, handshake-bound inputs, first pull and frame budget | Bidirectional command traffic needs a separate design |
-| CLI and asynchronous workers | Proposed hosts can call the public direct boundary with explicit context | No shipped generic job runtime. Keep leases, replay, scheduling and history in a worker system |
-
-For a new transport require a versioned wire fixture, a direct-call oracle,
-a denial and cleanup matrix and a rollback that removes only the binding.
-A semantic addition to core needs evidence from independent transports,
-a compatibility review and an accepted ADR. Prefer the [embedding contract](../../adr/0094-framework-neutral-embedding-contract.md)
-when a service already owns authentication and transactions.
-
-## Release and decision evidence
-
-Compared [v1.0.4](https://github.com/Blandskron/agnara/releases/tag/v1.0.4),
-the base revision and [main 7c948a6](https://github.com/Blandskron/agnara/commit/7c948a6fa80c044c59eb499beca6801ca7e55640)
-using Git blobs. The first diff touched 309 files. The release preparation
-diff from the base touched 32. For each `docs/public-api.json` map
-`(module, export name)` to stability. Both new snapshots retained all 174
-old paths with identical status and added 19 provisional Events paths.
-The [signature rehearsal](../../releases/RELEASE_CHECKLIST.md#110-compatibility-rehearsal)
-covers 878 records, 104 without inspectable signatures. This limits the
-compatibility conclusion. [Main CI](https://github.com/Blandskron/agnara/actions/runs/52525412827)
-passed. The GitHub release list and all seven PyPI JSON project responses
-still showed 1.0.4 at the audit cutoff.
-
-Read the [ADR index](../../adr/README.md) and [RFC index](../../rfc/README.md)
-with the pinned Git blobs they reference. Counting local numbered records
-and unique linked filenames yielded 7 local and 92 archived ADRs, 18 marked
-accepted and 81 proposed. There were 3 local and 10 archived RFCs.
-Status is a historical declaration. Current implementation and subsequent
-decisions must be checked independently. Do not infer missing records from
-numbering gaps.
-
-| Inputs reconciled | Disposition |
+| Issue | Contract that does not hold |
 | --- | --- |
-| RFCs 0001–0004, 0006–0008 | Follow executable contracts for runtime, scaffolding, documentation, DI, exposure, distribution and embedding. Retain the original questions in Git. |
-| RFC 0005 | Delegation remains draft. Require an authority model and independent approval before adding policy semantics. |
-| RFCs 0009–0011 and 0013 | Preserve the accepted stream, inbound event and WebSocket boundaries. A2A and Events remain provisional. Wider projections need their own evidence. |
-| RFC 0012 and ADR 0102 | Durable recovery remains application-owned. The [worker probe](../../../experiments/durable/probe.py) is feasibility evidence. |
-| [A2A](../../../experiments/a2a/probe.py), [events](../../../experiments/events/evt03_probe.py), [WebSocket](../../../experiments/websocket/loopback.py), [Pydantic](../../../experiments/pydantic_schema_adapter.py) and [msgspec](../../../experiments/msgspec_schema_adapter.py) | Keep scoped fixtures and observed results. Promote only after equivalent schemas, lifecycle, version and host checks. Historical broker and network experiments were not all repeated. |
-| [Python evidence](../python-315-validation.md), [budgets](../../../PERFORMANCE.md) and frozen prompt protocol | Retain evidence in place. The roadmap owns future criteria and the backlog retains reference apps, protocol feasibility and Windows 3.15t work. |
+| [#915](https://github.com/Blandskron/agnara/issues/915) | An explicit `Success` from a handler, or a codec failure after the effect, breaks direct idempotency. |
+| [#916](https://github.com/Blandskron/agnara/issues/916) | A dataclass is constructed before its fields are validated, and some errors echo the submitted value. |
+| [#917](https://github.com/Blandskron/agnara/issues/917) | Closing a container is not final, and ambiguous dependency declarations are accepted. |
+| [#918](https://github.com/Blandskron/agnara/issues/918) | `Principal` accepts invalid identities, and a retained `CapabilityInvoker` outlives its invocation. |
+| [#919](https://github.com/Blandskron/agnara/issues/919) | Adapters compile capability shapes they can never serve. |
+| [#920](https://github.com/Blandskron/agnara/issues/920) | A withheld safety field is published as its low-risk default. |
+| [#921](https://github.com/Blandskron/agnara/issues/921) | The event consumer grows without bound, can drop a delivery at shutdown and refuses legal media type parameters. |
+| [#922](https://github.com/Blandskron/agnara/issues/922) | The CLI accepts names its generated files cannot represent. |
+| [#923](https://github.com/Blandskron/agnara/issues/923) | Release build inputs are not pinned, and dependencies are audited only at release time. |
+| [#924](https://github.com/Blandskron/agnara/issues/924) | Streaming outcomes are counted as `unknown`, and MCP and A2A output failures leave no operator log. |
+| [#925](https://github.com/Blandskron/agnara/issues/925) | Numeric, length and origin decoding accept or miss forms they should not. |
+| [#926](https://github.com/Blandskron/agnara/issues/926) | A deeply nested A2A message is not answered as invalid input. |
+| [#927](https://github.com/Blandskron/agnara/issues/927) | `scripts/agent.py` ignores declared blockers, priority and lease ownership. |
 
-## Security, reproducibility and limits
+Missing features are items of the [roadmap](../../../ROADMAP.md), not findings.
+Suspected vulnerabilities follow the private process in
+[SECURITY.md](../../../SECURITY.md) and are never listed here.
 
-On Windows x64 with conventional CPython 3.14.4 the locked workspace checked
-all seven editable distributions. The existing suite passed 5,013 tests
-with 38 skips. The separate Chromium lane passed its 32 tests. Two symlink
-cases and four release parameter cases were skipped. The
-[agent study](agents.md) separates a published-wheel run from the checkout.
-Local execution does not certify another platform.
+The documentation review found four guides for the same embedding bridge, two
+MCP references, a roadmap and a backlog with the same items, proposed CLI
+commands mixed with installed ones and several statements that 1.1.0 or the
+adapters were unpublished. [#914](https://github.com/Blandskron/agnara/issues/914)
+unifies them.
 
-The [runtime audit](../../../SECURITY.md#repository-controls-and-alert-triage)
-used the documented locked export and pip-audit 2.10.1 in strict mode.
-The documented uvx invocation returned 49 third-party rows. Repeating with
-`uvx --python 3.14 --from pip-audit==2.10.1 pip-audit` and the same arguments
-returned 45. Neither reported known advisories on 29 December. Only the
-second set matched every third-party name and version in a clean Windows
-3.14.4 install. The extra rows were aiologic, culsans, sniffio and wrapt.
-The installed A2A SDK conditions culsans on Python below 3.13. The first
-auditor interpreter was not recorded. Check the interpreter and selected
-graph explicitly under [#907](https://github.com/Blandskron/agnara/issues/907).
-This local result cannot establish a CI mismatch. It excludes development
-tooling, other platforms, private alerts and later advisories. Repeat on the release
-commit. Review build identity, SHA-pinned actions, per-file digests, independent
-CycloneDX verification, PEP 740 attestations and protected approval as separate
-checks. No publication workflow or private alert disposition was performed.
+## Where Agnara competes
 
-### Local rebuild experiment
+FastAPI [added MCP in 0.169.0](https://github.com/fastapi/fastapi/pull/17036)
+on 27 December 2026, and its [guide](https://fastapi.tiangolo.com/tutorial/mcp/)
+shows one function exposed twice. A shared handler is therefore no longer a
+difference. The useful question is stronger: can a team change a business rule
+once and have Python, HTTP and MCP reject a previously permitted operation
+before any dependency or handler runs?
 
-Two independent output directories on the same Windows host produced seven
-wheels and seven source distributions each. All 14 corresponding SHA-256
-digests matched. Both inventories passed the independent SBOM checker and
-both SBOMs had digest
-`2ab9dda9bfb7d96de3999dc7fea3e5c29bac9cc00e65ceaeb0c05912a89ec527`.
-The inventory contained seven first-party components and 46 dependencies.
-The Emscripten-only httpx2-jsfetch entry accounted for the difference from
-the Windows installation. Installing the runtime requirements then all local
-wheels with index access disabled for the latter passed `uv pip check` for
-52 distributions and `scripts/check_distributions.py --require-installed`
-for all seven first-party packages under isolated Python.
+| Family | Observed on 29 December 2026 | Consequence for Agnara |
+| --- | --- | --- |
+| Web frameworks: Django 6.1.4, FastAPI 0.170.2, Starlette 1.11.2, Litestar 2.25.0, Flask 3.1.3 | They own routing, middleware and hosting, and wire HTTP and MCP authorization separately. | Embed in them. Prove policy parity against FastAPI with FastMCP. |
+| Validation: Pydantic 2.14.4, msgspec | Strict conversion, schema generation and compilation costs differ from the standard adapter. | Keep the schema port. Promote an optional adapter only with equal rejection behavior. |
+| Agent frameworks: OpenAI Agents SDK, Google ADK, LangGraph, LangChain, Microsoft Agent Framework, Pydantic AI, CrewAI, Semantic Kernel | They cache tool lists, manage approvals and checkpoint conversations. CrewAI 1.15.56 requires Python below 3.14. | They are clients. Reauthorize every call, and never treat a conversation, tool call or role identifier as authority. |
+| Durable execution and messaging: Temporal, Ray, Dapr, Celery | They own retries, leases, delivery and replay. | Integrate through stable operation keys. Do not build a scheduler in the kernel. |
 
-Use the audited development sources with uv 0.12.8 and set
-`SOURCE_DATE_EPOCH=1798488382` from the base commit. Run the following
-twice with distinct output paths, then compare by filename and digest.
-This controls timestamps on one machine. It provides no independent-builder,
-published-wheel or candidate 1.1.0 provenance guarantee.
+**The comparison that could change the plan.** Build the same reservation
+service, with one permission and one counted resource, in Agnara and in FastAPI
+with FastMCP. Give both the same identity fixture, limits and errors. List the
+operation, tighten the permission, retry with the old and a fresh identity, and
+add a second tenant, malformed input and cancellation. Require zero
+unauthorized resource acquisitions, handler entries and writes, no leaked tasks
+and one receipt per success. Then compare edited files, policy declarations,
+corrections and time. If both keep parity with similar effort, prefer an
+embedding recipe over a new integration.
+
+## Agents as consumers
+
+- A coding agent reaches all eight task examples in one hop from the routers.
+  The two skills cover seven of them, and either one alone covers four.
+- Reading selected guide sections instead of the whole guide cost 25.9% to
+  39.4% fewer tokens for the three prepared tasks. This measures input size,
+  not task success.
+- The five documentation tools answered in 0.09 to 0.28 ms of server time with
+  454 to 973 result tokens. The lookup could offer checkout-only names under a
+  published version label, which [#905](https://github.com/Blandskron/agnara/issues/905) tracks.
+- Generated projects skip five app tests by default, and the modular
+  instructions omit `--dependencies`, which [#904](https://github.com/Blandskron/agnara/issues/904) tracks.
+
+No model was run. The proposed controlled study uses three clients, four arms
+(plain Python or FastAPI, Agnara without specialist material, Agnara with
+today's material and Agnara with section selection) and the same acceptance
+suite: 180 implementation trials and 90 neutral selection trials. The section
+arm advances only with at least 15% lower median total input, no safety or
+lifecycle regression, and a one-sided 95% bound that excludes a success loss
+above five percentage points. Any unauthorized effect fails a run.
+
+## Field consumers
+
+[KronMCP](https://github.com/Blandskron/KronMCP/blob/fd1764f60f85485c5f6ef90b2cffc78b1d5d5015/engine/engine.py#L145-L177)
+compiles Agnara plans with its own schema adapter and owns the MCP client. Its
+[manifest](https://github.com/Blandskron/KronMCP/blob/fd1764f60f85485c5f6ef90b2cffc78b1d5d5015/pyproject.toml)
+requires `agnara>=1.0.4,<1.1` and `mcp>=2.4.1,<2.5`, so it does not adopt 1.1.0
+by itself and cannot add `agnara-mcp`, which pins `mcp==2.2.0`. Rehearse the
+core upgrade alone in a disposable consumer
+([#908](https://github.com/Blandskron/agnara/issues/908)). The
+[field report](https://github.com/Blandskron/agnara/blob/v1.1.0/docs/research/evolution/field.md)
+describes the other Kron projects as candidate hosts.
+
+A field result needs a willing host, a named operator and a reproducible run
+from installed wheels, with no Kron package, variable or endpoint required.
+Use one document-review operation. Give two viewers different rights to the
+same identifier, revoke access after listing, change an approved argument and
+move the service behind an independent ASGI host. Require zero denied effects,
+no cross-tenant payloads, one receipt per accepted operation and cleanup of
+every resource. A passing stub is a fixture result, not field evidence.
+
+## Performance
+
+The three local runs of the CI budget checker on one checkout show why no
+conclusion follows from a single number:
+
+| Run | Registration scaling | Compile scaling | Checker |
+| --- | ---: | ---: | --- |
+| First | 4.853 | 1.509 | Failed registration scaling |
+| Second | 2.320 | 0.886 | Failed registration scaling |
+| Third | 0.882 | 0.557 | Passed |
+
+Each ratio divides the per-capability cost at 1,000 definitions by the cost at
+100, against a limit of 1.600. Do not change the registry, loosen a budget or
+publish a ranking from these runs. [#906](https://github.com/Blandskron/agnara/issues/906)
+repeats them on isolated workers and covers two defects of the gate itself:
+the checker accepts a record without samples, and two paired workflows watch
+retired file names.
+
+No sustained load has been validated. The protocol to use before any broader
+claim: freeze payloads of 1 and 64 KiB; pin hardware, interpreter, GIL, JIT and
+GC state; randomize five paired runs; warm up for 60 seconds and hold 15
+minutes at 1, 8, 32 and 128 clients, plus open-loop rates at 50%, 80% and 110%
+of saturation. Report queue time, P50, P95 and P99, errors with denominators,
+CPU per success, peak and post-drain RSS and event-loop lag. Interrupt a worker
+after one effect and before acknowledgement, and count effects from another
+process. [PERFORMANCE.md](../../../PERFORMANCE.md) owns the current budgets and
+measurements.
+
+## Supply chain
+
+Two independent build directories on the same host produced the same seven
+wheels and seven source distributions, with all 14 SHA-256 digests equal and
+the same SBOM digest under a fixed `SOURCE_DATE_EPOCH`. That controls
+timestamps on one machine. It is not an independent-builder guarantee.
+
+The locked runtime audit reported no known advisory on 29 December 2026. It
+returned 49 third-party packages with the auditor's default interpreter and 45
+with Python 3.14. Only the second set matched a clean installation, so
+[#907](https://github.com/Blandskron/agnara/issues/907) requires recording the
+interpreter.
+
+## Reproduce
 
 ```bash
-uv lock --check
-uv build --all-packages --out-dir .venv/repro-a
-uv run --locked python scripts/check_distributions.py --workspace . --dist .venv/repro-a --expected-version 1.0.4
-uv run --locked python scripts/generate_sbom.py --workspace . --dist .venv/repro-a --version 1.0.4 --output .venv/repro-a.cdx.json
-uv run --locked python scripts/check_sbom.py --workspace . --dist .venv/repro-a --version 1.0.4 --sbom .venv/repro-a.cdx.json
-```
-
-### Reproduction
-
-Reproduce in a fresh checkout with the locked environment. Run the
-[quality gates](../../../QUALITY_GATES.md) plus the following focused checks.
-
-```bash
+uv sync --locked
 uv run --locked pytest tests/research tests/conformance tests/security tests/property
-uv run --locked python scripts/render_agent_docs.py --check
-uv run --locked python scripts/check_public_imports.py examples scripts/research
-uv run --locked python scripts/check_distributions.py --workspace .
+uv run --locked python -m scripts.research.agent_ablation --discovery
+uv run --locked python scripts/research/runtime_probe.py
 ```
 
-Review the raw measurements and the host assumptions before using any
-number for a release or procurement decision.
+The agent measurements were taken at the revision named inside each record. To
+repeat them exactly, run the script from that revision.

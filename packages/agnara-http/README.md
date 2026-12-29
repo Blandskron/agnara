@@ -9,15 +9,14 @@ pip install "agnara-http==1.1.0"
 ```
 
 Import the fourteen stable composition names from `agnara_http`. The
-[public composition guide](../../docs/HTTP_COMPOSITION.md) contains a complete
-application, binding syntax, authentication and lifecycle configuration.
-The [API reference](../../docs/API_REFERENCE.md) lists the governed exports.
+[public composition guide](https://github.com/Blandskron/agnara/blob/main/docs/HTTP_COMPOSITION.md) contains a complete
+application, binding syntax, lifecycle configuration and limits.
+The [API reference](https://github.com/Blandskron/agnara/blob/main/docs/API_REFERENCE.md) lists the governed exports.
 Implementation modules carry no separate public compatibility promise.
 
 This package pins the exact synchronized `agnara` version and has no runtime
 dependency on a web framework, server, schema library or sibling adapter.
-See the [changelog](../../CHANGELOG.md) for checkout fixes under
-`[Unreleased]`.
+See the [changelog](https://github.com/Blandskron/agnara/blob/main/CHANGELOG.md).
 
 ## Compilation and request execution
 
@@ -36,10 +35,13 @@ multipart parsing are bounded, and duplicate scalar values are refused.
 Wire materialization and schema validation run inside the shared invocation
 boundary after authorization and before dependency acquisition.
 
-The application supplies the trusted principal resolver and owns credential
-verification. Policies run before handler effects. A hidden documentation
-operation is still subject to invocation authorization; discovery is not an
-access-control mechanism.
+**HTTP routes run as the anonymous principal.** A capability with required
+scopes therefore answers `403`, and nothing here verifies credentials. To serve
+authenticated callers, embed the runtime in a host framework that owns identity,
+as the [embedding examples](https://github.com/Blandskron/agnara/blob/main/docs/INTEROPERABILITY.md#validated-integration-evidence) show. Only `HttpExplorer`
+takes a principal resolver, for its own read-only view. Policies always run
+before handler effects, and a hidden documentation operation is still subject to
+them; discovery is not an access-control mechanism.
 
 Complete-result execution validates an explicit `output=...` contract before
 serialization. Successful values are converted to deterministic UTF-8 JSON;
@@ -47,26 +49,30 @@ serialization. Successful values are converted to deterministic UTF-8 JSON;
 RFC 9457 `application/problem+json` mappings with redacted unexpected errors.
 Output conversion is a transport boundary, not a replacement for the kernel's
 declared output validation. See the
-[schema guide](../../docs/SCHEMA_CONTRACTS.md).
+[schema guide](https://github.com/Blandskron/agnara/blob/main/docs/SCHEMA_CONTRACTS.md).
 
 ## Streaming
 
 `Http.sse` projects declared async-generator capabilities through a GET-only
 Server-Sent Events endpoint. It delays response commitment until a first unit
 or terminal outcome, validates declared output units, preserves pull-based
-demand, and owns disconnect cancellation and resource cleanup. Replay,
-keepalive scheduling, WebSockets and other streaming transports are outside
-this contract. See the [SSE guide](../../docs/HTTP_COMPOSITION.md#sse-example).
+demand, and owns disconnect cancellation and resource cleanup. Replay and
+keepalive scheduling are outside this contract. See the
+[SSE guide](https://github.com/Blandskron/agnara/blob/main/docs/HTTP_COMPOSITION.md#sse-example).
+
+`Http.websocket` projects the same kind of capability over a WebSocket. It is
+**experimental**: server-to-client frames only, an explicit list of allowed
+origins and a 65,536-byte default frame limit. See the
+[WebSocket guide](https://github.com/Blandskron/agnara/blob/main/docs/HTTP_COMPOSITION.md#websocket-example).
 
 ## OpenAPI, documentation and discovery
 
 OpenAPI 3.2 is projected from compiled HTTP exposures, shared schemas and
-explicit operation publication metadata. Agnara 1.1.0 publishes
-the compiled output contract as the 200 JSON response schema; omitted or
-explicit `Any` stays unconstrained. None still gives bodyless 204 and HEAD has
-no response content. SSE routes remain absent from OpenAPI; their stream-unit
-and terminal schemas have no reviewed projection. See the
-[HTTP composition guide](../../docs/HTTP_COMPOSITION.md).
+explicit operation publication metadata. The compiled output contract becomes
+the 200 JSON response schema; omitted or explicit `Any` stays unconstrained.
+`None` gives a bodyless 204 and HEAD has no response content. Streaming routes
+are absent from OpenAPI, because their unit and terminal schemas have no
+reviewed projection.
 
 `HttpDocumentation` selects independent schema and built-in UI surfaces. Its
 default is pinned, self-hosted Swagger UI at `/docs` with `/openapi.json`.
@@ -84,9 +90,9 @@ third-party provider extension remain internal.
 
 Filtering and authorization precede publication. Human UIs and machine-readable
 schema publication can be configured independently. See
-[HTTP composition](../../docs/HTTP_COMPOSITION.md),
-[introspection](../../docs/CLI_SPEC.md#filtered-capability-discovery) and
-[current maturity](../../docs/MATURITY.md).
+[HTTP composition](https://github.com/Blandskron/agnara/blob/main/docs/HTTP_COMPOSITION.md),
+[introspection](https://github.com/Blandskron/agnara/blob/main/docs/CLI_SPEC.md#filtered-capability-discovery) and
+[current maturity](https://github.com/Blandskron/agnara/blob/main/docs/MATURITY.md).
 
 ## Evidence and limits
 
@@ -97,9 +103,8 @@ test runs omit those browser cases unless explicitly enabled. Accessibility
 and responsive smoke tests are not WCAG certification or complete protocol
 conformance.
 
-The adapter handles HTTP and lifespan, with the documented SSE projection.
-It does not supply an ASGI server, credential verifier, session store, CORS,
-compression, static-file middleware or WebSocket runtime. Deployment concerns
-remain host-owned under ADR 0072. See
-[architecture](../../ARCHITECTURE.md) for package boundaries and the
-[maturity inventory](../../docs/MATURITY.md) for remaining work.
+The adapter does not supply an ASGI server, credential verifier, session store,
+CORS, compression or static-file middleware. Deployment concerns remain
+host-owned under ADR 0072. See
+[architecture](https://github.com/Blandskron/agnara/blob/main/ARCHITECTURE.md) for package boundaries and the
+[maturity inventory](https://github.com/Blandskron/agnara/blob/main/docs/MATURITY.md) for remaining work.

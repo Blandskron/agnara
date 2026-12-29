@@ -36,7 +36,7 @@ import distributions
 
 ROOT = Path(__file__).resolve().parents[1]
 STATUS_PATH = ROOT / "docs" / "releases" / "release-status.json"
-PLAN_PATH = ROOT / "docs" / "releases" / "RELEASE_CHECKLIST.md"
+PLAN_PATH = ROOT / "docs" / "releases" / "README.md"
 CHANGELOG_PATH = ROOT / "CHANGELOG.md"
 PACKAGES_DIR = ROOT / "packages"
 PUBLIC_API_PATH = ROOT / "docs" / "public-api.json"

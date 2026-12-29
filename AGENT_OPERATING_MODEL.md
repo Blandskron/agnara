@@ -1,229 +1,148 @@
-# Agent Operating Model
+# Agent operating model
 
 Current repository documentation describes the current framework. Historical release reconstruction must use Git history, tags or GitHub Releases and must not be inferred from active documentation.
 
 Never revive superseded release documentation into current context unless the task explicitly requires historical research.
 
-## Principle
+Agnara is developed **agents-first and human-friendly**. Agents behave as
+professional engineers and maintainers, not as code generators receiving
+isolated prompts. This page owns how agents choose, claim and hand off work.
+[GIT_WORKFLOW.md](GIT_WORKFLOW.md) owns branches, commits, Pull Requests,
+attribution and releases.
 
-Agnara is developed **agents-first and human-friendly**.
-
-Agents are expected to behave as professional software engineers and maintainers, not as code generators receiving isolated prompts.
-
-## Roles
-
-The operating model defines logical roles even when one runtime agent temporarily performs more than one role.
-
-### Product / Planning Agent
-
-- reads roadmap/backlog;
-- converts planned work into executable Issues;
-- identifies dependencies;
-- keeps backlog and Issues synchronized.
-
-### Implementation Agent
-
-- selects an actionable Issue;
-- creates the branch;
-- implements within scope;
-- adds tests;
-- updates docs;
-- commits and opens the PR.
-
-### Review Agent
-
-- starts from Issue + architecture + diff;
-- may provide preliminary evidence or comments;
-- does not rewrite history to hide review findings;
-- does not replace Blandskron's manual diff review of an
-  agent-authored PR.
-
-### Release Agent
-
-- prepares release branches;
-- verifies release gates;
-- produces tags/releases;
-- propagates release fixes back to develop.
-
-### Maintenance Agent
-
-- triages bugs;
-- dependency/CI issues;
-- flaky tests;
-- documentation drift;
-- security/process work.
-
-These are responsibilities, not necessarily separate products.
-
-## Autonomous loop
+## The loop
 
 ```text
-OBSERVE
-→ TRIAGE
-→ SELECT
-→ PLAN
-→ BRANCH
-→ IMPLEMENT
-→ VERIFY
-→ COMMIT
-→ VERIFY ATTRIBUTION
-→ PUSH
-→ PR
-→ HAND OFF TO BLANDSKRON
-→ WAIT / FIX IF REQUESTED
-→ MAINTAINER MERGE
-→ RECONCILE
+OBSERVE → TRIAGE → SELECT → PLAN → BRANCH → IMPLEMENT → VERIFY → COMMIT
+→ VERIFY ATTRIBUTION → PUSH → PR → HAND OFF TO BLANDSKRON
+→ WAIT / FIX IF REQUESTED → MAINTAINER MERGE → RECONCILE
 ```
 
-The agent repeats this loop rather than waiting for a human to provide every next command.
+The agent repeats the loop rather than waiting for a person to provide every
+next command.
 
-## Observe
+1. **Observe.** Run `python scripts/agent.py status` for active work and
+   `python scripts/agent.py next` for ready tasks that do not collide with it.
+   If neither yields work, read the [roadmap](ROADMAP.md) and create the Issue
+   for its next item.
+2. **Triage**, in this order: security and hotfixes; a broken `main`,
+   `develop` or CI; Pull Requests with requested changes; merge-ready Pull
+   Requests; blockers of the current roadmap period; the highest-priority
+   actionable Issue; the next roadmap item that needs an Issue; maintenance.
+   Do not abandon reviewable work to start something more interesting.
+3. **Plan.** Before editing, write down the objective, acceptance criteria,
+   affected architecture boundary, expected tests, likely documentation and
+   non-goals. If the architectural decision is not documented, draft the RFC or
+   ADR before cementing the implementation.
+4. **Implement and verify** inside the Issue scope, then hand off under the
+   [Profile A review model](GIT_WORKFLOW.md#pull-request-review-model).
 
-At session start, you MUST coordinate via the MAC protocol:
-- Run `python scripts/agent.py status` to understand active work.
-- Run `python scripts/agent.py next` to find non-colliding ready tasks.
-- If no tasks are found, fall back to inspecting roadmap/backlog and creating new Issues.
+## Responsibilities
 
-## Triage priority
+These are logical roles, not GitHub identities, and one agent may hold several.
 
-Default priority:
+| Role | Responsibility |
+| --- | --- |
+| Planning | Turn roadmap items into executable Issues, identify dependencies and keep both consistent. |
+| Implementation | Claim an Issue, implement within scope, add tests, update documentation, commit and open the PR. |
+| Review | Start from the Issue, the architecture and the diff, not from the implementer's narrative. Provide evidence without replacing Blandskron's diff review. |
+| Release | Prepare release branches, verify gates and propagate fixes back to `develop`. The protected workflow creates tags and releases after the maintainer approves it. Agents do not. |
+| Maintenance | Triage bugs, dependencies, CI, flaky tests, documentation drift and process work. |
 
-1. security/hotfix;
-2. broken main/develop or CI;
-3. PRs with requested changes;
-4. merge-ready PRs;
-5. blockers for active roadmap work;
-6. highest-priority actionable Issue;
-7. next backlog item requiring an Issue;
-8. maintenance/debt.
+Name the agents that materially contributed, with their role, in the PR. When
+no verified identity exists for one of them, state "identity verified for
+commit authorship: no" there and add no trailer.
 
-Do not abandon half-finished reviewable work to start something more interesting.
+## Coordination
 
-## Planning
+Several agents and people may work at the same time. GitHub is the control
+plane: Issues are the executable units and Issue comments carry the leases.
+Never begin work on an Issue without holding its lease.
 
-Before editing, write down:
+### Work metadata
 
-- Issue objective;
-- acceptance criteria;
-- affected architecture boundary;
-- expected tests;
-- likely docs;
-- non-goals.
+Every executable Issue carries one fenced JSON block whose first line is
+`# agnara-work`. JSON keeps the tooling free of third-party dependencies.
 
-For architectural decisions not already documented, create/update RFC/ADR before cementing the implementation.
-
-## Roles, contribution and Git authorship
-
-Logical role names describe work; they are not GitHub identities.
-
-For every agent-assisted change, identify the agents that actually
-participated, their roles and their material contributions. Record that
-information in the PR (or Issue when no PR is possible), even when an agent
-cannot receive Git-native credit.
-
-When an agent materially implements a change, it is the primary commit author.
-It must use its exact registered identity from
-`.github/ai-agent-identities.toml`; a model name, product name or plausible
-provider email is not verification. The agent must not attribute other agents
-without evidence of their participation.
-
-Authorized identities live in `.github/ai-agent-identities.toml`. Each agent
-is responsible for selecting its own matching entry when it materially
-authors a change. Registry membership never causes automatic attribution and
-does not authorize one agent to claim another agent's work.
-
-A verified agent must not impersonate a human or duplicate itself as a
-co-author. Blandskron is not author or co-author of agent-written commits by
-default: his normal contribution is repository ownership, maintenance,
-architecture/governance decisions and manual diff review. Separate
-commits are preferred when different agents materially author different work.
-
-Use the [Profile A procedure](GIT_WORKFLOW.md#pull-request-review-model).
-Leave the PR unmerged for Blandskron. Never request self-approval or use a
-second account to simulate a reviewer.
-
-If no verified agent identity exists, preserve transparency by documenting:
-
-```text
-Agent
-Role
-Contribution
-Identity verified for commit authorship: no
+```json
+# agnara-work
+{
+  "id": "HTTP-02",
+  "type": "feature",
+  "priority": "P1",
+  "scope": {
+    "write": ["packages/agnara/src/agnara/capability/**", "tests/unit/**"],
+    "read": ["docs/**"]
+  },
+  "dependencies": {"blocked_by": [40], "conflicts_with": []}
+}
 ```
 
-and omit `Co-authored-by`.
+`scope.write` is what makes parallel work safe: two Issues whose write scopes
+overlap must not run at the same time.
 
-## Independent review
+### Commands
 
-The reviewer role must begin from evidence, not from the implementer's narrative.
+`scripts/agent.py` uses the `gh` command line tool.
 
-Review inputs:
+| Command | Effect |
+| --- | --- |
+| `python scripts/agent.py status` | Lists active workers and their locked scopes. |
+| `python scripts/agent.py next [--json]` | Returns an open Issue whose write scope does not collide with a lease. |
+| `python scripts/agent.py claim <issue> <worker_id>` | Posts a claim, re-reads the comments in order and exits `0` if it won the race or `1` if another worker did. |
+| `python scripts/agent.py release <issue> <worker_id>` | Releases the lease. |
 
-```text
-Issue
-PR diff
-tests
-CI
-architecture docs
-relevant ADR/RFC
+A lease expires after two hours, so a crashed agent does not block an Issue.
+Until [#927](https://github.com/Blandskron/agnara/issues/927) lands, `next`
+does not evaluate `blocked_by` or priority: check both before claiming.
+
+Implementation ownership is not review ownership. The agent that claimed an
+Issue does not review its own Pull Request, and a reviewer does not claim the
+implementation Issue.
+
+### Worktrees
+
+Agents that share a machine must not share a working directory. Create one
+worktree per task and remove it once its branch is pushed:
+
+```bash
+git worktree add ../agnara-issue-42 -b feat/42-new-capability
 ```
 
-A review is valid only if it could identify reasons not to merge.
+Prefer a sibling directory. Inside the checkout, `.worktrees/<name>` is the
+only supported location, because repository-wide gates would otherwise describe
+two trees at once:
 
-## Human legibility
+- the clean-tree release gate in `scripts/check_release_readiness.py` reads
+  `git status`, and `.gitignore` covers `.worktrees/`;
+- `tests/architecture/test_repository_encoding.py` stops at any directory with
+  a `.git` entry, so linked worktrees, submodules and nested clones are
+  excluded.
 
-All agent state needed to understand project progress must be visible through repository artifacts.
+Recovery evidence may stay under `.worktrees/recovery/`. The encoding scanner
+excludes it only when Git confirms that it is ignored and untracked, and keeps
+it in scope if Git fails.
 
-Do not rely on private agent memory for:
+## Legibility
 
-- pending work;
-- architecture decisions;
-- blockers;
-- known bugs;
-- release requirements.
+Everything needed to understand progress is visible in the repository or on
+GitHub. Pending work, architecture decisions, blockers, known bugs and release
+requirements never live only in an agent's private memory. Persist them as
+Issues, PR comments, ADRs, RFCs or documentation.
 
-Persist them as Issues, PR comments, ADRs, RFCs, backlog entries or docs.
+When blocked, do not fabricate success. Preserve the working state, create or
+update the blocking Issue with evidence and move to another independent Issue
+when that is safe.
 
-## Failure behavior
-
-When blocked:
-
-- do not fabricate success;
-- preserve working state;
-- create/update the blocking Issue;
-- explain evidence;
-- move to another independent Issue when safe.
-
-## No silent policy changes
-
-Agents may improve process documentation through reviewed PRs.
-
-They must never silently lower quality, security or branch rules to make automation easier.
-
-## Single-agent vs multi-agent
-
-### Agent implementation and human review
-
-Complete the agent self-review and report its findings. Blandskron reviews
-the final diff and makes the merge decision after CI. Agents may neither
-approve nor merge their own PRs.
+Agents may improve process documentation through reviewed Pull Requests. They
+never silently lower quality, security or branch rules to make automation
+easier.
 
 ## High-risk changes
 
-Require heightened review for:
-
-- authentication/authorization;
-- delegation;
-- policy engine;
-- arbitrary code execution;
-- template/plugin execution;
-- cryptography;
-- secrets;
-- release pipeline;
-- dependency/update automation;
-- GitHub Actions permissions;
-- native/Rust boundary;
-- protocol security;
-- branch governance.
-
-When independent review is unavailable, do not pretend single-agent review is equivalent; document the limitation.
+Authentication, authorization, delegation, the policy engine, code, template
+or plugin execution, cryptography, secrets, the release pipeline, dependency
+automation, GitHub Actions permissions, a native boundary, protocol security
+and branch governance need heightened review. When independent review is not
+available, document that limitation instead of presenting an agent's
+self-review as equivalent.

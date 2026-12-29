@@ -1,6 +1,6 @@
 # Performance and benchmarks
 
-[Coverage](#coverage) · [Budgets](#performance-budgets) · [Runtime paths](#runtime-paths) · [Invocation](#runtime-invocation) · [HTTP](#http-frameworks) · [MCP](#mcp-tool-invocation) · [Telemetry](#telemetry-overhead) · [Python comparison matrix](#runtime-benchmark-matrix) · [Version comparison](#python-315-results) | [Free threading](#free-threaded-core-results) | [Tachyon](#stream-opening-and-tachyon-profiles)
+[Coverage](#coverage) · [Budgets](#performance-budgets) · [Runtime paths](#runtime-paths) · [Invocation](#runtime-invocation) · [HTTP](#http-frameworks) · [MCP](#mcp-tool-invocation) · [Telemetry](#telemetry-overhead) · [Python comparison matrix](#runtime-benchmark-matrix) · [Python support](#python-315-support-review) · [Version comparison](#python-315-results) · [Free threading](#free-threaded-core-results) · [Tachyon](#stream-opening-and-tachyon-profiles)
 
 For agent task scoring, see the [discovery rubric](docs/AGENT_DISCOVERY_BENCHMARK.md).
 
@@ -100,11 +100,6 @@ calibration runs; dividing a ~10µs runtime path by it inherits that noise. The
 ratio to the bare handler is still recorded, as context for what the framework
 costs at all, with a deliberately coarse limit.
 
-Three checked-in schema-2 calibration records establish the current limits.
-They include declared environment and semantic dimensions for the embedding,
-registration/freeze and invocation paths. Absolute nanoseconds vary more
-across machines, so the ratios and reviewed headroom are the enforced signal.
-
 ### What is budgeted
 
 | Metric | Protects |
@@ -152,24 +147,20 @@ was ever meaningful.
 
 ### Calibration
 
-The preserved calibration is three runs of 7 samples x 2,000 iterations with
-two warmup batches and the garbage collector disabled during sampling, on
-CPython 3.14.4, Windows 11, x86-64, 8 CPUs, GIL enabled. Each existing limit
-sits at 1.6x the highest recorded value. The raw records are in
-`docs/benchmarks/data/`.
+The limits come from three runs of 7 samples x 2,000 iterations with two warmup
+batches and the garbage collector disabled during sampling, on CPython 3.14.4,
+Windows 11, x86-64, 8 CPUs, GIL enabled. The [raw records](docs/benchmarks/data)
+keep their full execution profile, and the [table below](#calibration-record)
+summarizes them.
 
-The three raw JSON records in `docs/benchmarks/data/` retain their full
-execution profile and metric dimensions. Budgets were set from the maximum
-observed value with reviewed headroom; no historical task identifier is needed
-to interpret the current gate.
+Most limits sit at 1.6x the highest recorded value or slightly above it. Two
+earlier, tighter ceilings were kept: the coarse ratio to the bare handler, 1.59x
+(200 over 125.5), and peak bytes per capability, 1.52x (4,096 over 2,695). Every
+limit carries the `observed_maximum` it was calibrated against, and a test
+refuses a budget without calibration evidence or without headroom over it.
 
-Every limit carries the `observed_maximum` it was calibrated against; a test
-enforces that a budget without calibration evidence, or without headroom over
-it, cannot be committed.
-
-The limits are set to catch a regression of roughly 1.6x or worse on a feature
-path. They are not a claim that Agnara is fast, a competitor ranking, or a
-throughput figure.
+The limits catch a regression of that size on a feature path. They are not a
+claim that Agnara is fast, a competitor ranking or a throughput figure.
 
 ### Known limitation
 
@@ -183,15 +174,13 @@ measurements recorded as evidence, not to delete the gate.
 
 ### Purpose
 
-`PERFORMANCE.md#runtime-invocation` covers the bare compiled hot path. This benchmark covers
-what the current performance gate protects: what a capability pays for
+[Runtime invocation](#runtime-invocation) covers the bare compiled hot path. This
+benchmark covers what the current performance gate protects: what a capability pays for
 dependency injection, policy evaluation, execution identity, idempotency, nested
 composition, framework-neutral embedding and streaming, plus distinct
 registration/freeze and compile/startup scaling and memory.
 
-It is the measurement behind `docs/performance/budgets.json`. It is not a claim
-that one workstation's latency applies elsewhere, a competitor ranking, or a
-throughput figure.
+It is the measurement behind `docs/performance/budgets.json`.
 
 ### Compared paths
 
@@ -253,11 +242,8 @@ by doing the wrong thing. Every elapsed sample is retained alongside the summary
 
 ### Calibration record
 
-The checked-in current calibration is three runs of 7 samples x 2,000 iterations
-and 2 warmup batches on CPython 3.14.4, Windows 11, x86-64, 8 CPUs, GIL
-enabled. It covers the final-semantics embedding and registration/freeze
-measurements as well as the existing complete-path values. Nanoseconds per
-operation, lower is better.
+One of the three runs described under [calibration](#calibration). Nanoseconds
+per operation, lower is better.
 
 | Scenario | ns/op | x `compiled_invoke` | x bare handler |
 | --- | ---: | ---: | ---: |
@@ -276,10 +262,6 @@ operation, lower is better.
 
 Startup: 2,695 peak bytes per capability at 100 capabilities and 2,357 at 1,000,
 identical in every preserved run; scaling ratio 0.78-1.61 across three runs.
-
-The raw records for all three preserved calibration runs are in `docs/benchmarks/data/`,
-and `docs/performance/budgets.json` cites the maximum of each metric across
-them as the value its limit was calibrated against.
 
 ### What the numbers say
 
@@ -329,7 +311,7 @@ uv run python scripts/check_performance_budgets.py
 This benchmark measures the warm, transport-neutral execution kernel before
 HTTP or another adapter adds decoding, routing, wire-format conversion,
 serialization, or network cost. Core schema validation is included. It
-supplies a reproducible baseline for E4.9; it is not a claim that one
+supplies a reproducible baseline; it is not a claim that one
 workstation's latency applies to other Python builds or platforms.
 
 ### Compared paths
@@ -438,7 +420,7 @@ benchmarking and repeat measurements on representative deployment systems.
 
 ### Purpose
 
-This benchmark measures a narrow warm in-process ASGI boundary for E6.10. It
+This benchmark measures a narrow warm in-process ASGI boundary. It
 compares one `GET /benchmark` exchange returning `{"value":42}` through:
 
 1. a direct ASGI reference with manual route matching and JSON serialization;
@@ -517,7 +499,7 @@ superiority, performance on another system or a stable regression budget.
 
 ### Architectural interpretation
 
-E6.9 asked whether Agnara should replace its direct ASGI adapter with a
+The question was whether Agnara should replace its direct ASGI adapter with a
 Starlette dependency. The measurement confirms that minimal Starlette is a
 useful lower-semantic-layer reference, not that adopting it would remove
 Agnara's required capability invocation, binding, policy, result and problem
@@ -537,11 +519,10 @@ profiled bottleneck changes that tradeoff.
 
 ### Purpose
 
-This benchmark measures a narrow warm in-process MCP `tools/call` boundary for
-E7.9. It exists because a discovery-only timing is not invocation evidence, and
-because `PERFORMANCE.md` names FastMCP as the comparison for MCP scenarios.
-FastMCP is `MCPServer` in the pinned `mcp==2.2.0`; the v1 module now raises on
-import.
+This benchmark measures a narrow warm in-process MCP `tools/call` boundary. It
+exists because a discovery-only timing is not invocation evidence. The usual
+comparison, FastMCP, is `MCPServer` in the pinned `mcp==2.2.0`; the v1 module now
+raises on import.
 
 It is not a production throughput benchmark and not a ranking. It excludes the
 network, sockets, JSON-RPC framing, connection establishment, concurrency and
@@ -700,10 +681,10 @@ or once the MCP adapter publishes output schemas.
 
 ### Architectural interpretation
 
-E7.9 asked whether invocation overhead justifies changing the adapter. It does
+The question was whether invocation overhead justifies changing the adapter. It does
 not. No hot path here is dominated by an Agnara abstraction that could be
 removed without removing a documented guarantee, and no result approaches the
-threshold `PERFORMANCE.md` sets for considering native acceleration. The
+threshold the [Rust policy](#rust-policy) sets for considering native acceleration. The
 comparison's main actionable finding concerns the SDK's synchronous-tool
 policy rather than Agnara's own code.
 
@@ -722,12 +703,11 @@ measured path enough to invalidate this baseline.
 
 ### Purpose
 
-E9.1 through E9.5 each declined to make a performance claim and deferred the
-evidence to E9.6. This benchmark answers one question: what does an application
+This benchmark answers one question: what does an application
 pay for the telemetry port, separated into what the port costs, what having any
 observer costs, and what each OpenTelemetry adapter costs.
 
-It supplies a reproducible baseline for E9.6. It is not a claim that one
+It supplies a reproducible baseline. It is not a claim that one
 workstation's latency applies to other Python builds or platforms, and it is
 not a CI threshold.
 
@@ -803,8 +783,8 @@ combined               2,177.5 ns
 An application with no hooks paid all of it and could observe none of it,
 because there was no hook to deliver the events to. `invoke` now skips
 identity generation, tracking-ID resolution, clock reads and event
-construction when `plan.hooks` is empty. PERFORMANCE.md puts "eliminate
-unnecessary work" first; the benchmark came before the change, as AGENTS.md
+construction when `plan.hooks` is empty. The [optimization order](#optimization-order) puts
+"eliminate unnecessary work" first; the benchmark came before the change, as AGENTS.md
 requires. Recorded by ADR 0058.
 
 ### A/B evidence, and its limits
@@ -884,8 +864,7 @@ results or new performance budgets are supplied by this plan. Existing
 **Approved support policy (#891, #893).** Agnara supports conventional
 CPython 3.14 and 3.15. Python 3.14 remains the minimum and release baseline.
 Free-threaded CPython 3.15t is experimental, with reduced coverage on Windows.
-This decision applies to the current checkout. Published artifacts retain
-the metadata they shipped with.
+Agnara 1.1.0 is the first release whose metadata declares both versions.
 
 The [3.14 CI run](https://github.com/Blandskron/agnara/actions/runs/52333457707)
 and [3.15 validation run](https://github.com/Blandskron/agnara/actions/runs/52333457671)
@@ -921,13 +900,13 @@ browser runs. Import counts include seven editable workspace distributions.
 - **Scope.** Free-threaded support requires a separate decision. Windows
   3.15t used a reduced ecosystem suite. See the
   [platform limitations](docs/research/python-315-validation.md#free-threaded)
-  and [approval criteria](ROADMAP.md#p315-12--support-declaration).
+  and [approval criteria](QUALITY_GATES.md#free-threaded-builds).
 
 ## Python 3.15 results
 
 [#859](https://github.com/Blandskron/agnara/issues/859) implements the paired
 conventional benchmark baseline defined in the
-[Python 3.15 readiness plan](ROADMAP.md#p315-04--conventional-benchmark-baseline).
+[Python 3.15 readiness plan](https://github.com/Blandskron/agnara/blob/v1.1.0/ROADMAP.md#p315-04--conventional-benchmark-baseline).
 It follows the [P315-01 compatibility report](docs/research/python-315-validation.md#compatibility)
 ([#840](https://github.com/Blandskron/agnara/issues/840)), the
 [P315-11 dependency matrix](docs/research/python-315-validation.md#dependencies)
@@ -959,6 +938,10 @@ tested PR #860 commit `4b440b23434c2ee35ebf47c62c40ef35388e7953` (test merge
 | [Linux x86-64, 4 CPUs](https://github.com/Blandskron/agnara/actions/runs/51504722694/job/159171537948) | `3.14.11` & `3.15.3` (GCC 15.2.0, glibc 2.43) | `False`/`False` on both | `rc=0` (all 15 satisfied) / `rc=1` (profile mismatch) | [Linux artifact](https://github.com/Blandskron/agnara/actions/runs/51504722694/artifacts/17736115482) |
 | [Windows Server 2025 x64, 4 CPUs](https://github.com/Blandskron/agnara/actions/runs/51504722694/job/159171538402) | `3.14.11` (MSC 1944) & `3.15.3` (MSC 1952) | `True`/`False` on both | `rc=0` (all 15 satisfied) / `rc=1` (profile mismatch) | [Windows artifact](https://github.com/Blandskron/agnara/actions/runs/51504722694/artifacts/17735316680) |
 | [macOS 26.7.3 arm64, 3 CPUs](https://github.com/Blandskron/agnara/actions/runs/51504722694/job/159171538334) | `3.14.11` & `3.15.3` (Clang 21.0.0) | `True`/`False` on both | `rc=0` (all 15 satisfied) / `rc=1` (profile mismatch) | [macOS artifact](https://github.com/Blandskron/agnara/actions/runs/51504722694/artifacts/17733624467) |
+
+Opening the raw files needs a signed-in GitHub account, and GitHub deletes them
+on 24 March 2027. [#935](https://github.com/Blandskron/agnara/issues/935) tracks a
+permanent copy.
 
 All three runs reported **`confounded=False`** (`0` distribution version
 differences across the locked environment). The `3.15.3` budget check returned

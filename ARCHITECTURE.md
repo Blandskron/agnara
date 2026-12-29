@@ -184,6 +184,10 @@ The architectural name `agnara-core` refers to the kernel distributed and
 imported as `agnara`; the workspace has seven distributions, as inventoried in
 `docs/MATURITY.md`. The core boundary below applies to that distribution.
 
+The lists say what each package may own. They are boundaries, not a status:
+`docs/MATURITY.md` records what works today and the [roadmap](ROADMAP.md) what
+is planned.
+
 ### `agnara-core`
 
 Allowed responsibilities:
@@ -250,7 +254,7 @@ OpenAPI 3.2
 replaceable documentation provider
 ```
 
-Swagger UI, ReDoc, Scalar or any later documentation provider is optional and
+Swagger UI, ReDoc, Scalar and any other documentation provider are optional and
 replaceable. No provider is a semantic dependency of `agnara-http`, and none
 may enter `agnara-core`.
 
@@ -282,11 +286,12 @@ Responsibilities:
 
 Responsibilities:
 
-- event capability abstractions;
-- AsyncAPI projection;
-- broker-specific plugins.
+- event envelope decoding and dispatch;
+- delivery and settlement contracts;
+- AsyncAPI projection.
 
-The base events package must not hardcode Kafka, NATS or RabbitMQ.
+Brokers, their SDKs, credentials and retry topology belong to the host under
+ADR 0101. The package must not hardcode Kafka, NATS or RabbitMQ.
 
 ### `agnara-telemetry`
 
@@ -311,11 +316,11 @@ Responsibilities:
 ### When a package has a public surface
 
 A distribution's `__init__.py` re-exports names and declares `__all__` only
-once its composition API has an explicit governed contract. Alpha exports
-remain provisional; public does not mean stable. Until then the
-package ships its implementation in underscore-prefixed modules and declares
-`__all__ = []`, which says "no public API yet" rather than leaving a reader to
-guess from an empty file.
+once its composition API has an explicit governed contract. Public does not mean
+stable: provisional exports may still change in a minor release. A package
+without a contract keeps its implementation in underscore-prefixed modules and
+declares `__all__ = []`, which says "no public API yet" rather than leaving a
+reader to guess from an empty file.
 
 The current split:
 
@@ -327,7 +332,7 @@ The current split:
 | `agnara-cli` | public | supports the `agnara` console script |
 | `agnara-http` | public, stable | fourteen governed composition exports; see `docs/PUBLIC_API.md` and `docs/HTTP_COMPOSITION.md` |
 | `agnara-a2a` | public, provisional | eight ADR 0099 exports for the ADR 0098 profile; not a 1.x compatibility commitment |
-| `agnara-events` | public, provisional | nineteen inbound event exports in this checkout under ADR 0101 and ADR 0103. Hosts own broker delivery and settlement I/O. |
+| `agnara-events` | public, provisional | nineteen inbound event exports under ADR 0101 and ADR 0103. Hosts own broker delivery and settlement I/O. |
 
 HTTP application examples and consumer tests use the public composition API.
 Internal adapter tests may still exercise private modules; that does not make
@@ -353,19 +358,9 @@ If `agnara-http` needs MCP behavior, that behavior belongs in a composition pack
 
 ## 5. Application composition
 
-The application object is a composition root.
-
-It must not become a god object.
-
-Recommended split:
-
-```text
-Application
-  owns Registry
-  owns Lifecycle
-  owns ExtensionManager
-  triggers Compile
-```
+The application object is a composition root. It owns the capability registry
+and triggers compilation. The DI container, adapter surfaces and host lifespan
+have their own owners, because the application must not become a god object.
 
 ### The unified exposure model
 
@@ -458,22 +453,20 @@ Mutable global caches require locks or immutable replacement strategies.
 
 ## 9. Extension model
 
-Extensions need lifecycle hooks but must not obtain unrestricted mutation access to internals.
+Agnara grows through explicit ports, not through a plugin loader:
 
-Candidate hooks:
+| Port | Extends |
+| --- | --- |
+| `SchemaAdapter` | How Python types are validated, serialized and described. |
+| `Policy` | Which principal and context may run a capability. |
+| `TelemetryHook` | What observes an invocation, without changing its outcome. |
+| `IdempotencyStore` | Where direct idempotency records live. |
+| Surface compilation | How an adapter contributes exposures (section 5). |
 
-```text
-on_register
-before_compile
-after_compile
-on_startup
-on_shutdown
-before_invoke
-after_invoke
-on_error
-```
-
-Hot-path hooks must be compiled to avoid dynamic registry scans.
+Extensions receive immutable, compiled data and no mutation access to
+internals. Hooks on the hot path are compiled into the plan, so execution scans
+no registry. A general lifecycle-hook or plugin mechanism does not exist. It
+needs a repeated, demonstrated need and an accepted decision first.
 
 ## 10. Discovery and documentation
 
@@ -581,8 +574,8 @@ or deauthorizes invocation. See ADR 0046.
 
 ### Agnara Explorer
 
-Agnara Explorer visualizes the filtered protocol-neutral snapshot. It may be
-served through HTTP initially, but HTTP and OpenAPI are not its data model.
+Agnara Explorer visualizes the filtered protocol-neutral snapshot. It is served
+through HTTP, but HTTP and OpenAPI are not its data model.
 
 The implemented shell is server-rendered HTML with no JavaScript, no
 stylesheet and no external asset, over the same snapshot, visibility decision
@@ -641,67 +634,48 @@ CI should contain automated architecture tests ensuring:
 
 ## 13. Project and app composition
 
-Above the capability registry, Agnara introduces an explicit modular application layer:
+A project mounts apps, and each app owns its capabilities:
 
 ```text
 Project
-   │
-   ├── App: users
-   │      └── Capabilities
-   ├── App: payments
-   │      └── Capabilities
-   └── App: recommendations
-          └── Capabilities
+   ├── App: users            → Capabilities
+   ├── App: payments         → Capabilities
+   └── App: recommendations  → Capabilities
 ```
 
-An app is a bounded context and registration boundary.
-
-The app itself is transport-neutral.
-
-Protocol adapters compile exposures for the capabilities a project selects, and the project aggregates them (section 5, ADR 0070).
-
-Default generated app structure is documented in `docs/SCAFFOLDING.md`.
+An app is a bounded context and a registration boundary, and it is
+transport-neutral. Protocol adapters compile exposures for the capabilities a
+project selects, and the project aggregates them (section 5, ADR 0070). The
+[application model](docs/APPLICATION_MODEL.md) owns the terminology, lifecycle
+and cross-app communication rules.
 
 ## 14. App dependency direction
 
-Within an app:
+Within an app, dependencies point inward, and framework-specific transport code
+lives at the adapter edges:
 
 ```text
-domain
-  ▲
-application
-  ▲
-adapters
+adapters ──► application ──► domain
 ```
 
-Conceptually, dependencies point inward.
-
-Framework-specific transport code lives at adapter edges.
-
-Across apps:
+Across apps, another app's `application/contracts.py` is the only public Python
+import target:
 
 ```text
-payments ──► users.application.contracts
+allowed:    payments ──► users.application.contracts
+forbidden:  payments ──► users.adapters.http
+            payments ──► users.application.capabilities
+            payments ──► users.domain.models
 ```
 
-is allowed.
-
-```text
-payments ──► users.adapters.http
-payments ──► users.application.capabilities
-payments ──► users.domain.models
-```
-
-is forbidden. Another app's `application/contracts.py` is the only public
-cross-app Python import target. It contains transport-neutral types and
-Protocols the app offers; `application/ports.py` instead describes services
-the app requires and remains internal.
-
-Importing a contract is not invoking a capability. Directly calling another
-app's handler bypasses its compiled policy, dependency, deadline, telemetry
-and failure boundaries. ADR 0093 implements complete-result nested invocation
-within one compiled application snapshot; see `docs/API_DESIGN.md#nested-invocation`.
-Cross-application invocation and delegated authority remain unsupported.
+It contains transport-neutral types and Protocols the app offers;
+`application/ports.py` instead describes services the app requires and remains
+internal. Importing a contract is not invoking a capability, and calling
+another app's handler directly bypasses its compiled policy, dependency,
+deadline, telemetry and failure boundaries. ADR 0093 implements complete-result
+nested invocation within one compiled application snapshot; see
+`docs/API_DESIGN.md#nested-invocation`. Cross-application invocation and
+delegated authority remain unsupported.
 
 Generated projects enforce these directions with a static architecture test
 that resolves both absolute and relative imports without importing application
@@ -709,24 +683,16 @@ code. ADR 0066 records the complete rule and its alternatives.
 
 ## 15. CLI and scaffolding boundary
 
-`agnara-cli` owns project/app generation.
-
-Templates are not part of `agnara-core`.
-
-The CLI may understand:
-
-- project manifests;
-- template versions;
-- app architecture;
-- installed exposures;
-- safe file operations.
-
-Core runtime behavior must never depend on whether code was generated by the CLI or written manually.
+`agnara-cli` owns project and app generation, and templates are not part of
+`agnara-core`. The CLI may understand project manifests, template versions, app
+architectures, installed exposures and safe file operations. Core runtime
+behavior must never depend on whether code was generated by the CLI or written
+by hand. See the [CLI specification](docs/CLI_SPEC.md) and
+[scaffolding](docs/SCAFFOLDING.md).
 
 ## 16. Project manifest
 
-The initial design prototypes `agnara.toml` as a machine-readable composition/scaffolding manifest.
-
-See `docs/PROJECT_MANIFEST.md`.
-
-The manifest is not a secret store and must not replace typed runtime composition for advanced cases.
+`agnara.toml` records which apps and exposures a project declares, for the CLI
+and other tools. It is not a secret store and it does not replace typed runtime
+composition. The [manifest reference](docs/SCAFFOLDING.md#project-manifest)
+owns its format.

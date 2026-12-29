@@ -1,6 +1,10 @@
 # Python 3.15 validation evidence
 
-[Support criteria](../../ROADMAP.md#p315-12--support-declaration) · [Measurements](../../PERFORMANCE.md#python-315-results)
+[Support criteria](../../QUALITY_GATES.md#python-support-gate) · [Measurements](../../PERFORMANCE.md#python-315-results)
+
+The raw evidence linked here is stored as CI artifacts. Opening one needs a
+signed-in GitHub account, and GitHub deletes them between 10 and 22 March 2027.
+[#935](https://github.com/Blandskron/agnara/issues/935) tracks a permanent copy.
 
 ## Dependencies
 
@@ -13,7 +17,7 @@ interpreter, platform and ABI, installer output, wheel tags, GIL state before
 and after import, and integration and packaging results for the same checkout.
 
 [#839](https://github.com/Blandskron/agnara/issues/839) tracks this matrix under
-the [readiness plan](../../ROADMAP.md#p315-11--dependency-compatibility-matrix).
+the [readiness plan](https://github.com/Blandskron/agnara/blob/v1.1.0/ROADMAP.md#p315-11--dependency-compatibility-matrix).
 Codex collected the conventional `3.15.3` cells that feed the
 [conventional validation](python-315-validation.md#compatibility); `gemini-cli` collected
 the separate free-threaded `3.15.3t` cells that feed the
@@ -380,7 +384,7 @@ attribution:
 P315-01
 
 [Issue #840](https://github.com/Blandskron/agnara/issues/840) tracks the
-validation specified in the [Python 3.15 plan](../../ROADMAP.md). The
+validation specified in the [Python 3.15 plan](https://github.com/Blandskron/agnara/blob/v1.1.0/ROADMAP.md#python-315-readiness). The
 required CI and release baseline remains CPython 3.14.
 
 The [validation workflow](../../.github/workflows/python-315-validation.yml)
@@ -403,14 +407,14 @@ Record platform results, skips and failures with links to the exact runs in
 compares the ordinary pytest suite under 3.14.4 and 3.15.3. Dependency artifact availability, source-build paths and the separate
 free-threaded `3.15t` cells are tracked in the
 [dependency matrix](python-315-validation.md#dependencies). The support
-declaration has its own P315-12 review criteria.
+declaration (P315-12) follows the [support gate](../../QUALITY_GATES.md#python-support-gate).
 
 ## Concurrency
 
 P315-03
 
 Issue [#841](https://github.com/Blandskron/agnara/issues/841) audits the
-[Python 3.15 readiness plan](../../ROADMAP.md) at source commit
+[Python 3.15 readiness plan](https://github.com/Blandskron/agnara/blob/v1.1.0/ROADMAP.md#python-315-readiness) at source commit
 [`b774752`](https://github.com/Blandskron/agnara/tree/b774752d587e02f6e03473ed5d138b78792ef24f).
 The audit records confinement, synchronization and test coverage for state
 owned by Agnara. Platform and third-party compatibility belong to P315-02
@@ -550,7 +554,7 @@ P315-02
 
 [#854](https://github.com/Blandskron/agnara/issues/854) tracks the independent
 free-threaded CPython 3.15t validation specified in the
-[Python 3.15 readiness plan](../../ROADMAP.md#p315-02--cpython-315-free-threaded).
+[Python 3.15 readiness plan](https://github.com/Blandskron/agnara/blob/v1.1.0/ROADMAP.md#p315-02--cpython-315-free-threaded).
 It builds on the [P315-03 concurrency ownership audit](python-315-validation.md#concurrency)
 ([#841](https://github.com/Blandskron/agnara/issues/841)), the
 [P315-11 dependency matrix](python-315-validation.md#dependencies)

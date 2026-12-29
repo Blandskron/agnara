@@ -1,7 +1,7 @@
 # Subsystem Maturity
 
-This is the status record for the current checkout. The [backlog](../BACKLOG.md)
-tracks pending work. `tests/architecture/test_documentation_consistency.py`
+This is the status record for the current code, which starts from the published
+1.1.0 release. The [roadmap](../ROADMAP.md) plans what comes next. `tests/architecture/test_documentation_consistency.py`
 checks the public surface counts against the installed packages.
 
 ## Vocabulary
@@ -25,10 +25,10 @@ A subsystem with no entry is `RESEARCH` by default. Absence is not a promise.
 | --- | --- | --- | --- | --- |
 | `agnara` | `IMPLEMENTED` | yes | 41 | Standard-library kernel. [Plan tests](../tests/unit/execution/test_plan.py) and the subsystem table below define the implemented boundary; durable execution, delegation and cross-application composition remain absent. |
 | `agnara-http` | `IMPLEMENTED` | yes | 14 | [Public composition tests](../tests/http/test_public_composition.py) cover the stable API; HTTP/SSE, experimental WebSockets, OpenAPI, documentation UIs and filtered Explorer are implemented. Third-party provider extension and JSON discovery remain internal. |
-| `agnara-mcp` | `IMPLEMENTED` | yes | 20 | [Pinned SDK tests](../tests/mcp/test_sdk_conformance.py) cover bounded tool discovery/invocation. No MRTR resumption, Tasks extension or packaged network-transport lifecycle; see the MCP table and conformance guide. |
+| `agnara-mcp` | `IMPLEMENTED` | yes | 20 | [Pinned SDK tests](../tests/mcp/test_sdk_conformance.py) cover bounded tool discovery/invocation. No MRTR resumption, Tasks extension or packaged network-transport lifecycle; see the MCP table and the [conformance evidence](MCP_TOOLS.md#conformance-evidence). |
 | `agnara-cli` | `IMPLEMENTED` | yes | 4 | [Project generation tests](../tests/cli/test_project_create.py) and `tests/cli/` cover scaffolding and introspection. Static `doctor` diagnostics are available; an explicit runtime mode checks composition and manifest app registration. A development-server command remains absent. |
 | `agnara-telemetry` | `IMPLEMENTED` | yes | 2 | [Metrics](../tests/telemetry/test_metrics.py) and [tracing tests](../tests/telemetry/test_tracing.py) cover explicit hooks. SDK/provider/exporter setup, propagation and shutdown remain host-owned. |
-| `agnara-a2a` | `EXPERIMENTAL` | yes | 8 | Provisional since 1.0.4. [Surface tests](../tests/a2a/test_a2a_surface.py) drive the ADR 0098 complete-result profile through the pinned official client in process: one capability per surface, JSON-RPC at revision 1.0, no tasks, streaming or push notifications. Every export is `provisional` (ADR 0099). [Runnable guide](A2A_SERVICE.md) and installed candidate-wheel consumers run in the existing cross-platform test matrix. [Loopback tests](../tests/a2a/test_a2a_network.py) measure Uvicorn 0.52.4/h11, including disconnects and graceful shutdown. Post-entry peer disconnect relies on kernel deadline cleanup, not immediate request cancellation; no A2A support is claimed. |
+| `agnara-a2a` | `EXPERIMENTAL` | yes | 8 | Provisional since 1.0.4. [Surface tests](../tests/a2a/test_a2a_surface.py) drive the ADR 0098 complete-result profile through the pinned official client in process: one capability per surface, JSON-RPC at revision 1.0, no tasks, streaming or push notifications. Every export is `provisional` (ADR 0099). [Runnable guide](A2A_SERVICE.md) and installed-wheel consumers run in the cross-platform test matrix. [Loopback tests](../tests/a2a/test_a2a_network.py) measure Uvicorn 0.52.4/h11, including disconnects and graceful shutdown. Post-entry peer disconnect relies on kernel deadline cleanup, not immediate request cancellation; no A2A support is claimed. |
 | `agnara-events` | `EXPERIMENTAL` | yes | 19 | Provisional under ADR 0101/0103. Inbound CloudEvents 1.0 structured-mode decoder, 13-outcome manual settlement, cooperative shutdown and opt-in AsyncAPI 3.1.0 / Draft-07 projection; zero broker dependencies. Covered by `tests/events/`, [inbound guide](EVENTS_INBOUND.md) and a live RabbitMQ 4.2.5 / `aio-pika` 9.6.1 round-trip fixture; no event publishing, binary mode, batching, streaming or confirmation channel is supported. |
 
 The [Events compatibility review](rfc/0011-event-initial-projection.md#compatibility-review-2026-12-10)
@@ -38,7 +38,7 @@ proposal requires wider host and upgrade evidence.
 `IMPLEMENTED` means the stated contract works with test evidence; it does not
 mean every proposed feature or roadmap item is complete. Five packages expose
 implemented, bounded public surfaces. A2A and Events have experimental,
-provisional surfaces in this checkout; neither is a stable adapter, even though
+provisional surfaces; neither is a stable adapter, even though
 all seven distributions can be built, installed and imported.
 
 Package verification starts with `scripts/check_distributions.py`, which
@@ -50,9 +50,9 @@ check dependency direction. These checks complement the behavioral suites;
 a successful build alone is not completion evidence. Reproduce validation
 with the commands in [QUALITY_GATES.md](../QUALITY_GATES.md).
 
-All seven distributions have a synchronized published 1.0.4 set. The
-[1.0.4 manual](../index.html) covers that release. This matrix also covers
-unreleased checkout changes recorded in [the changelog](../CHANGELOG.md).
+All seven distributions are published at 1.1.0. Changes since then are listed
+under `[Unreleased]` in [the changelog](../CHANGELOG.md). The
+[reference manual](../index.html) still covers 1.0.4.
 
 Every distribution's public surface is classified in
 `docs/public-api.json` and enforced in both directions by the release gate:

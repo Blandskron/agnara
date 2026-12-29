@@ -42,7 +42,7 @@ def _load_checker() -> Any:
 readiness = _load_checker()
 
 STATUS_PATH = WORKSPACE_ROOT / "docs" / "releases" / "release-status.json"
-PLAN_PATH = WORKSPACE_ROOT / "docs" / "releases" / "RELEASE_CHECKLIST.md"
+PLAN_PATH = WORKSPACE_ROOT / "docs" / "releases" / "README.md"
 
 KINDS = {readiness.AUTOMATED, readiness.EVIDENCE, readiness.MANUAL}
 STATES = {

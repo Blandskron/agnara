@@ -1,7 +1,7 @@
 """Native Starlette routes around an owned Agnara capability runtime.
 
 Run: uv run python examples/starlette_embedding.py
-Starlette is an optional host fixture; see docs/STARLETTE_EMBEDDING.md.
+Starlette is an optional host fixture; see docs/EMBEDDING.md.
 """
 
 from __future__ import annotations

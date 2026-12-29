@@ -1,57 +1,62 @@
 # Agnara
 
-Agnara is a Python 3.14+ capability runtime. Define a business operation
-once, then call it from Python or expose it through HTTP and MCP. The
+Agnara is a Python 3.14+ capability runtime. Define a business operation once,
+then call it from Python or expose it through HTTP and MCP. The
 standard-library kernel compiles contracts, policies and dependencies before
-invocation.
+invocation, so a rule changed in one place holds at every entry point.
 
-## Try Agnara 1.1.0 from source
+## Install
 
-This checkout contains the [1.1.0 release candidate](docs/releases/v1.1.0.md).
-It adds provisional inbound CloudEvents and experimental WebSocket streaming.
-Use conventional CPython 3.14 or 3.15. Free-threaded 3.15t is experimental.
-See the [tested platforms](PERFORMANCE.md#python-315-support-review).
+```bash
+python -m pip install "agnara==1.1.0" "agnara-http==1.1.0" "agnara-mcp==1.1.0"
+```
 
-From the repository root with [uv](https://docs.astral.sh/uv/) installed, run
+Install only the packages you need, all at the same version. Conventional
+CPython 3.14 and 3.15 are supported. See the
+[tested platforms](PERFORMANCE.md#python-315-support-review).
+
+| Package | Adds | Stability |
+| --- | --- | --- |
+| [agnara](packages/agnara/README.md) | The kernel: capabilities, policies, dependencies and direct calls | Stable |
+| [agnara-http](packages/agnara-http/README.md) | ASGI, OpenAPI 3.2, documentation UIs, server-sent events | Stable, except experimental WebSockets |
+| [agnara-mcp](packages/agnara-mcp/README.md) | Tools for MCP clients, with authorization | Stable |
+| [agnara-cli](packages/agnara-cli/README.md) | Project scaffolding, inspection and diagnostics | Stable |
+| [agnara-telemetry](packages/agnara-telemetry/README.md) | OpenTelemetry metrics and spans | Stable |
+| [agnara-a2a](packages/agnara-a2a/README.md) | One skill for other agents, complete results only | Provisional |
+| [agnara-events](packages/agnara-events/README.md) | Inbound CloudEvents and AsyncAPI | Provisional |
+
+[Maturity](docs/MATURITY.md) states what each package does and does not do. A
+[reference container](docs/CONTAINERS.md) is available for evaluation.
+
+## Try it
+
+From a clone, with [uv](https://docs.astral.sh/uv/) installed:
 
 ```bash
 uv sync --locked
 uv run --locked python examples/minimal_capability.py
+uv run --locked python examples/http_mcp.py
 ```
 
-## Install the latest stable release
+The first program calls one [minimal capability](examples/minimal_capability.py).
+The second serves the [same capability](examples/http_mcp.py) over Python, HTTP
+and MCP. The [example index](examples/README.md) links every runnable guide and
+its tests.
 
-In a separate virtual environment, install the version available on
-[PyPI](https://pypi.org/project/agnara/).
-
-```bash
-python -m pip install --upgrade agnara
-```
-
-Check the [latest release notes](https://github.com/Blandskron/agnara/releases/latest)
-before using features from this checkout. The [reference manual](index.html)
-covers the [1.0.4 API](https://github.com/Blandskron/agnara/releases/tag/v1.0.4).
-
-## Explore the examples
-
-Run the [minimal capability](examples/minimal_capability.py) or see the
-[same capability over Python, HTTP and MCP](examples/http_mcp.py). The
-[example index](examples/README.md) links each runnable guide and its tests.
-Use synchronized package versions when adding adapters.
+## Find your way
 
 | I need | Start here |
 | --- | --- |
 | Public imports and stability | [API policy](docs/PUBLIC_API.md) and [manifest](docs/public-api.json) |
-| Supported surfaces and limits | [Maturity](docs/MATURITY.md) |
+| HTTP, MCP or an existing web framework | [HTTP](docs/HTTP_COMPOSITION.md), [MCP](docs/MCP_TOOLS.md) and [embedding](docs/EMBEDDING.md) guides |
+| Signatures, in Spanish | [Reference manual](https://blandskron.github.io/agnara/) for the 1.0.4 API |
 | Coding-agent resources | [llms.txt](llms.txt) and [machine index](docs/index.json) |
-| Architecture and current work | [Architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md) and [backlog](BACKLOG.md) |
+| Vision, principles and architecture | [Principles](PRINCIPLES.md) and [architecture](ARCHITECTURE.md) |
+| What comes next, 2027 to 2030 | [Roadmap](ROADMAP.md) |
 | Design decisions and open questions | [ADR index](docs/adr/README.md) and [RFC index](docs/rfc/README.md) |
 | Benchmarks and regression limits | [Performance](PERFORMANCE.md) |
+| Releases and changes | [Release guide](docs/releases/README.md) and [changelog](CHANGELOG.md) |
 | Contributing | [Contribution guide](CONTRIBUTING.md), [quality gates](QUALITY_GATES.md) and [agent instructions](AGENTS.md) |
 | Reporting a vulnerability | [Security policy](SECURITY.md) |
-
-Checkout changes are recorded in
-[the changelog](CHANGELOG.md). To serve the manual with GitHub Pages, select
-**Deploy from a branch → develop → /(root)** after the manual reaches `develop`.
 
 Apache-2.0. See [LICENSE](LICENSE).

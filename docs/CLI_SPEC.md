@@ -1,70 +1,45 @@
-# CLI Specification
+# CLI specification
 
-## Command availability
+`agnara-cli` creates projects and apps, reads compiled applications and
+checks a project's metadata. It gives a "create project, create app" workflow
+like Django's while generating architecture for modular systems, and it hides
+none of the resulting code. [Scaffolding](SCAFFOLDING.md) explains the
+generated layouts and the `agnara.toml` manifest.
 
-Use `agnara --help` and the selected subcommand's help for the installed
-version. The current top level offers `project`, `app`, `apps`, `app-api`,
-`app-mcp`, `app-agent`, `app-worker`, `inspect`, `graph`, `schema`, `context`
-and `doctor`. Treat other command forms below, including capability creation,
-`capabilities`, `expose` and `unexpose`, as design proposals. Add a capability
-in Python using the [implementation guide](AGENT_GUIDE.md).
+Everything on this page is installed with 1.1.0 except the
+[proposed commands](#proposed-commands). `agnara --help` and each subcommand's
+`--help` are authoritative for the version you have.
 
-See [filtered capability discovery](#filtered-capability-discovery) for the snapshot, visibility rules and runnable example.
+| Command | Purpose |
+| --- | --- |
+| [`agnara project create`](#project-creation) | Generate a project. |
+| [`agnara app create`](#app-creation) and its `app-api`, `app-mcp`, `app-agent` and `app-worker` shorthands | Generate a bounded context inside a project. |
+| [`agnara apps`](#agnara-apps) | List the apps a manifest declares. |
+| [`agnara inspect`](#agnara-inspect) | Show a compiled application's capabilities. |
+| [`agnara graph`](#agnara-graph) | Show capabilities, dependencies and providers. |
+| [`agnara context`](#agnara-context) | Write the visible capabilities as context for a model. |
+| [`agnara schema openapi`](#agnara-schema-openapi) | Export the OpenAPI document a composition produced. |
+| [`agnara doctor`](#agnara-doctor) | Check project metadata and, on request, a runtime composition. |
 
-## Goal
+`python -m agnara_cli <command>` is equivalent to the console script.
 
-Agnara should provide a Django-like "create project / create app" experience while generating architecture suitable for modern modular systems.
+## Shared behavior
 
-The CLI should eliminate repetitive setup without hiding the resulting code.
-
-## Invocation
-
-Preferred installed command:
-
-```bash
-agnara <command>
-```
-
-Equivalent module invocation:
-
-```bash
-python -m agnara_cli <command>
-```
-
-`python agnara ...` is not the canonical form because `agnara` is a package/console command, not a local script.
+- **Exit codes.** `0` means the command produced its answer, including
+  "nothing is visible". `1` means the CLI refused or could not use its input:
+  a conflict, an invalid name or manifest, an unusable target or a failed
+  check. `2` means an invalid command line.
+- **Streams.** Results go to stdout and diagnostics to stderr,
+  without a traceback. Python stdout written by an imported target or schema
+  producer is redirected to stderr. Output carries no ANSI decoration.
+- **Automation.** No command prompts. `--json` emits a deterministic document
+  where the command offers it, and reading commands carry an explicit format
+  version.
+- **Trust.** `inspect`, `graph`, `context`, `schema openapi` and
+  `doctor --runtime` import the target, which executes the module that defines
+  it. The other commands run no project code.
 
 ## Project creation
-
-```bash
-agnara project create commerce
-```
-
-Short alias may be considered:
-
-```bash
-agnara new commerce
-```
-
-Default output:
-
-```text
-commerce/
-├── pyproject.toml
-├── agnara.toml
-├── src/
-│   └── commerce/
-│       ├── __init__.py
-│       ├── bootstrap.py
-│       ├── settings.py
-│       └── apps/
-├── tests/
-├── AGENTS.md
-└── README.md
-```
-
-The generator must create only meaningful files.
-
-#### Implemented form
 
 ```bash
 agnara project create commerce
@@ -74,25 +49,39 @@ agnara project create commerce --json
 agnara project create commerce --overwrite
 ```
 
-Generation is two phases: a plan built without touching the filesystem, then
-an apply step that writes it. `--dry-run` renders the plan and creates
-nothing, not even the project directory. `--json` emits the same plan, so a
-preview cannot disagree with the result.
+```text
+commerce/
+├── AGENTS.md
+├── README.md
+├── agnara.toml
+├── pyproject.toml
+├── src/commerce/
+│   ├── __init__.py
+│   ├── bootstrap.py
+│   ├── settings.py
+│   └── apps/
+│       └── __init__.py
+└── tests/
+    ├── __init__.py
+    ├── test_architecture.py
+    └── test_bootstrap.py
+```
 
-A run with conflicts found during planning refuses before writing anything
-and names every conflicting path. Generated files use exclusive creation
-unless `--overwrite` is supplied. If a conflict appears during application,
-files already written may remain. App creation applies its manifest update
-after writing the scaffold files. The command never prompts.
-Identical inputs produce byte-identical
-output, and generated files use `
-` endings on every platform.
+Generation has two phases: a plan built without touching the filesystem, then
+a step that writes it. `--dry-run` renders the plan and creates nothing, not
+even the project directory. `--json` emits the same plan.
 
-The project name must be a single lower-case Python identifier: it becomes a
-package directory, an import path and `[project] name` in the manifest.
+A run with conflicts found during planning refuses before writing anything and
+names every conflicting path. Generated files use exclusive creation unless
+`--overwrite` is supplied. If a conflict appears while writing, files already
+written may remain. Identical inputs produce byte-identical output with `\n`
+line endings on every platform.
 
-`bootstrap.py` is the composition root and exposes `app`, so the tooling reads
-a freshly generated project:
+The name must be a single lower-case Python identifier: it becomes a package
+directory, an import path and `[project] name` in the manifest.
+
+`bootstrap.py` is the composition root and exposes `app` and `dependencies`,
+so the reading commands work on a new project:
 
 ```bash
 agnara inspect commerce.bootstrap:app --path src --dependencies dependencies
@@ -102,51 +91,22 @@ See ADR 0060.
 
 ## App creation
 
-Canonical:
-
 ```bash
 agnara app create payments
+agnara app create payments --with http,mcp
+agnara app create health --architecture minimal
+agnara app create payments --project path/to/project --dry-run --json
 ```
 
-Default architecture:
+The command generates the app and appends `[apps.<name>]` to `agnara.toml`,
+preserving the comments and ordering already in that file. The manifest is
+reported as an intended `UPDATE` and is written after the scaffold files. An
+app that is already declared, an invalid or missing manifest and a file the
+generator meant to create are all refused before anything is written.
 
-```text
-modular-hexagonal
-```
-
-Examples:
-
-```bash
-agnara app create users
-agnara app create catalog --with http
-agnara app create tools --with mcp
-agnara app create payments --with http,mcp,tasks
-agnara app create agents --with mcp,a2a
-```
-
-#### Implemented form
-
-```bash
-agnara app create payments
-agnara app create payments --project path/to/project
-agnara app create payments --dry-run
-agnara app create payments --json
-```
-
-Generates the modular-hexagonal layout below and appends `[apps.<name>]` to
-`agnara.toml`, preserving the comments and ordering already in that file.
-An already-declared app is refused, and so is an invalid or missing manifest,
-before anything is written.
-
-`--dry-run`, `--json`, `--overwrite` and the never-prompt guarantee are the
-same code `agnara project create` uses. The manifest is reported as an
-intended `UPDATE`, not a conflict; a file the generator meant to create and
-found already there is still a conflict and is still refused.
-
-The generated app is a working example: its capabilities register, compile and
-invoke against the generated outbound adapter. The command does **not** edit
-`bootstrap.py` — modifying a user's composition root needs its own decision —
-so it prints the two lines to add:
+The generated app is a working example that registers, compiles and passes its
+tests. The command does **not** edit `bootstrap.py`: changing a user's
+composition root would need its own decision. It prints the lines to add:
 
 ```python
 from commerce.apps.payments import module as payments_module
@@ -154,215 +114,50 @@ from commerce.apps.payments import module as payments_module
 payments_module.register(app, dependencies)
 ```
 
-See ADR 0061.
+`--architecture` accepts `modular-hexagonal` and `minimal`, and defaults to
+the project's `[defaults] architecture`. `vertical` is a reserved name without
+a generator. A minimal app has no adapters package, so it refuses any exposure
+requested through `--with` or a profile.
+See ADR 0061 and [scaffolding](SCAFFOLDING.md).
 
-## Profiles
+### Profiles and shorthands
 
-Profiles are scaffolding conveniences, NOT new runtime app types.
+Profiles choose the initial exposures for a generated app. The CLI takes the
+profile's exposures first, then appends new entries from `--with` in the order
+given, skipping duplicates. For example, `--profile api --with http,mcp`
+produces `["http", "mcp"]`. The manifest records only the resulting exposures.
+The profile has no effect on the app's runtime type.
 
-```bash
-agnara app create catalog --profile api
-agnara app create tools --profile mcp
-agnara app create assistants --profile agentic
-agnara app create jobs --profile worker
-agnara app create platform --profile full
-```
+| Profile | Shorthand | Initial exposures |
+| --- | --- | --- |
+| `core` (default) | | none |
+| `api` | `agnara app-api` | HTTP |
+| `mcp` | `agnara app-mcp` | MCP |
+| `agentic` | `agnara app-agent` | MCP and A2A |
+| `worker` | `agnara app-worker` | Tasks and Events |
+| `full` | | HTTP, MCP, A2A, Events and Tasks |
 
-Proposed mappings:
+`agnara app-mcp tools` behaves exactly like
+`agnara app create tools --profile mcp`. A shorthand must never create a
+separate code path or framework type.
 
-| Profile | Initial exposures |
-|---|---|
-| `core` | none |
-| `api` | HTTP |
-| `mcp` | MCP |
-| `agentic` | MCP + A2A |
-| `worker` | Tasks + Events |
-| `full` | HTTP + MCP + A2A + Events + Tasks |
+`agentic`, `worker` and `full` declare A2A, Events or Tasks, which
+[`agnara doctor`](#agnara-doctor) does not know how to check yet, so a project
+that uses them fails its report. Tasks has no runtime at all.
 
-Default profile: `core`.
-
-Profiles can be combined/overridden with `--with`.
-
-## Convenience aliases
-
-For discoverability and speed, optional aliases may map to the canonical command:
-
-```bash
-agnara app-api catalog
-agnara app-mcp tools
-agnara app-agent assistants
-agnara app-worker jobs
-```
-
-These MUST behave as aliases only.
-
-For example:
-
-```text
-agnara app-mcp tools
-```
-
-is semantically equivalent to:
-
-```text
-agnara app create tools --profile mcp
-```
-
-The implementation must not create separate code paths or framework types for these aliases.
-
-## Architecture options
-
-Canonical:
-
-```bash
-agnara app create payments --architecture modular-hexagonal
-```
-
-Initial supported architectures:
-
-### `modular-hexagonal`
-
-Recommended default.
-
-Provides explicit domain/application/adapter boundaries without forcing microservices.
-
-### `minimal`
-
-For very small capabilities, experiments and examples.
-
-### `vertical`
-
-Potential future profile for vertical-slice organization.
-
-Do not add architecture templates casually. Each template becomes a maintained public contract.
-
-## Add exposure to an existing app
-
-```bash
-agnara app expose payments http
-agnara app expose payments mcp
-agnara app expose payments a2a
-agnara app expose payments tasks
-agnara app expose payments events
-```
-
-Multiple:
-
-```bash
-agnara app expose payments http mcp
-```
-
-The command creates adapter scaffolding and updates project metadata without changing domain/application code.
-
-## Remove exposure
-
-Potential command:
-
-```bash
-agnara app unexpose payments mcp
-```
-
-Must fail safely if user code would be destroyed.
-
-Generated code containing user modifications must never be silently deleted.
-
-## Capability generation
-
-```bash
-agnara capability create payments refund
-```
-
-Possible options:
-
-```bash
-agnara capability create payments refund \
-  --input RefundCommand \
-  --output RefundReceipt \
-  --risk high \
-  --effects financial-write
-```
-
-The generator should create application-layer code and tests, not automatically invent business logic.
-
-## Expose a capability
-
-Potential advanced form:
-
-```bash
-agnara expose payments.refund --http "POST /refunds"
-agnara expose payments.refund --mcp
-agnara expose payments.refund --a2a
-```
-
-This is useful when an app has multiple capabilities and only some should be public on a transport.
-
-## Introspection commands
+## agnara apps
 
 ```bash
 agnara apps
-agnara capabilities
-agnara inspect payments
-agnara graph
-agnara context
-agnara doctor
+agnara apps --project path/to/project --json
 ```
 
-### `agnara apps`
+Reads `agnara.toml` from the given directory or its ancestors and lists each
+app with its architecture and exposures. It imports nothing, so it reports the
+composition a project *declares*. `--json` emits a versioned document with
+POSIX paths on every platform. See ADR 0059.
 
-Lists apps, architecture and exposures.
-
-#### Implemented form
-
-```bash
-agnara apps
-agnara apps --project path/to/project
-agnara apps --json
-```
-
-Reads `agnara.toml`, searching the given directory and its ancestors, and
-defaulting to the working directory. It imports nothing and runs no project
-code, so it reports the composition a project *declares* rather than what a
-compiled application registers. Use the explicit `agnara doctor --runtime`
-mode to compare declared app names with a loaded composition.
-
-`--json` emits a versioned, deterministically ordered document with POSIX
-paths on every platform. A missing or invalid manifest is an operator error:
-one line on stderr and a failing exit code, never a traceback. See ADR 0059.
-
-### `agnara capabilities`
-
-Lists capability IDs and owning apps.
-
-### `agnara inspect`
-
-Shows domain metadata, policies, dependencies and protocol exposures.
-
-Text and `--json` modes consume the same filtered, protocol-neutral
-introspection snapshot used by Agnara Explorer. Inspection must not infer its
-model from OpenAPI because non-HTTP exposures and capability semantics would
-be lost.
-
-The target is compiled before inspection builds its plans. This closes
-registration and includes capabilities added to mounted apps before
-compilation, including declarations made after mounting.
-
-The JSON representation requires an explicit format version, deterministic
-ordering and no ANSI decoration. Offline inspection still applies a declared
-publication/redaction policy; it is not permission to dump secrets, dependency
-instances or private policy internals.
-
-The CLI reserves stdout for its result. Python stdout from target imports
-and schema producers is redirected to stderr during command execution.
-Explicit `--path` entries remain available for deferred imports while
-resolving the target, compiling it or calling an OpenAPI producer. The
-CLI restores the previous search path when the command exits.
-
-#### Implemented form
-
-`agnara.toml` now exists (E0A.2, ADR 0059) but does not yet resolve a target:
-naming a composed application from the manifest needs a convention for where
-that application lives, which belongs with the generator that creates it
-(E0A.1). Until then the application is named explicitly:
+## agnara inspect
 
 ```bash
 agnara inspect billing.bootstrap:app
@@ -371,197 +166,76 @@ agnara inspect billing.bootstrap:app --visibility agent --as-scope billing:write
 agnara inspect billing.bootstrap:app --path src --hide billing.reconcile
 ```
 
-Importing a target executes the module that defines it; a malformed target is
-rejected before any import happens.
+Shows capability metadata, policies and dependencies from the
+[filtered introspection snapshot](#filtered-capability-discovery). Text and
+JSON render one snapshot under one visibility decision. Neither derives
+anything from OpenAPI, which would lose non-HTTP exposures and capability
+semantics. Exposures are absent, because the CLI imports an application rather
+than composing a server. See ADR 0047.
 
-A `SystemExit` raised by target code during import, attribute access or
-compilation produces a diagnostic and exit 1, even when the target requests
-exit 0. Runtime doctor records the failure in its diagnostic report.
+### Naming a target
 
-The attribute after `:` may be a dotted path, so an application that lives
-inside a container, a settings object or a factory result is nameable without
-rearranging the module to suit the CLI:
+The target is `module:attribute`, and the attribute may be a dotted path into
+a container, a settings object or a factory result:
 
 ```bash
 agnara inspect billing.bootstrap:container.app --dependencies container.registry
 ```
 
-Each segment must be an identifier, and the whole path is validated before
-anything is imported. When a segment is missing the error names which one, so
-a wrong half of a dotted path does not read as a wrong whole.
+Each segment must be an identifier. A malformed target is rejected before any
+import, and a missing segment is named in the error. The manifest does not
+resolve a target. The target is compiled before it is read, which closes
+registration and includes capabilities added to mounted apps before
+compilation. `--path` entries stay available for deferred imports and the
+previous search path is restored when the command exits. A `SystemExit` raised
+by target code produces a diagnostic and exit 1, even when the target asked
+for exit 0.
 
-`--dependencies` names a `DIRegistry` in the same module, and accepts the same
-dotted paths. Without it the application compiles against an empty registry, so
-a capability that declares a dependency fails with the reason rather than being
-described as if it had none; because core cannot tell an unbound dependency
-from an unsupported annotation, that failure also suggests `--dependencies`
-when no registry was named.
+`--dependencies` names a `DIRegistry` in the same module. Without it the
+application compiles against an empty registry, so a capability that declares
+a dependency fails with the reason and a suggestion to pass the option.
 
-`--visibility` chooses which fields are published: `full` (the default, for
-local inspection of source the operator can already read), `agent` (what a
-caller needs to choose and call a capability) or `identity` (names only).
-`--as-scope` simulates a viewer holding those scopes, applying the same scope
-rule a transport applies. `--hide` removes named capabilities. The text output
-names any withheld fields under the header, so a partial view is legible as
-one.
+### Choosing what is visible
 
-Exit codes: `0` when the command produced its answer, including "nothing is
-visible"; `1` for a target or application the CLI could not use, reported as a
-diagnostic on stderr rather than a traceback; `2` for an invalid command line.
+`--visibility` publishes `full` (the default, for source the operator can
+already read), `agent` (what a caller needs to choose and call a capability)
+or `identity` (names only). `--as-scope` simulates a viewer holding those
+scopes under the same rule a transport applies, and `--hide` removes named
+capabilities. The text output names any withheld fields under the header, so a
+partial view reads as one.
 
-Exposures are absent, because the CLI imports an application rather than
-composing a server, so no adapter contributes them. See ADR 0047.
-
-### `agnara graph`
-
-Displays project/app/capability dependency relationships.
-
-#### Implemented form
+## agnara graph
 
 ```bash
 agnara graph billing.bootstrap:app --dependencies registry
 agnara graph billing.bootstrap:app --visibility agent --as-scope billing:write
 ```
 
-`agnara graph` takes the same target and visibility arguments as
-`agnara inspect` and reads the same filtered snapshot, so the two cannot
-disagree about what a viewer may see. It draws each visible capability, its
-dependency parameters, and the provider each resolves to with that provider's
-scope, kind and own requirements.
+Takes the same target and visibility arguments as `agnara inspect` and reads
+the same snapshot. It draws each visible capability, its dependency
+parameters, and the provider each resolves to with that provider's scope, kind
+and requirements. When a relationship source is withheld the command names it
+instead of drawing an empty tree. Providers that no visible capability reaches
+are listed separately. See ADR 0048.
 
-When the visibility decision withholds dependencies or providers, the command
-names the withheld relationship source instead of drawing an empty tree.
-Providers no visible capability reaches are listed separately, computed
-transitively. See ADR 0048.
-
-### `agnara context`
-
-Renders the same filtered snapshot as Markdown for a model to read.
+## agnara context
 
 ```bash
 agnara context billing.bootstrap:app --visibility agent
 agnara context billing.bootstrap:app --output CAPABILITIES.md
 ```
 
-It takes the same target and visibility arguments as `agnara inspect`, so it
-cannot describe a capability that command would hide from the same viewer.
+Renders the same filtered snapshot as Markdown for a model to read, with the
+same target and visibility arguments. Every rendering states that seeing a
+capability is not permission to invoke it. A withheld field is named under a
+"This view is partial" line rather than printed as its default, because a
+model told `risk: low` about a withheld risk is misled about what matters most.
 
-Every rendering, including an empty one, states that seeing a capability is not
-permission to invoke it. A field the visibility decision withheld is named
-under a "This view is partial" line rather than printed as its declared
-default, because a model told `risk: low` about a withheld risk is misled about
-the thing that matters most. The snapshot's format and version appear in the
-header so a stale context is identifiable.
+`--output` refuses to replace a file without `--overwrite`. The result is not
+`llms.txt`, canonical discovery or authorization, whatever filename is chosen.
+See ADR 0051 and ADR 0053.
 
-This is not `llms.txt` and must not be presented as canonical discovery or as
-authorization. See ADR 0051. The E8.12 research decision in
-[ADR 0053](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0053-llms-txt-documentation-index.md) reserves optional
-`llms.txt` generation for documentation publishing; it adds no CLI flag,
-runtime route or output format. Choosing that filename with `--output` does
-not change the meaning of the generated context.
-
-### `agnara doctor`
-
-The intended broader diagnostic scope includes:
-
-- Python version;
-- project manifest;
-- missing adapters;
-- dependency cycles;
-- invalid app registration;
-- protocol configuration;
-- architecture rule violations.
-
-#### Optional runtime composition check
-
-```bash
-agnara doctor --runtime commerce.bootstrap:app --path src --dependencies dependencies --json
-```
-
-Use an explicit trusted target. With a valid manifest, this mode imports the
-target and compiles its capability plans using the same resolver as
-`agnara inspect`. `--path` is repeatable and relative to the working
-directory. `--dependencies` names a registry in the target module.
-Both options require `--runtime`. Supplying either without a runtime target
-is a usage error (exit 2).
-Importing the target executes its module code. Python stdout from the
-target is redirected to stderr so the diagnostic report stays on stdout.
-
-The report adds `runtime:target` and, after successful compilation, one
-`app:<name>:registration` check per declared app. Each declared app must
-be registered by name. Additional registered apps are allowed.
-An `app:<name>:module` check compares a registered app's descriptor module
-with the manifest. A mismatch fails. When the descriptor omits its module
-or the app is absent, the module check is listed as unchecked.
-Runtime mode does not invoke handlers, resolve provider instances or start
-a transport. Whole-registry cycle coverage and protocol configuration
-remain unchecked. The report format and exit codes are shared with static mode.
-
-#### Static check examples
-
-```bash
-agnara doctor
-agnara doctor --project path/to/project
-agnara doctor --project path/to/project --json
-```
-
-ADR 0096 proposes this first read-only boundary. It searches for `agnara.toml`
-like `agnara apps`, uses the same strict reader, verifies that declared app
-directories resolve inside the project, and checks the executing interpreter's
-Python >=3.14 baseline. It reads installed `agnara`, `agnara-cli` and declared
-HTTP/MCP adapter distribution versions and checks exact equality with the
-installed kernel. Repeated exposure declarations share one metadata check.
-A2A, Events and Tasks declarations produce failing `exposure:<kind>` checks.
-For A2A and Events, the diagnostic lacks adapter metadata checks. Both have
-provisional runtimes in this checkout. Tasks has no runtime. These checks do not read the
-three distributions' metadata, and installing a distribution cannot make them
-pass or change diagnostic coverage.
-
-This command imports no project or adapter code, writes no files, installs
-nothing and performs no repairs. Metadata checks do not prove adapter imports
-or transitive dependency compatibility. The free-form project `python` value
-is echoed without interpreting it as a version constraint.
-
-Text and JSON reports identify every performed check and list unchecked
-boundaries explicitly: project Python constraint, application imports, runtime
-registration, dependency cycles, protocol configuration, architecture rules
-and transitive dependencies. If the manifest cannot be read, declared paths
-and adapters are unchecked too. A passing report establishes only the static
-checks listed; it does not establish application startup or runtime readiness.
-
-JSON has `format: agnara.doctor`, `format_version: 1`, `project`, `checks`,
-`status` and `unchecked`; each check contains `id`, `status` and `message`.
-Evaluation order is deterministic and no timestamp is emitted. Reports go to
-stdout, with exit 0 for all checks passing and exit 1 for any failed check,
-including a missing or malformed manifest. Invalid command-line arguments
-retain exit 2 on stderr. Unexpected programming errors still propagate.
-
-The full runtime diagnostic scope above is not implemented by this baseline.
-
-## Development commands
-
-Potential:
-
-```bash
-agnara dev
-agnara test
-agnara schema openapi
-agnara schema asyncapi
-agnara mcp inspect
-```
-
-Agnara should not unnecessarily wrap every existing ecosystem command. CLI commands are justified only when they add framework-specific value.
-
-### `agnara schema openapi`
-
-Exports the same deterministic OpenAPI 3.2 projection that `agnara-http` can
-serve. It consumes compiled capabilities, HTTP exposures and schema-port
-output; it does not read a manually maintained parallel schema.
-
-The command should support stdout and an explicit output path, machine-readable
-diagnostics and non-interactive operation.
-
-#### Implemented form
+## agnara schema openapi
 
 ```bash
 agnara schema openapi billing.bootstrap:served
@@ -569,121 +243,81 @@ agnara schema openapi billing.bootstrap:document --output openapi.json
 agnara schema openapi billing.bootstrap:build --pretty
 ```
 
-`agnara-cli` must not import a sibling adapter, so the CLI does not project a
-document: it exports the one the composition produced. That is also the safer
-design, because a second projection here could disagree with the one a server
+Exports the OpenAPI 3.2 document the composition produced. `agnara-cli` must
+not import a sibling adapter, so it does not project one. That is also the
+safer design, because a second projection could disagree with the one a server
 serves.
 
-The named attribute may be the serialized bytes an HTTP surface would serve,
-the mapping those bytes came from, or a zero-argument callable returning
-either. Bytes are emitted unchanged, so an export is byte-identical to what is
-served; a mapping is serialized with the same arguments the HTTP projection
-uses.
+The attribute may be the serialized bytes an HTTP surface would serve, the
+mapping they came from, or a zero-argument callable returning either. Bytes
+are emitted unchanged. A mapping is serialized with the arguments the HTTP
+projection uses. Bytes must contain valid UTF-8 JSON. Non-JSON constants such
+as `NaN`, duplicate member names and unpaired surrogates are rejected, and a
+validation or serialization failure exits 1 before any document is written.
 
-Byte targets must contain valid UTF-8 JSON. The exporter rejects non-JSON
-constants such as `NaN` and `Infinity`, duplicate member names within any
-JSON object, and unpaired Unicode surrogates in member names or string values.
-Both plain and `--pretty` exports report validation and serialization
-failures on stderr and exit 1 before writing any document.
-A `SystemExit` during document production also fails before writing.
-
-`--output` writes the file and prints nothing, refusing to replace an existing
+`--output` writes the file, prints nothing and refuses to replace an existing
 file without `--overwrite`. `--pretty` indents for a reader and is no longer
 byte-identical to the served document. See ADR 0050.
 
-### Documentation preview
-
-`agnara docs` remains an evaluated command, not an accepted command. It is
-justified only if it adds Agnara-specific value such as starting the configured
-development composition and reporting/opening its selected provider. It must
-not duplicate `agnara dev`, silently enable production documentation or own a
-second set of route/provider settings.
-
-Human documentation interfaces are optional consumers. Agents and automation
-use `agnara schema openapi` and `agnara inspect --json`; neither command parses
-HTML.
-
-## Non-interactive mode
-
-All generators must work in CI and agent environments:
+## agnara doctor
 
 ```bash
-agnara app create payments --profile full --no-input
+agnara doctor
+agnara doctor --project path/to/project --json
+agnara doctor --runtime commerce.bootstrap:app --path src --dependencies dependencies --json
 ```
 
-Interactive prompts may exist for humans, but every prompt must have a flag equivalent.
+**Static mode** imports no project or adapter code, writes nothing, installs
+nothing and repairs nothing. It finds `agnara.toml` like `agnara apps`, uses
+the same strict reader, verifies that declared app directories resolve inside
+the project and checks the executing interpreter against Python >=3.14. It
+compares the installed `agnara`, `agnara-cli` and declared HTTP and MCP adapter
+versions with the installed kernel.
 
-## Dry run
+Declared A2A, Events and Tasks exposures always produce a failing
+`exposure:<kind>` check. For A2A and Events the doctor lacks the adapter
+metadata check, although both ship provisional runtimes. For Tasks there is no
+runtime. Installing a distribution does not change the result.
 
-Generators should support:
+**Runtime mode** needs an explicit trusted `--runtime` target, which it
+imports and compiles with the resolver `agnara inspect` uses. The report adds
+`runtime:target`, one `app:<name>:registration` check per declared app and an
+`app:<name>:module` check that compares a registered app's descriptor module
+with the manifest. Additional registered apps are allowed. An omitted
+descriptor module or an absent app is listed as unchecked. Handlers, provider
+instances and transports are never started. `--path` and `--dependencies`
+require `--runtime`.
 
-```bash
-agnara app create payments --with http,mcp --dry-run
-```
+Every report names each performed check and lists the unchecked boundaries:
+the project's free-form Python constraint, application imports, runtime
+registration, dependency cycles, protocol configuration, architecture rules
+and transitive dependencies. A passing report establishes only the checks it
+lists. It does not establish that an application starts.
 
-Output:
+JSON has `format: agnara.doctor`, `format_version: 1`, `project`, `checks`,
+`status` and `unchecked`. Each check has `id`, `status` and `message`. ADR 0096
+proposes this boundary.
 
-```text
-CREATE src/commerce/apps/payments/...
-UPDATE agnara.toml
-UPDATE project composition
-```
+## Proposed commands
 
-No files are changed.
+These forms are **not installed**. They are design notes, and the
+[roadmap](../ROADMAP.md) decides whether and when one is built. Until then,
+add capabilities and adapters in Python with the
+[implementation guide](AGENT_GUIDE.md).
 
-## Machine-readable output
+| Proposal | Intent | Constraint |
+| --- | --- | --- |
+| `agnara app expose payments http mcp` | Add adapter scaffolding and metadata to an existing app. | No change to domain or application code. |
+| `agnara app unexpose payments mcp` | Remove an exposure. | Fail safely. Never delete user modifications silently. |
+| `agnara capability create payments refund` | Add application code and tests for a capability. | No invented business logic. |
+| `agnara expose payments.refund --http "POST /refunds"` | Expose one capability of an app. | Same composition rules as Python. |
+| `agnara dev` | Serve the development composition. | Must add framework-specific value over an ASGI server command. |
+| `agnara schema asyncapi` | Export the document `agnara-events` projects. | Export, never project a second time. |
+| `agnara docs` | Open the configured documentation provider. | No second route or provider settings, and no silent production publication. |
+| Third-party generators | Let external adapters register templates. | No arbitrary template code without a trust boundary. |
 
-Important commands should support:
-
-```bash
---json
-```
-
-Example:
-
-```bash
-agnara inspect payments --json
-```
-
-This is essential for coding agents and automation.
-
-## Safe generation rules
-
-The CLI MUST:
-
-- refuse accidental overwrite by default;
-- be deterministic;
-- make generated provenance clear where useful;
-- avoid timestamps in generated source unless required;
-- support dry-run;
-- produce stable paths;
-- validate identifiers;
-- update metadata atomically where possible;
-- never delete modified user files without explicit force/confirmation.
-
-## Exit codes
-
-Define stable exit codes before 1.0 for automation.
-
-At minimum distinguish:
-
-```text
-success
-usage/config error
-generation conflict
-architecture validation failure
-runtime/project error
-```
-
-## Future plugin generators
-
-Eventually third-party adapters may register generators:
-
-```text
-agnara app expose payments kafka
-```
-
-The plugin system must not permit arbitrary template code execution without clear trust boundaries.
+A command is justified only when it adds framework-specific value. Agnara
+should not wrap every existing ecosystem command.
 
 ## Filtered capability discovery
 

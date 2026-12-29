@@ -77,7 +77,7 @@ def _location(path: Path) -> str:
 def test_the_workspace_has_text_files_to_check() -> None:
     # A silently empty walk would make every check below vacuous.
     names = {path.name for path in text_files()}
-    assert {"README.md", "BACKLOG.md", "pyproject.toml"} <= names
+    assert {"README.md", "ROADMAP.md", "pyproject.toml"} <= names
 
 
 def test_the_walk_stops_at_another_working_tree(

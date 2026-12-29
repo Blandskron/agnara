@@ -17,7 +17,7 @@ contracts for application and contributor guidance.
 | Proposal in Git history | Current contract and remaining questions |
 | --- | --- |
 | [0001 · Capability runtime](https://github.com/Blandskron/agnara/blob/5aab12ac352a59b7d20925f1af90b80159d3277f/docs/rfc/0001-capability-runtime.md) | [Architecture](../../ARCHITECTURE.md) and [API design](../API_DESIGN.md) |
-| [0002 · Scaffolding](https://github.com/Blandskron/agnara/blob/5aab12ac352a59b7d20925f1af90b80159d3277f/docs/rfc/0002-project-app-scaffolding.md) | [Scaffolding](../SCAFFOLDING.md) and [manifest](../PROJECT_MANIFEST.md) |
+| [0002 · Scaffolding](https://github.com/Blandskron/agnara/blob/5aab12ac352a59b7d20925f1af90b80159d3277f/docs/rfc/0002-project-app-scaffolding.md) | [Scaffolding](../SCAFFOLDING.md) and its [project manifest](../SCAFFOLDING.md#project-manifest) |
 | [0003 · HTTP documentation](https://github.com/Blandskron/agnara/blob/5aab12ac352a59b7d20925f1af90b80159d3277f/docs/rfc/0003-http-documentation-and-capability-explorer.md) | [HTTP composition](../HTTP_COMPOSITION.md) and [ADR 0018](../adr/0018-replaceable-documentation-providers.md) |
 | [0004 · Dependency injection](https://github.com/Blandskron/agnara/blob/5aab12ac352a59b7d20925f1af90b80159d3277f/docs/rfc/0004-dependency-injection.md) | [Dependency guide](../DEPENDENCIES.md) |
 | [0006 · Exposure model](https://github.com/Blandskron/agnara/blob/5aab12ac352a59b7d20925f1af90b80159d3277f/docs/rfc/0006-unified-exposure-model.md) | [ADR 0070](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0070-unified-exposure-model.md) and [ADR 0071](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0071-public-http-composition-api.md) |

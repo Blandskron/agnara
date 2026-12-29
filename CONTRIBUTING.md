@@ -6,8 +6,9 @@ Participation follows the [Code of Conduct](CODE_OF_CONDUCT.md). Conduct
 concerns can be reported privately to
 [contacto@blandskron.com](mailto:contacto@blandskron.com).
 
-Read the [Accessibility Statement](#accessibility-statement) for current evidence,
-limitations and reporting options. Documentation and UI contributions should
+The [accessibility statement](#accessibility-statement) at the end of this page
+records evidence, limitations and reporting options. Documentation and UI
+contributions should
 use clear headings and descriptive links, provide text alternatives and keep
 interactive features usable with a keyboard. For UI changes, run the relevant
 browser checks in [QUALITY_GATES.md](QUALITY_GATES.md), describe any manual
@@ -18,11 +19,10 @@ Do not claim conformance beyond the recorded evidence.
 
 Read:
 
-1. `VISION.md`
-2. `PRINCIPLES.md`
-3. `ARCHITECTURE.md`
-4. relevant RFCs and ADRs
-5. `BACKLOG.md`
+1. [Vision and principles](PRINCIPLES.md)
+2. [Architecture](ARCHITECTURE.md)
+3. relevant [RFCs](docs/rfc/README.md) and [ADRs](docs/adr/README.md)
+4. [Roadmap](ROADMAP.md)
 
 ## Architecture rule
 
@@ -30,14 +30,13 @@ A pull request that works but breaks dependency direction is not acceptable.
 
 ## Workflow
 
-1. choose or create a backlog item;
-2. mark it in progress;
-3. identify affected package boundary;
-4. add or update tests first where practical;
-5. implement the smallest coherent change;
-6. run quality gates;
-7. update docs/ADRs when behavior changed;
-8. mark backlog item complete only after acceptance passes.
+1. choose an open Issue, or create one for a [roadmap](ROADMAP.md) item;
+2. identify the affected package boundary;
+3. add or update tests first where practical;
+4. implement the smallest coherent change;
+5. run the [quality gates](QUALITY_GATES.md);
+6. update documentation, and ADRs when a decision changed;
+7. open a Pull Request to `develop` that links the Issue and shows the evidence.
 
 ## API changes
 
@@ -82,8 +81,7 @@ do not change an observable contract. Select the corresponding PR-template
 option and explain why; do not add noise merely to tick a box.
 
 Release maintainers follow ADR 0095 and `GIT_WORKFLOW.md`. All first-party
-package versions remain synchronized during v0.x, and `0.0.0` must not be
-published.
+package versions remain synchronized, and `0.0.0` must not be published.
 
 ## Scaffolding changes
 
@@ -102,74 +100,30 @@ Template changes require:
 - confirmation that generated application/domain layers remain transport-neutral;
 - no silent overwrite or deletion behavior.
 
-## Issue-driven Git workflow
+## Git workflow and attribution
 
-All contributors — human or agent — follow `GIT_WORKFLOW.md`.
+All contributors, human or agent, follow [GIT_WORKFLOW.md](GIT_WORKFLOW.md):
+one Issue, one short-lived branch and one Pull Request to `develop`, with
+Conventional Commits. Do not push feature work directly to `main` or
+`develop`. Blandskron maintains Agnara individually, reviews the final diff
+and merges after current CI passes under [Profile A](GIT_WORKFLOW.md#pull-request-review-model).
+No external approval is required, and agents leave their Pull Requests
+unmerged.
 
-Default:
-
-```text
-Issue
-→ short-lived branch
-→ implementation / tests
-→ commit
-→ attribution verification
-→ push
-→ PR to develop
-→ review/checks
-→ merge
-```
-
-One Issue per PR is preferred.
-
-Do not push feature work directly to `main` or `develop`.
-
-Use Conventional Commit style.
-
-Every PR must link its Issue and describe validation evidence.
-
-## AI / agent attribution
-
-Git history is the source of truth for accepted authorship. PRs and reviews
-provide the complementary record of roles, contributions and verification
-limitations.
-
-For agent-written work, the materially implementing agent is the primary
-commit author. Before committing, read `.github/ai-agent-identities.toml` and
-use only its exact registered `git_name` and `email`; do not infer or invent an
-identity. Examples presently registered are `Codex <codex@openai.com>`,
-`Claude <noreply@anthropic.com>` and
-`gemini-cli <218195315+gemini-cli@users.noreply.github.com>`.
-
-Do not make Blandskron the author or a co-author of agent-written commits, and
-do not add automatic `Co-authored-by` trailers. If multiple agents make
-materially distinct changes, prefer separate commits authored by each verified
-agent. Never credit an agent that did not participate, create empty commits or
-split trivial work for contribution statistics.
-
-### Blandskron GitFlow profile A
-
-Blandskron maintains Agnara individually. A single account can submit a PR,
-inspect the final diff and merge after current CI passes and all conversations
-are resolved. No external approval is required. Agents leave their PRs unmerged.
-Before publishing critical changes, obtain external review or record explicit
-maintainer acceptance of residual risk. Follow the [review procedure](GIT_WORKFLOW.md#pull-request-review-model).
-
-Before push, verify the result with:
+For agent-written work the implementing agent is the commit author, with the
+exact `git_name` and `email` registered in
+`.github/ai-agent-identities.toml`. Do not make Blandskron the author or a
+co-author of agent-written commits, do not add automatic `Co-authored-by`
+trailers and do not credit an agent that did not participate. Verify the
+result before pushing:
 
 ```bash
 git log -1 --format=fuller
 git log -1 --format=%B
 ```
 
-The author must be the implementing agent and Blandskron must be absent from
-the author and co-author trailers unless he materially implemented part of
-that exact commit and explicitly requested credit. Before merge, the
-maintainer chooses a method that preserves the verified implementation author;
-do not rewrite historical commits solely to apply this current policy.
-
-See `GIT_WORKFLOW.md` and ADR 0092 for the complete workflow and platform
-limitations.
+[ADR 0092](docs/adr/0092-agent-authorship-and-human-review.md) owns this policy
+and its platform limitations.
 
 ## Licensing of Contributions
 
@@ -268,8 +222,7 @@ media should include suitable descriptions, captions or transcripts.
 Contributors should run the relevant existing browser checks for UI changes,
 record any manual keyboard or assistive-technology checks they performed and
 state remaining coverage gaps. Do not describe an automated check as a manual
-screen-reader test. The [contributing guide](CONTRIBUTING.md) explains the
-normal review process. We will update this statement when verified evidence,
+screen-reader test. We will update this statement when verified evidence,
 known limitations or reporting channels change.
 
 This statement follows the structure recommended by the

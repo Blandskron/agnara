@@ -1,15 +1,15 @@
-name: Feature / Backlog Task
-description: Implement a planned Agnara capability, framework feature, or backlog item.
-title: "[BACKLOG-ID] "
+name: Feature / Roadmap Item
+description: Implement a planned Agnara capability, framework feature, or roadmap item.
+title: "[ROADMAP-ID] "
 labels:
   - "type:feature"
 body:
   - type: input
     id: backlog
     attributes:
-      label: Backlog reference
-      description: Example E1.3
-      placeholder: E1.3
+      label: Roadmap reference
+      description: Identifier in ROADMAP.md, or a new one if the item is not planned yet.
+      placeholder: HTTP-02
     validations:
       required: true
 

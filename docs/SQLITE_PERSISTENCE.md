@@ -23,11 +23,9 @@ uv run pytest tests/docs/test_sqlite_persistence_example.py tests/integration/pe
 
 The workspace pins optional SQLAlchemy 2.0.54 for fixture evidence. SQLAlchemy
 is absent from Agnara distribution dependencies. The example uses governed
-imports from `agnara`, `agnara.di` and `agnara.execution`; its output below is
-verified against the current checkout. An editable distribution version is not
-proof of a historical wheel's behavior; use
-[release history](https://github.com/Blandskron/agnara/releases/tag/v1.0.4)
-for published provenance.
+imports from `agnara`, `agnara.di` and `agnara.execution`. Its output below was
+verified with the published
+[1.1.0 packages](https://github.com/Blandskron/agnara/releases/tag/v1.1.0).
 
 | Scenario | Outcome | Storage decision |
 | --- | --- | --- |

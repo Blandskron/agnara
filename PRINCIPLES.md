@@ -1,181 +1,177 @@
-# Engineering Principles
+# Vision and engineering principles
 
-These principles are architectural constraints, not marketing slogans.
+## Vision
 
-## P1 — Capability-first
+Agnara is a **universal capability runtime for Python**. Developers define an
+application capability once. Agnara compiles the declaration into an execution
+plan and projects it into transports such as HTTP, MCP, A2A, events or a direct
+Python call.
 
-Domain operations are capabilities. Routes, tools, skills, topics, jobs, and commands are exposures.
+The dominant web abstraction is the route: a method and a path that reach a
+handler. It is excellent for HTTP, but the same business operation may also
+need to be a tool for an assistant, a skill for another agent, an event
+consumer, a typed internal call or an operation a person must approve.
+Reimplementing it per protocol duplicates validation, policy, errors,
+telemetry, tests and documentation, and the copies drift.
 
-No transport may become the canonical representation of a capability.
+Agnara separates three things instead:
 
-## P2 — Dependency inversion at every boundary
+- a **capability** describes what the application can do;
+- a **transport** describes how a caller reaches it;
+- an **execution plan** describes how it is invoked safely and efficiently.
 
-Core code may define interfaces needed by adapters.
+Agnara succeeds when one definition yields validation, dependency resolution,
+policy enforcement, consistent errors, observability, direct test invocation,
+HTTP exposure, OpenAPI, MCP exposure and agent-readable metadata, while the
+business function depends on none of those protocols.
 
-Adapters may depend on core.
+**The core should age slowly and the adapters should evolve quickly.** MCP,
+A2A, OpenAPI, AsyncAPI, telemetry conventions, servers, schema libraries and
+model ecosystems will keep changing. A small, stable core surrounded by
+replaceable adapters is what lets an application survive that. Agnara must
+never become a monolith that owns every layer of an application.
 
-Core must not import protocol implementations.
+Every major design decision answers one question:
 
-Forbidden direction:
+> Does this make a business capability more portable across protocols without
+> coupling the domain to framework infrastructure?
+
+If the answer is no, the feature probably belongs outside the core.
+
+Building a modular application should feel as productive as it does in Django:
+create a project, add bounded-context apps, define capabilities, attach
+exposures and compile one graph. A team should grow from
+`agnara app create health --architecture minimal` to
+`agnara app create payments --with http,mcp` without changing the conceptual
+model. Scaffolding is part of the product, not an afterthought.
+
+The tagline is "Capability-native Python for the agentic era". Describe Agnara
+as a protocol-neutral Python framework, link the [maturity matrix](docs/MATURITY.md)
+for supported surfaces, and keep comparisons technical and respectful. The
+name search of 31 August 2026 was preliminary and did not establish trademark
+clearance. Check names, domains and registries before commercial branding or a
+trademark filing.
+
+The [roadmap](ROADMAP.md) turns this direction into dated work.
+
+## Principles
+
+These are architectural constraints, not slogans. Source code and tests cite
+them by number, so a number is never reused.
+
+### P1 — Capability-first
+
+Domain operations are capabilities. Routes, tools, skills, topics, jobs and
+commands are exposures. No transport may become the canonical representation
+of a capability.
+
+### P2 — Dependency inversion at every boundary
+
+Core may define the interfaces adapters need. Adapters depend on core, and
+core never imports a protocol implementation.
 
 ```text
-agnara-core → FastAPI / Starlette / MCP SDK / A2A SDK
+allowed:    agnara-http → agnara    agnara-mcp → agnara    agnara-a2a → agnara
+forbidden:  agnara → FastAPI, Starlette, MCP SDK, A2A SDK
 ```
 
-Allowed direction:
+### P3 — Minimal core
 
-```text
-agnara-http → agnara-core
-agnara-mcp  → agnara-core
-agnara-a2a  → agnara-core
-```
+The core contains only semantics shared by several transports: capability
+definitions, registry, invocation, dependency graph, execution plans, context,
+policies, schema abstraction, errors, lifecycle primitives and extension
+contracts. A feature that only makes sense for HTTP belongs in the HTTP
+package.
 
-## P3 — Minimal core
+### P4 — Python types are the authoring surface
 
-The core contains only semantics shared by multiple transports:
+Developers should not maintain parallel schemas by hand. Replaceable schema
+adapters transform type information, and the core requires no specific model
+library.
 
-- capability definitions;
-- registry;
-- invocation;
-- dependency graph;
-- execution plans;
-- context;
-- policies;
-- schema abstraction;
-- errors;
-- lifecycle primitives;
-- extension contracts.
+### P5 — Compile once, execute cheaply
 
-If a feature only makes sense for HTTP, it belongs in the HTTP package.
+Reflection, dependency graphs, signature analysis, schema compilation and
+policy normalization happen at construction or startup whenever possible. The
+hot path uses immutable, precompiled metadata.
 
-## P4 — Python types are the authoring surface
+### P6 — Concurrency is explicit
 
-Developers should not maintain parallel schemas manually.
+Free-threaded Python makes global shared mutable state unsafe by default. The
+runtime documents mutable state ownership, synchronization, task-local state,
+invocation scope, cancellation and deadlines.
 
-Type information is transformed through replaceable schema adapters.
+### P7 — Structured concurrency
 
-The core must not require a specific model library.
+Background work has an owner. Unbounded orphan tasks are forbidden in core.
 
-## P5 — Compile once, execute cheaply
+### P8 — Protocol semantics are not flattened
 
-Reflection, dependency graph construction, signature analysis, schema compilation, and policy normalization should happen during application construction or startup whenever possible.
+Transport-neutral does not mean pretending protocols are identical. HTTP
+status and headers belong to HTTP, elicitation and multi-round requests to
+MCP, and task lifecycle to A2A. Adapters map the common concepts and keep
+their own extensions out of core.
 
-Hot-path invocation should use immutable/precompiled execution metadata.
+### P9 — Security metadata is executable
 
-## P6 — Concurrency is explicit
+Policies are not decoration. Risk, scopes, side effects, approval, delegation
+and idempotency metadata must be available to enforcement code and to
+discovery.
 
-Python 3.14 free-threading means global shared mutable state is unsafe by default.
+### P10 — Agent-readable by design
 
-The runtime must document:
+Capability metadata is machine-readable. A description is not enough: agents
+need structured effects, permissions, failure modes, idempotency,
+confirmation, cost and latency hints, streaming and task behavior.
 
-- mutable state ownership;
-- synchronization strategy;
-- task-local state;
-- request/invocation scope;
-- cancellation semantics;
-- deadline semantics.
+### P11 — Observability is not middleware glue
 
-## P7 — Structured concurrency
+Tracing surrounds the capability execution itself, so every transport produces
+a common trace.
 
-Background work must have ownership.
+### P12 — Standards first
 
-Unbounded orphan tasks are forbidden in core runtime code.
+Prefer Python typing, JSON Schema, OpenAPI, RFC 9457, MCP, A2A, AsyncAPI and
+OpenTelemetry. Do not invent a proprietary equivalent without an approved ADR.
 
-Use structured concurrency concepts and explicit lifecycle scopes.
+### P13 — Provider neutrality
 
-## P8 — Protocol semantics are not flattened
+No model vendor, database, broker, cloud, schema library, auth provider or
+HTTP server is part of the conceptual core.
 
-Transport-neutral does not mean pretending all protocols are identical.
+### P14 — Evidence before claims
 
-Agnara defines a common semantic core while adapters preserve protocol-specific capabilities.
+No performance, compatibility, conformance, security or scalability claim is
+published without a reproducible test.
 
-For example:
+### P15 — Backward compatibility is intentional
 
-- HTTP status and headers belong to HTTP;
-- MCP elicitation/MRTR belongs to MCP;
-- A2A task lifecycle belongs to A2A.
+A stable contract changes only through an explicit deprecation and a migration
+path, under the [1.x compatibility contract](docs/PUBLIC_API.md#1x-compatibility-contract).
 
-Adapters map common concepts and expose protocol-specific extensions without contaminating core.
+### P16 — Human-friendly and agent-friendly
 
-## P9 — Security metadata is executable
+Structure, APIs, errors, documentation, test names and CLI output should be
+understandable to developers and coding agents alike. Agent friendliness
+improves clarity. It never creates a second, hidden architecture.
 
-Policies are not documentation-only decorators.
+### P17 — Apps model domains, not transports
 
-Risk, scopes, side effects, approval requirements, delegation and idempotency metadata must be available to enforcement code and discovery surfaces.
+An app is a bounded context. `payments`, `catalog` and `users` are valid app
+identities. `http`, `api`, `mcp` and `controllers` are technical concerns.
 
-## P10 — Agent-readable by design
+### P18 — Convention without hidden coupling
 
-Capability metadata must be machine-readable.
+Generators give useful conventions, but every generated boundary remains
+normal Python code that can be inspected, edited and tested.
 
-Descriptions alone are insufficient. Agents need structured information about:
+### P19 — Scaffolding is non-destructive
 
-- effects;
-- permissions;
-- failure modes;
-- idempotency;
-- confirmation;
-- cost hints;
-- latency hints;
-- streaming;
-- task behavior.
+Generators are deterministic, support dry runs and refuse to overwrite user
+work by default.
 
-## P11 — Observability is not middleware glue
+### P20 — Complexity is incremental
 
-Tracing should surround capability execution itself so that all transports produce a common execution trace.
-
-## P12 — Standards first
-
-Prefer established standards:
-
-- Python typing;
-- JSON Schema;
-- OpenAPI;
-- RFC 9457 for HTTP problem details;
-- MCP;
-- A2A;
-- AsyncAPI;
-- OpenTelemetry.
-
-Do not invent proprietary equivalents without an approved ADR.
-
-## P13 — Provider neutrality
-
-No specific LLM, model vendor, database, broker, cloud, schema library, auth provider, or HTTP server is part of the conceptual core.
-
-## P14 — Evidence before claims
-
-No performance, compatibility, conformance, security, or scalability claim may be published without a reproducible test.
-
-## P15 — Backward compatibility is intentional
-
-Before 1.0, breaking changes are allowed but documented.
-
-After 1.0, core contracts require explicit deprecation and migration policy.
-
-## P16 — Human-friendly and agent-friendly
-
-Repository structure, APIs, errors, documentation, test names, architecture metadata and CLI output should be understandable by both developers and coding agents.
-
-Agent friendliness must improve clarity, not create a second hidden architecture.
-
-## P17 — Apps model domains, not transports
-
-An app is a bounded context.
-
-`payments`, `catalog`, and `users` are valid app identities.
-
-`http`, `api`, `mcp`, and `controllers` are technical concerns and should not become the business module identity.
-
-## P18 — Convention without hidden coupling
-
-Agnara should generate useful conventions like Django, but every generated boundary must remain normal Python code that can be inspected, edited and tested.
-
-## P19 — Scaffolding must be non-destructive
-
-Generators must be deterministic, support dry runs, and refuse to overwrite user work by default.
-
-## P20 — Complexity is incremental
-
-A simple app should remain simple.
-
-Architecture should allow growth into domain/application/adapters without forcing every project to begin with maximum ceremony.
+A simple app stays simple. The architecture allows growth into domain,
+application and adapters without forcing every project to begin with maximum
+ceremony.

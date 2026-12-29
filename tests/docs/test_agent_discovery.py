@@ -37,8 +37,8 @@ NEW_MARKDOWN = (
 
 def test_version_and_index_metadata_match_documented_baseline() -> None:
     index = load_index()
-    assert index["version"] == "1.0.4"
-    assert index["release_commit"] == "b6fa9f1a9df9f8f2940d7bc351a4d40295887686"
+    assert index["version"] == "1.1.0"
+    assert index["release_commit"] == "ac846f3351a4b9594e3d1d51ccf5c62a52412997"
     for entry in index["documents"]:
         assert entry["version"] == index["version"]
         assert entry["title"] and entry["topic"] and entry["description"] and entry["audience"]
@@ -54,8 +54,12 @@ def test_generated_corpus_matches_sources_and_is_deterministic() -> None:
     expected = render()
     assert (ROOT / "llms-full.txt").read_text(encoding="utf-8") == expected == render()
     assert len(load_index()["corpus"]) == 22
-    assert "## 10. A2A" in expected and "no public runtime API" in expected
-    assert "## 11. Events" in expected and "## 12. Tasks" in expected
+    assert "## 10. A2A" in expected and "## 11. Events" in expected
+    # What the corpus tells agents not to look for: neither surface is stable
+    # and nothing runs durable tasks.
+    assert "`agnara-a2a` publishes the `provisional`" in expected
+    assert "`agnara-events` publishes a `provisional` inbound consumer" in expected
+    assert "## 12. Tasks" in expected and "no public durable task scheduler" in expected
     source = (ROOT / "examples/minimal_capability.py").read_text().strip()
     assert source in expected
 
@@ -187,7 +191,7 @@ def test_benchmark_prompts_and_schema_are_valid_without_claimed_results() -> Non
     assert not (benchmark / "results.json").exists()
 
 
-def test_runnable_example_provenance_matches_104_baseline() -> None:
+def test_runnable_example_provenance_matches_the_published_baseline() -> None:
     examples_readme = (ROOT / "examples/README.md").read_text(encoding="utf-8")
     for stale in (
         "unreleased checkout/candidate wheels",
@@ -201,5 +205,6 @@ def test_runnable_example_provenance_matches_104_baseline() -> None:
     assert "1.0.3 A2A wheel" not in a2a_example
 
     sqlite_guide = (ROOT / "docs/SQLITE_PERSISTENCE.md").read_text(encoding="utf-8")
-    assert "releases/tag/v1.0.4" in sqlite_guide
-    assert "releases/tag/v1.0.3" not in sqlite_guide
+    for guide in (examples_readme, sqlite_guide):
+        cited = set(re.findall(r"releases/tag/v([\d.]+)", guide))
+        assert cited == {load_index()["version"]}

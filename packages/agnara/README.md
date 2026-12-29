@@ -13,10 +13,8 @@ execution kernel: the capability model, registry, execution context,
 dependency graph, policies, execution planning and canonical errors. It
 depends on nothing but the standard library.
 
-## Stable 1.x kernel
-
 The kernel follows Agnara's stable 1.x API contract. See the
-[public API policy](../../docs/PUBLIC_API.md).
+[public API policy](https://github.com/Blandskron/agnara/blob/main/docs/PUBLIC_API.md).
 
 ## Install
 
@@ -97,28 +95,26 @@ transformation of the function.
   metadata;
 - a schema port with a standard-library adapter and compiled per-parameter
   input validation;
-  see the [runnable schema contracts guide](../../docs/SCHEMA_CONTRACTS.md);
+  see the [runnable schema contracts guide](https://github.com/Blandskron/agnara/blob/main/docs/SCHEMA_CONTRACTS.md);
 - dependency injection with compile-time graph validation and scoped
   resolution;
-  see the [runnable dependency lifecycle guide](../../docs/DEPENDENCIES.md);
+  see the [runnable dependency lifecycle guide](https://github.com/Blandskron/agnara/blob/main/docs/DEPENDENCIES.md);
 - execution plans, direct invocation and optional monotonic deadlines;
-  see the [runnable deadline and cancellation guide](../../docs/API_DESIGN.md#deadlines-and-cancellation);
+  see the [runnable deadline and cancellation guide](https://github.com/Blandskron/agnara/blob/main/docs/API_DESIGN.md#deadlines-and-cancellation);
 - protocol-neutral policies, principals and scope evaluation;
 - canonical `Success` / `Failure` outcomes with stable failure codes;
 - protocol-neutral introspection snapshots and explicit discovery visibility;
-  see the [runnable filtering guide](../../docs/CLI_SPEC.md#filtered-capability-discovery);
+  see the [runnable filtering guide](https://github.com/Blandskron/agnara/blob/main/docs/CLI_SPEC.md#filtered-capability-discovery);
 - structured execution telemetry hooks with per-invocation identity;
-  see the [runnable telemetry guide](../../docs/TELEMETRY.md).
+  see the [runnable telemetry guide](https://github.com/Blandskron/agnara/blob/main/docs/TELEMETRY.md).
 
 ## What it does not include
 
-The HTTP/ASGI, OpenAPI, MCP, CLI and OpenTelemetry functionality lives in
-separate distributions -- `agnara-http`, `agnara-mcp`, `agnara-cli` and
-`agnara-telemetry` -- and is not bundled into this standard-library-only
-kernel. Each is versioned in step with this one; check its PyPI project page
-for the versions available to install. Agnara 1.1.0 adds provisional inbound
-Events alongside the provisional `agnara-a2a` projection introduced in 1.0.4.
-See the [A2A guide](../../docs/A2A_SERVICE.md) for its limits.
+Protocols and tools live in separate distributions, versioned in step with this
+one: `agnara-http`, `agnara-mcp`, `agnara-cli` and `agnara-telemetry`, plus the
+provisional [`agnara-a2a`](https://github.com/Blandskron/agnara/blob/main/docs/A2A_SERVICE.md) and
+[`agnara-events`](https://github.com/Blandskron/agnara/blob/main/docs/EVENTS_INBOUND.md). Install them at the same
+version as the kernel.
 
 ## Frozen value semantics
 

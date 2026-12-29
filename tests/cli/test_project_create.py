@@ -1,6 +1,6 @@
 """E0A.1: what ``agnara project create`` writes, and what it refuses to write.
 
-The BACKLOG acceptance for EPIC 0A is that generated code imports on Python
+The acceptance criterion for scaffolding is that generated code imports on Python
 3.14, passes the linters, contains no transport dependency in domain or
 application layers, is deterministic for identical inputs, and refuses
 overwrite without explicit authorization. These tests assert each of those
@@ -171,7 +171,7 @@ def _linter(name: str) -> str | None:
 
 @pytest.mark.parametrize("command", [("check",), ("format", "--check")])
 def test_the_generated_project_passes_ruff(generated: Path, command: tuple[str, ...]) -> None:
-    """BACKLOG EPIC 0A acceptance: generated code passes Ruff.
+    """Scaffolding acceptance: generated code passes Ruff.
 
     Run with the real linter rather than asserted about, because a template
     that stops being clean is exactly the regression this criterion exists to

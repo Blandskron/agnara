@@ -1,7 +1,7 @@
 """Run paired same-host benchmarks comparing two CPython interpreters.
 
-Implements the P315-04 paired measurement harness specified in
-``ROADMAP.md``:
+Implements the P315-04 paired measurement harness specified in the 1.1.0
+roadmap (https://github.com/Blandskron/agnara/blob/v1.1.0/ROADMAP.md):
 
 - executes the six existing benchmark scripts under two explicit interpreters
   on the same host, OS and commit;

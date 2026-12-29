@@ -12,9 +12,9 @@ on merge into the default branch, and normal work targets `develop`. Close
 the Issue by hand after merging. See GIT_WORKFLOW.md step 12.
 -->
 
-## Backlog
+## Roadmap
 
-<!-- Example: E1.3 -->
+<!-- Identifier in ROADMAP.md, for example HTTP-02, or "not planned". -->
 
 ## Architecture impact
 
@@ -108,6 +108,6 @@ Do not request self-approval or use a second account.
 - [ ] Issue acceptance criteria satisfied
 - [ ] Required CI green
 - [ ] No known unresolved blocker
-- [ ] Backlog synchronized
+- [ ] Roadmap synchronized when the plan changed
 - [ ] Commit/merge attribution verified and preserves the implementation author
 - [ ] Issue closed after merge (not automatic on `develop`)

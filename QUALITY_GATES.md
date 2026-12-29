@@ -110,7 +110,7 @@ A developer machine may be unable to run part of the gate. When that happens:
 
 1. state precisely which gate could not run, and the evidence;
 2. do not weaken a security or system policy to work around it;
-3. do not mark the affected backlog item complete on local results alone;
+3. do not close the affected Issue on local results alone;
 4. rely on CI for the missing gate before merge.
 
 Reporting a gate as passing when it was never executed is a worse failure
@@ -139,7 +139,8 @@ conformance
   ASGI
   OpenAPI
   MCP
-  A2A later
+  A2A
+  events
 
 integration
   composed application surfaces
@@ -161,12 +162,8 @@ Coverage should be reported, but missing behavior is more important than reachin
 
 ## Mutation testing
 
-Evaluate mutation testing after the core stabilizes, especially for:
-
-- policy engine;
-- dependency scopes;
-- error mapping;
-- execution ordering.
+No mutation lane exists yet. The [roadmap](ROADMAP.md) schedules one for the
+policy engine, dependency scopes, error mapping and execution ordering.
 
 ## Property-based testing
 
@@ -202,7 +199,7 @@ coverage follows from them.
 ## Protocol conformance
 
 MCP's bounded official SDK suite and exclusions are recorded in
-`docs/MCP_CONFORMANCE.md`. Run `uv run pytest tests/mcp tests/architecture`.
+[MCP tools](docs/MCP_TOOLS.md#conformance-evidence). Run `uv run pytest tests/mcp tests/architecture`.
 These tests run in the ordinary CI matrix; an in-process modern SDK exchange
 is not evidence of network transport or complete MCP protocol conformance.
 
@@ -325,17 +322,32 @@ allowlist. Vendored UI manifests, hashes, licenses and wheel contents are
 release evidence. Hiding an operation in a UI must never be the authorization
 mechanism.
 
-## Free-threading gate
+## Python support gate
 
-The [Python support matrix](PERFORMANCE.md#python-315-support-review)
-covers conventional CPython 3.14 and 3.15. Keep 3.14 as the minimum and
-release baseline. Validate package changes on both conventional interpreters.
-Treat 3.15t core and ecosystem results as experimental.
+The [supported interpreters](PERFORMANCE.md#python-315-support-review) are
+conventional CPython 3.14 and 3.15. Python 3.14 stays the minimum and the
+release baseline until an ADR changes it. Validate package changes on both.
 
-Failures must not be hidden by re-enabling the GIL. A run whose dependencies
-enable it is not free-threaded evidence. The
-[support declaration gate](ROADMAP.md#p315-12--support-declaration)
-also keeps conventional 3.15 support separate from free-threaded maturity.
+Supporting another interpreter needs all of this for one commit, on a final
+interpreter release:
+
+- the full test suite, the architecture tests and packaging on Linux, Windows
+  and macOS;
+- clean wheel installs, the public API check, dependency checks, a benchmark
+  sanity run and correct documentation;
+- a review of every skipped test, and a list of the dependencies that block a
+  platform;
+- maintainer approval.
+
+### Free-threaded builds
+
+CPython 3.15t is experimental. Judge the core and the ecosystem separately on
+each platform. Support also needs maintained lanes, repeated evidence with the
+GIL disabled, closed findings, dependency coverage, regression tests and an
+explicit maintainer decision.
+
+Do not hide a failure by re-enabling the GIL. A run whose dependencies enable
+it is not free-threaded evidence.
 
 ## Merge governance gate
 
@@ -350,7 +362,7 @@ Before merge:
 - review gate is complete;
 - attribution integrity gate is complete;
 - unresolved review conversations are resolved;
-- backlog/docs are synchronized.
+- roadmap and documentation are synchronized.
 
 After merge, the Issue must actually be closed. Merging into `develop` does
 not close it, because GitHub auto-closes only on the default branch.
@@ -392,7 +404,7 @@ actual commands, artifacts, hashes and GitHub links for each target.
 
 ## Release readiness program
 
-`docs/releases/RELEASE_CHECKLIST.md` records the current target's work, and
+The [release guide](docs/releases/README.md) records the current target's work, and
 `scripts/check_release_readiness.py` evaluates its recorded gate state.
 
 The target checklist supplements this permanent policy and never relaxes it.
@@ -427,7 +439,8 @@ check:
 After merge, inspect the accepted commit and confirm that its authorship and
 trailers match the reviewed squash/merge message.
 
-This gate is a required human/agent review until a trusted, repository-owned
-identity registry exists. Do not add brittle automation that treats an
-unregistered but legitimate contributor as fabricated, and do not create a
-registry populated by guesses merely to automate the check.
+`.github/ai-agent-identities.toml` is the repository-owned registry of agent
+identities. This gate is still a required human or agent review, because
+membership does not prove participation. Do not add brittle automation that
+treats an unregistered but legitimate contributor as fabricated, and never
+populate the registry with guesses.

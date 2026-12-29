@@ -8,15 +8,11 @@ pip install "agnara-telemetry==1.1.0"
 ```
 
 The two governed Python exports are listed in the
-[API reference](../../docs/API_REFERENCE.md). The kernel does not install an
+[API reference](https://github.com/Blandskron/agnara/blob/main/docs/API_REFERENCE.md). The kernel does not install an
 OpenTelemetry SDK or exporter; applications own those lifecycles.
-This distribution is built and versioned with the synchronized workspace
-set. Which versions exist on an index is answered by its PyPI project page,
-not by this file: a README ships inside the artifact and cannot describe
-the state of a publication that happens after it is built.
 
 It imports `agnara` and `opentelemetry-api`, never a sibling adapter or the SDK.
-Agnara 1.1.0 requires `opentelemetry-api>=1.45.2,<2` for
+It requires `opentelemetry-api>=1.45.2,<2` for
 [GHSA-xcq7-p3pf-p88h](https://github.com/advisories/GHSA-xcq7-p3pf-p88h)
 and [GHSA-mf5v-w3w3-f6cg](https://github.com/advisories/GHSA-mf5v-w3w3-f6cg).
 Applications own propagation and deployment limits.
@@ -61,7 +57,9 @@ Each terminal callback records one count and the core elapsed duration,
 converted from monotonic nanoseconds to seconds. The start callback stores
 nothing. Attributes are restricted to `agnara.capability.id` and
 `agnara.invocation.outcome`. Outcomes are `success`, `failure`, `timeout` and
-`cancellation`; unrecognized direct events map to `unknown`. Negative elapsed
+`cancellation`; unrecognized direct events map to `unknown`. Streaming
+outcomes currently count as `unknown` in metrics, while spans record them
+([#924](https://github.com/Blandskron/agnara/issues/924)). Negative elapsed
 durations are rejected before recording. Use static capability IDs to avoid
 unbounded metric cardinality.
 
@@ -144,7 +142,7 @@ Agnara has no propagation parser of its own.
 The HTTP dispatcher and direct MCP invoker tests verify that an ambient span
 supplies the trace ID and parent span ID. With an empty context, the capability
 starts a root span. The direct MCP invoker tests bypass the SDK middleware.
-See [proposed ADR 0056](../../docs/TELEMETRY.md#trace-context-ownership).
+See [proposed ADR 0056](https://github.com/Blandskron/agnara/blob/main/docs/TELEMETRY.md#trace-context-ownership).
 
 ## Semantic conventions
 
@@ -173,7 +171,7 @@ or stable, and no incubating name may appear. See
 [proposed ADR 0057](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0057-semantic-convention-compatibility.md).
 
 The no-op benchmark is implemented in `benchmarks/telemetry_overhead.py`;
-the [benchmark inventory](../../PERFORMANCE.md#coverage) records its
+the [benchmark inventory](https://github.com/Blandskron/agnara/blob/main/PERFORMANCE.md#coverage) records its
 measurement boundary and limits. See
 [proposed ADR 0054](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0054-opentelemetry-metrics-bridge.md)
 and [proposed ADR 0055](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0055-capability-invocation-spans.md).
