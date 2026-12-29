@@ -12,13 +12,14 @@ ROOT_DOCS = [
     for name in (
         "README.md",
         "ROADMAP.md",
-        "BACKLOG.md",
         "CHANGELOG.md",
         "SECURITY.md",
         "QUALITY_GATES.md",
         "AGENTS.md",
         "AGENT_OPERATING_MODEL.md",
-        "MULTI_AGENT_PROTOCOL.md",
+        "PRINCIPLES.md",
+        "ARCHITECTURE.md",
+        "CONTRIBUTING.md",
         "GIT_WORKFLOW.md",
     )
 ]
@@ -80,7 +81,6 @@ def test_only_current_release_document_set_remains() -> None:
     actual = {path.name for path in (WORKSPACE_ROOT / "docs" / "releases").iterdir()}
     expected = {
         "README.md",
-        "RELEASE_CHECKLIST.md",
         "v1.0.3.md",
         "v1.0.4.md",
         "v1.1.0.md",

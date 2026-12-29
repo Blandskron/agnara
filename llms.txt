@@ -3,12 +3,12 @@
 > Python 3.14+ capability runtime. Declare one business operation and expose it
 > through explicit transport adapters.
 
-The published [1.0.4 reference manual](index.html) documents signatures and
-usage in Spanish. The [machine index](docs/index.json) and generated
-[reading corpus](llms-full.txt) identify their 1.0.4 baseline and
+The [machine index](docs/index.json) and the generated
+[reading corpus](llms-full.txt) identify their published 1.1.0 baseline and
 label current-checkout guidance separately. See the [maturity matrix](docs/MATURITY.md)
-for current support and the [release](https://github.com/Blandskron/agnara/releases/tag/v1.0.4)
-for the published source.
+for current support and the [release](https://github.com/Blandskron/agnara/releases/tag/v1.1.0)
+for the published source. The [reference manual](index.html) documents the
+1.0.4 signatures in Spanish.
 
 ## Implement
 

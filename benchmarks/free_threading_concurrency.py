@@ -1,7 +1,7 @@
 """Measure multi-threaded core concurrency under conventional and free-threaded CPython.
 
-Implements the multi-threaded workload suite for **P315-05**
-(``ROADMAP.md#p315-05--free-threaded-benchmark``).
+Implements the multi-threaded workload suite for **P315-05** of the 1.1.0
+roadmap (https://github.com/Blandskron/agnara/blob/v1.1.0/ROADMAP.md).
 Uses only the Python standard library and ``agnara`` core so it runs
 identically on conventional CPython 3.15 and clean-room free-threaded 3.15t
 (``-X gil=0``).

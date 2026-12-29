@@ -204,7 +204,6 @@ def main() -> None:
         *ROUTERS,
         "CLAUDE.md",
         "AGENT_OPERATING_MODEL.md",
-        "MULTI_AGENT_PROTOCOL.md",
         ".agent/schema.json",
         "README.md",
         "llms-full.txt",

@@ -1,23 +1,19 @@
-# Scaffolding Architecture
+# Scaffolding and the project manifest
 
-## Objective
+`agnara project create` and `agnara app create` write ordinary Python that can
+be read, tested and changed without the generator. This page explains what
+they generate, why it has that shape and how `agnara.toml` records it. The
+[CLI specification](CLI_SPEC.md) owns the commands and their options, and the
+[application model](APPLICATION_MODEL.md) owns what an app is.
 
-Generated apps should be immediately understandable, testable and extensible.
+A generated layout has to earn its files. The generators aim for separation of
+concerns, low coupling, discoverability and room to grow. They must not
+produce dozens of meaningless empty files.
 
-Scaffolding must optimize for:
+## Default layout: modular hexagonal
 
-- separation of concerns;
-- low coupling;
-- discoverability;
-- portability;
-- agent readability;
-- incremental complexity.
-
-It must NOT generate dozens of meaningless empty files.
-
-## Default: modular hexagonal app
-
-Example:
+`agnara app create payments --with http,mcp` inside a project named `commerce`
+writes:
 
 ```text
 src/commerce/apps/payments/
@@ -25,9 +21,9 @@ src/commerce/apps/payments/
 ├── module.py
 ├── domain/
 │   ├── __init__.py
+│   ├── errors.py
 │   ├── models.py
-│   ├── value_objects.py
-│   └── errors.py
+│   └── value_objects.py
 ├── application/
 │   ├── __init__.py
 │   ├── capabilities.py
@@ -36,263 +32,135 @@ src/commerce/apps/payments/
 ├── adapters/
 │   ├── __init__.py
 │   ├── inbound/
-│   │   └── __init__.py
+│   │   ├── __init__.py
+│   │   ├── http.py
+│   │   └── mcp.py
 │   └── outbound/
-│       └── __init__.py
+│       ├── __init__.py
+│       └── memory.py
 └── tests/
     ├── __init__.py
     └── test_capabilities.py
 ```
 
-If created with:
+Without `--with`, `adapters/inbound/` is a documented, empty package. The app
+is a working example: a domain, an application port, capabilities that depend
+on it, an in-memory outbound adapter that implements it, and passing tests.
+Its example is a neutral `Record` with a `Reference`, because an app may be
+called `payments`, `catalog` or `users` and nobody wants to delete an invented
+banking domain first.
 
-```bash
-agnara app create payments --with http,mcp
+### What belongs in each layer
+
+| Location | Holds | Must not contain |
+| --- | --- | --- |
+| `domain/` | Entities, value objects, domain errors, pure services and invariants. | Framework or application imports. |
+| `application/` | Capability handlers, use cases, input and output contracts, and the ports they need. Small Agnara core authoring types are allowed. | Transports or adapter imports. |
+| `application/contracts.py` | The transport-neutral types and Protocols this app offers. It is the only module another app may import. | Implementation. |
+| `application/ports.py` | What this app requires from elsewhere. Internal. | A public surface for other apps. |
+| `adapters/inbound/` | Protocol projections into capabilities: HTTP routes, MCP tools, A2A skills, event consumers or commands. | Business rules. |
+| `adapters/outbound/` | Implementations of the application ports: databases, caches, REST clients, publishers or object storage. An app may have none. | Business rules. |
+| `module.py` | Registration of the app's metadata, capabilities, exposures, providers and policies. Keep it small. | Anything else. It is the only non-test module that knows both the application and its adapters. |
+| `tests/` | App-local tests. Project-wide conformance and integration tests live in the root `tests/`. | |
+
+The generated root `tests/test_architecture.py` rejects imports of another
+app's internals and allows only its exact `application.contracts` module. It
+resolves relative imports and imports no application code. See ADR 0061 and
+ADR 0066 in the [decision index](adr/README.md).
+
+### Generated inbound adapters
+
+A generated `adapters/inbound/<protocol>.py` imports only this app's
+application layer. It names the capabilities it projects in `EXPOSED` and
+documents the wiring. It does not import an Agnara adapter distribution,
+because a generated project depends on `agnara` alone. Add the published
+adapter you need, such as `agnara-http` or `agnara-mcp`, to the project's
+dependencies at the same version, then wire it against `EXPOSED`. The
+capabilities stay as they are, and no HTTP or MCP import appears outside the
+file that owns that protocol. See ADR 0063.
+
+### Why not global layers
+
+Repository-wide `controllers/`, `services/`, `repositories/` and `models/`
+folders couple unrelated domains as a system grows. One folder per bounded
+context keeps cohesion inside the business module and makes its boundary
+visible. A large app may later group its application layer by feature
+(`create_payment/`, `refund_payment/`) without changing runtime semantics:
+directory layout is a developer choice, not a capability type.
+
+## Minimal layout
+
+`agnara app create health --architecture minimal` writes `module.py`,
+`capabilities.py` and tests, for very small capabilities, experiments and
+examples. A minimal app publishes no cross-app contract. Needing one is a
+reason to move to the modular layout by hand. No command refactors an existing
+app, and none may be added without a migration plan that preserves user code.
+
+`vertical` is a reserved architecture name without a template. Each template
+becomes a maintained public contract, so none is added casually.
+
+## Rules every generator follows
+
+- Build the complete plan before touching the filesystem. `--dry-run` and
+  `--json` render that same plan, so a preview cannot disagree with the result.
+- Detect conflicts against the whole plan and refuse to replace a file unless
+  `--overwrite` is given.
+- Produce identical bytes for identical input, with `\n` line endings and no
+  timestamps.
+- Never prompt, and never delete a modified file.
+- Generate executable examples and minimal comments. Choose no database, cloud
+  or configuration source on the user's behalf, and add no empty file because
+  a template expects one.
+
+`agnara project create` declares no example capability: `agnara app create` is
+where capabilities arrive. It does establish the composition root that every
+tool reads, so `agnara inspect commerce.bootstrap:app --path src` works
+immediately. `settings.py` reads no environment, because where configuration
+comes from is a security decision. See ADR 0060.
+
+## Project manifest
+
+`agnara.toml` is an explicit, versionable description of a project for people,
+CLI tooling and coding agents:
+
+```toml
+[project]
+name = "commerce"
+python = ">=3.14"
+
+[defaults]
+architecture = "modular-hexagonal"
+
+[apps.payments]
+module = "commerce.apps.payments"
+path = "src/commerce/apps/payments"
+architecture = "modular-hexagonal"
+exposures = ["http", "mcp"]
 ```
 
-then only the requested inbound adapters are added:
-
-```text
-adapters/
-└── inbound/
-    ├── http.py
-    └── mcp.py
-```
-
-No MCP import appears outside the MCP adapter file/package.
-
-No HTTP request type appears in application/domain code.
-
-## Responsibility of each layer
-
-### `domain/`
-
-Pure business concepts.
-
-Allowed:
-
-- entities;
-- value objects;
-- domain errors;
-- pure domain services;
-- invariants.
-
-Avoid framework imports.
-
-### `application/`
-
-Use cases/capabilities and ports required by those use cases.
-
-Allowed:
-
-- capability handlers;
-- commands/queries when useful;
-- application services;
-- input/output contracts;
-- dependency port protocols.
-
-The application layer may use small Agnara core authoring types when required, but should not know transports.
-
-`application/contracts.py` is the one module another app may import. It holds
-the transport-neutral types and Protocols this app offers. Capabilities and
-other application modules remain implementation; `ports.py` describes what
-this app requires and is not a public cross-app surface. The generated example
-uses its contract rather than creating an empty marker file.
-
-### `adapters/inbound/`
-
-Protocol projections into application capabilities.
-
-Examples:
-
-- HTTP routes;
-- MCP tools/resources/prompts;
-- A2A skills;
-- event consumers;
-- CLI commands.
-
-Inbound adapters map protocol-specific data to capability invocation.
-
-### `adapters/outbound/`
-
-Implement application ports.
-
-Examples:
-
-- PostgreSQL repository;
-- Redis cache;
-- external REST client;
-- message publisher;
-- S3 storage.
-
-An app may have no outbound adapters.
-
-### `module.py`
-
-Composition/registration boundary for the app.
-
-It should register:
-
-- app metadata;
-- capabilities;
-- exposures;
-- providers;
-- policies.
-
-It should remain small.
-
-### `tests/`
-
-App-local tests may be colocated for portability.
-
-Project-wide conformance and integration tests remain under root `tests/`.
-The generated root `tests/test_architecture.py` statically rejects imports of
-another app's internals while allowing its exact `application.contracts`
-module. It resolves relative imports too and imports no application code.
-
-## Minimal architecture
-
-```text
-apps/health/
-├── __init__.py
-├── module.py
-├── capabilities.py
-└── tests/
-    └── test_capabilities.py
-```
-
-A minimal app can later be upgraded:
-
-```bash
-agnara app refactor health --architecture modular-hexagonal
-```
-
-This command is future work and must never perform destructive refactors without a migration plan.
-
-## Why modular hexagonal
-
-Classic layered architecture across an entire repository often creates global folders:
-
-```text
-controllers/
-services/
-repositories/
-models/
-```
-
-As systems grow, unrelated domains become coupled through those shared layers.
-
-Agnara instead prefers:
-
-```text
-apps/
-    payments/
-        domain/
-        application/
-        adapters/
-    catalog/
-        domain/
-        application/
-        adapters/
-```
-
-This keeps high cohesion inside the business module and clear boundaries around it.
-
-## Vertical slices
-
-Within a large app, a later evolution may organize application capabilities by feature:
-
-```text
-application/
-    create_payment/
-    refund_payment/
-    get_payment/
-```
-
-Agnara should allow this without changing runtime semantics.
-
-Directory layout is a developer architecture choice, not a runtime capability type.
-
-## Generated code policy
-
-Templates should contain:
-
-- executable examples;
-- minimal comments explaining extension points;
-- no fake production implementations;
-- no database choice unless requested;
-- no cloud/provider choice unless requested;
-- no empty `service.py` just because a template expects one.
-
-## Architecture metadata
-
-The generator should record enough metadata for tooling to know:
-
-```text
-app name
-architecture template
-installed exposures
-path
-```
-
-Metadata must not duplicate runtime truth unnecessarily.
-
-## Agent readability
-
-Every generated app should be understandable from:
-
-```bash
-agnara inspect <app> --json
-```
-
-and from the filesystem alone.
-
-Hidden registry magic is discouraged.
-
-## Implemented form
-
-`agnara project create` is the first generator (E0A.1, ADR 0060). It
-establishes the mechanism the rest of EPIC 0A reuses: a generator builds a
-plan without touching the filesystem, and an apply step writes it. `--dry-run`
-and `--json` render that same plan, so a preview cannot disagree with the
-result, and conflicts are detected against the whole plan before the first
-write rather than discovered halfway through one.
-
-Two content decisions are deliberate. The generated `bootstrap.py` declares no
-example capability — `agnara app create` is where capabilities arrive — but it
-does establish the convention every tool reads, so
-`agnara inspect <project>.bootstrap:app --path src` works immediately. And
-`settings.py` reads no environment: where configuration comes from is a
-security-relevant decision a generator must not make silently.
-
-The generated project depends on `agnara` and nothing else.
-
-## Implemented default template
-
-`agnara app create` generates the modular-hexagonal layout above (E0A.3/E0A.4,
-ADR 0061). Answering this document's rule that a generator "must NOT generate
-dozens of meaningless empty files", the generated app runs: a domain, an
-application port, capabilities that depend on that port, an in-memory outbound
-adapter that implements it, and tests that pass.
-
-The example is domain-neutral — a `Record` with a `Reference` — because an app
-may be called `payments`, `catalog` or `users`, and an invented banking domain
-in a catalog is code its first reader deletes. What is not neutral is the
-direction of every dependency, which four tests enforce: no generated module
-imports a transport, no domain or application module imports an adapter, the
-domain imports nothing from the application, and `module.py` is the only
-non-test module that knows both the application and its adapters.
-
-The public `application/contracts.py` defines the `RecordView` returned by the
-example capabilities. It is the only supported cross-app Python import target;
-the generated project architecture test enforces that boundary. See ADR 0066.
-
-`adapters/inbound/` is created as a documented, empty package. Only requested
-inbound adapters are added, selected with `--with` (E0A.6).
-
-A generated inbound adapter imports only this app's application layer: it names
-the capabilities it projects in `EXPOSED` and documents the wiring, rather than
-importing an Agnara adapter distribution. None of them is published to PyPI,
-and a generated project depends on `agnara` alone, so an import would produce a
-project that cannot be installed. This is what makes "no MCP import appears
-outside the MCP adapter file" true by construction. See ADR 0063.
+| Key | Rule |
+| --- | --- |
+| `[project] name` | Required. A valid Python identifier. |
+| `[project] python` | Optional non-empty string. It is deliberately not parsed as a version specifier. |
+| `[defaults] architecture` | Optional: `modular-hexagonal`, `minimal` or `vertical`. |
+| `[apps.<name>] module`, `path` | Required, and unique across apps. `path` is relative, uses `/` and may not contain `..`, because generators write to it. |
+| `[apps.<name>] architecture` | Optional. Inherits the project default. |
+| `[apps.<name>] exposures` | Optional list of `http`, `mcp`, `a2a`, `tasks` or `events`, without repetition. |
+
+An unknown table or key is rejected rather than ignored, so a typo fails
+instead of silently disabling an app. A manifest written for a newer format is
+therefore refused by an older CLI. Declaration order is preserved. ADR 0059
+records these decisions.
+
+The manifest describes composition *intent*. Python composition remains the
+runtime truth and stays available for advanced cases. `agnara apps` reports
+what the file declares without importing anything, and
+`agnara doctor --runtime` compares it with a loaded application. The manifest
+is not a place for secrets, which belong in environment or provider
+configuration.
+
+It is a separate file, rather than a table in `pyproject.toml`, because it is
+easier to locate and to modify safely, is independent of the build backend and
+can describe more than one deployable runtime. Unlike Django's
+`INSTALLED_APPS`, it is not the only composition mechanism: Python composition
+stays typed and inspectable.

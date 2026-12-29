@@ -24,7 +24,7 @@ the supported OpenAPI versions, provider behavior and asset configuration.
 
 | Subject | Primary sources | Agnara contract or research |
 | --- | --- | --- |
-| MCP | [Model Context Protocol](https://modelcontextprotocol.io/specification) and [Python SDK](https://github.com/modelcontextprotocol/python-sdk) | [Pinned conformance profile](MCP_CONFORMANCE.md) |
+| MCP | [Model Context Protocol](https://modelcontextprotocol.io/specification) and [Python SDK](https://github.com/modelcontextprotocol/python-sdk) | [Pinned conformance profile](MCP_TOOLS.md#conformance-evidence) |
 | A2A | [Specification repository](https://github.com/a2aproject/A2A) and [Python SDK](https://github.com/a2aproject/a2a-python) | [Provisional surface](rfc/0010-a2a-initial-projection.md#provisional-surface) and [feasibility evidence](research/a2a-initial-feasibility.md) |
 | AsyncAPI and events | [AsyncAPI specification](https://github.com/asyncapi/spec) and [CloudEvents specification](https://github.com/cloudevents/spec) | [Event projection research](rfc/0011-event-initial-projection.md) |
 | OpenTelemetry | [Python instrumentation](https://opentelemetry.io/docs/languages/python/instrumentation/) and [Metrics API](https://opentelemetry.io/docs/specs/otel/metrics/api/) | [Telemetry guide](TELEMETRY.md) |

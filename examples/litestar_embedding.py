@@ -1,7 +1,7 @@
 """Native Litestar routes around an owned Agnara capability runtime.
 
 Run: uv run python examples/litestar_embedding.py
-Litestar is an optional host fixture; see docs/LITESTAR_EMBEDDING.md.
+Litestar is an optional host fixture; see docs/EMBEDDING.md.
 """
 
 from __future__ import annotations

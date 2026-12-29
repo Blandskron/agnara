@@ -5,7 +5,7 @@ refuses, and what it deliberately leaves to the application or deployment.
 It covers direct capability execution; the ASGI/HTTP and SSE projection; MCP;
 nested composition and idempotency; embedded and side-by-side hosts; schema,
 persistence and telemetry seams, the local CLI and published distributions.
-Section 8 also models provisional Events and A2A boundaries in this checkout.
+Section 8 also models the provisional Events and A2A boundaries.
 
 This is source-and-test-backed release evidence, not a production-security
 certification. There is no penetration test, fuzzing corpus, load test,

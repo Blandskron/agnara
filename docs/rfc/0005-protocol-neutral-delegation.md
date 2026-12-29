@@ -3,7 +3,7 @@
 - Status: Draft
 - Date: 2026-09-02
 - Tracking: GitHub Issue #101
-- Target: Policy engine after E5.6
+- Target: `DELEG-01` in the [roadmap](../../ROADMAP.md)
 
 ## Summary
 
@@ -355,8 +355,8 @@ These are informative mappings, not dependencies:
 8. Add independent adapter mappings and conformance tests as transports are
    implemented.
 
-E5.6 is complete when this RFC is accepted. Runtime delegation remains a
-separate Issue and must not be inferred from documentation alone.
+Accepting this RFC does not implement it. Runtime delegation remains separate
+work and must not be inferred from documentation alone.
 
 ## Open questions for implementation review
 

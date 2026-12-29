@@ -1,4 +1,4 @@
-# Application and Module Model
+# Application model
 
 ## Purpose
 
@@ -44,10 +44,10 @@ Workspace / Project
 ## Terminology
 
 The hierarchy illustrates architectural roles, not adapter availability. HTTP
-and MCP are implemented adapters. Agnara 1.0.4 added a provisional A2A
-complete-result profile (ADR 0099). This checkout adds a provisional
-[inbound event profile](EVENTS_INBOUND.md). There is no task runtime. See
-[current maturity](MATURITY.md) before selecting a transport or runtime.
+and MCP are implemented adapters. The [A2A complete-result profile](A2A_SERVICE.md)
+and the [inbound event profile](EVENTS_INBOUND.md) are provisional. There is no
+task runtime. See [current maturity](MATURITY.md) before selecting a transport
+or runtime.
 
 ### Project
 
@@ -185,17 +185,13 @@ This does not require every app to be independently publishable, but the archite
 
 ## App lifecycle
 
-Conceptually:
-
 ```text
-DISCOVER
-→ REGISTER APP
-→ REGISTER CAPABILITIES
-→ REGISTER EXPOSURES
-→ COMPILE PROJECT GRAPH
-→ FREEZE
-→ START
+declare App and capabilities → include in the project → compile → freeze
+→ compile each adapter surface → serve
 ```
+
+There is no automatic discovery: the composition root imports and mounts every
+app explicitly.
 
 Project compilation freezes both the project's aggregate capability registry
 and every app registry mounted on it. A mounted app may still be shared with
@@ -207,12 +203,7 @@ mounted app before compilation are synchronized into the compiled project.
 
 ## App descriptor
 
-This section previously sketched a `Module` / `ModuleBuilder` API. Neither
-ever existed. The design was settled differently by ADR 0065 and shipped as
-`App`, so the sketch is replaced here rather than left for a reader to follow
-into names the framework does not have.
-
-An app declares; a project mounts:
+An app declares; a project mounts (ADR 0065):
 
 ```python
 from agnara import Agnara, App

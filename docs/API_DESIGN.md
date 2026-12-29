@@ -55,10 +55,10 @@ partial examples here.
 | HTTP composition and documentation | [HTTP composition](HTTP_COMPOSITION.md) |
 | HTTP streaming | [HTTP SSE](HTTP_COMPOSITION.md#sse-example) |
 | Direct Python streaming | [Direct streaming](DIRECT_STREAMING.md) |
-| MCP discovery and invocation | [MCP tools](MCP_TOOLS.md), [conformance boundary](MCP_CONFORMANCE.md) |
+| MCP discovery and invocation | [MCP tools](MCP_TOOLS.md), [conformance evidence](MCP_TOOLS.md#conformance-evidence) |
 | Filtered protocol-neutral discovery | [Introspection](CLI_SPEC.md#filtered-capability-discovery) |
-| Host-owned runtime composition | [Interoperability](INTEROPERABILITY.md) |
-| Project/app generation and CLI output | [CLI specification](CLI_SPEC.md), [scaffolding](SCAFFOLDING.md), [manifest](PROJECT_MANIFEST.md) |
+| Runtime inside an existing web framework | [Embedding](EMBEDDING.md), [interoperability boundary](INTEROPERABILITY.md) |
+| Project/app generation and CLI output | [CLI specification](CLI_SPEC.md), [scaffolding](SCAFFOLDING.md), [manifest](SCAFFOLDING.md#project-manifest) |
 
 The [API reference](API_REFERENCE.md) lists classified exports; it is not a
 replacement for executing a guide against the installed distribution versions.
@@ -71,7 +71,7 @@ constraints. Record undecided semantics in a scoped RFC and the accepted
 contract in an ADR before implementation. Add a runnable example, compatibility
 decision and relevant validation before publishing an export.
 
-The [backlog](../BACKLOG.md), [roadmap](../ROADMAP.md) and
+The [roadmap](../ROADMAP.md) and
 [open RFC questions](rfc/README.md) track future work. They do not authorize
 unsupported imports, decorators, constructors or CLI commands. Superseded API
 sketches are available through Git history rather than the active usage path.

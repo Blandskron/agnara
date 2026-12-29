@@ -5,6 +5,26 @@ full history are available through Git tags and GitHub Releases.
 
 ## [Unreleased]
 
+### Changed
+
+- [ROADMAP.md](ROADMAP.md) is now the only plan. It covers 2027 to 2030, states
+  the latest date for each item and says when it can start early. `BACKLOG.md`
+  is gone, and GitHub Issues hold the state of the work (#914).
+
+- Merge documents that repeated each other. `VISION.md` is part of the
+  [principles](PRINCIPLES.md), `MULTI_AGENT_PROTOCOL.md` is part of the
+  [agent operating model](AGENT_OPERATING_MODEL.md#coordination), and the
+  FastAPI, Django, Starlette and Litestar guides are one
+  [embedding guide](docs/EMBEDDING.md) (#914).
+
+- Align agent discovery and the local documentation MCP corpus with the
+  published 1.1.0 API. The loader still accepts 1.0.3 and 1.0.4 snapshots (#914).
+
+### Fixed
+
+- Link the package pages to GitHub. Their relative links were broken on PyPI
+  (#914).
+
 ## [1.1.0] - 2026-12-28
 
 ### Security

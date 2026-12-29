@@ -566,8 +566,7 @@ The `rows` capability is an async generator with `streaming=True` and an
 explicit `output=dict[str, int]`. The runtime validates every yielded unit
 against that output contract before encoding a WebSocket text frame.
 
-The `count` input has an explicit query binding and `allowed_origins` is
-required and fail-closed:
+The `count` input has an explicit query binding:
 
 ```python
 from agnara_http import Binding, BindingSource, Http
@@ -584,10 +583,7 @@ asgi = http.compile(app.compile(), dependencies=dependencies, request_timeout=2)
 ```
 
 This is a composition excerpt from the example. `app`, `rows` and
-`dependencies` are explicitly defined there. `allowed_origins` rejects empty
-sets, wildcards (`*`) and invalid origins at compile time. Only handshake-bound
-inputs (`PATH`, `QUERY`, `HEADER`, `COOKIE`) are permitted; `BODY`, `FORM`,
-`UPLOAD` and `OpenApiOperation` are rejected at compile time.
+`dependencies` are explicitly defined there.
 
 #### Read success, refusal and failure
 
@@ -647,8 +643,7 @@ For a published operation with a response body, the 200 `application/json`
 schema comes from the same compiled `output=...` contract the runtime validates.
 Declare it once on the capability; a handler return annotation alone does not
 create an output contract. Omitted or explicit `Any` remains unconstrained.
-[ADR 0097](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0097-http-openapi-output-schemas.md) records the HTTP projection
-shipped in 1.0.4.
+[ADR 0097](https://github.com/Blandskron/agnara/blob/985d1d92851bdd45e3fe61a5cc1c9816e912661b/docs/adr/0097-http-openapi-output-schemas.md) records the HTTP projection.
 
 The existing 200/204/default status vocabulary is unchanged. Non-None successes
 serialize as JSON 200; None still becomes a bodyless 204. The schema is copied
@@ -760,14 +755,6 @@ machine-readable discriminator.
 | --- | --- | --- |
 | No route matches | 404 | `not_found` |
 | Route matches, method does not | 405 | — (`Allow` header) |
-
-A request method is matched exactly. RFC 9110 section 9.1 makes the method
-token case-sensitive, so `post` is not `POST` and reaches no route registered
-under the latter. Authoring stays forgiving in the other direction:
-`http.post(...)` and an explicit `"POST"` register one route, because case
-folding belongs to declaration rather than to dispatch. A request method
-outside the RFC 9110 token grammar is unroutable, answered like any other
-unmatched target rather than raised.
 | Query, header or body cannot be decoded | 400 | `invalid_input` (`details.location`) |
 | Value fails its compiled schema | 400 | `invalid_input` (`details.path`) |
 | Body exceeds the limit | 413 | `content_too_large` |
@@ -777,6 +764,14 @@ unmatched target rather than raised.
 | A policy denies the invocation | 403 | `forbidden` |
 | Deadline exceeded | 504 | `timeout` |
 | Handler raised | 500 | `internal_failure` (message redacted) |
+
+A request method is matched exactly. RFC 9110 section 9.1 makes the method
+token case-sensitive, so `post` is not `POST` and reaches no route registered
+under the latter. Authoring stays forgiving in the other direction:
+`http.post(...)` and an explicit `"POST"` register one route, because case
+folding belongs to declaration rather than to dispatch. A request method
+outside the RFC 9110 token grammar is unroutable, answered like any other
+unmatched target rather than raised.
 
 The built-in scope policy returns `required scopes not granted` for a missing
 grant. It does not include scope labels in HTTP or MCP errors. Operators can
@@ -864,12 +859,16 @@ conversion (ADR 0075, [issue #296](https://github.com/Blandskron/agnara/issues/2
 
 **No authentication.** Every HTTP invocation runs as the anonymous principal,
 so a capability carrying a `ScopePolicy` always answers `403`. Nothing here can
-produce a `401`. Host authentication mapping remains application-owned; see `SECURITY.md`.
+produce a `401`. To serve authenticated callers, use the
+[embedding guide](EMBEDDING.md): the host verifies identity and calls the
+runtime. The [roadmap](../ROADMAP.md) schedules a native identity contract.
 
 **Distribution.** `agnara-http` is part of the synchronized published
 seven-distribution set. Install the exact target version alongside the kernel;
-see `docs/releases/RELEASE_CHECKLIST.md` for current publication state.
+see the [release guide](releases/README.md) for current publication state.
 
 **Compatibility promise.** Every supported name here is `stable`. The 1.x
 contract preserves those names; `docs/PUBLIC_API.md` records the policy and ADR
-0095 requires a changelog entry and migration guidance for a future break.
+0095 requires a changelog entry and migration guidance for a future break. The
+`Http.websocket` method is the exception: it is experimental and may change in a
+minor release.

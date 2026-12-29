@@ -1,7 +1,8 @@
 # Calling the provisional A2A service
 
 The provisional exports in [ADR 0099](rfc/0010-a2a-initial-projection.md#provisional-surface)
-shipped in Agnara 1.0.4. This guide runs against the current checkout.
+shipped in Agnara 1.0.4. The example also runs with the published 1.1.0
+packages.
 
 ## Run the example
 

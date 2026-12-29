@@ -1,143 +1,223 @@
-# Agnara 1.x roadmap
+# Roadmap 2027–2030
 
-**Prove that changing a capability's policy once protects every supported
-entry point.** Teams should be able to add another consumer without copying
-business logic, relaxing authorization or losing ownership of resources.
+Agnara 1.1.0 closes 2026. This file is the only plan for what comes next: what
+changes, the latest date for it and when it may start early. GitHub Issues hold
+the state of the work. [Maturity](docs/MATURITY.md) says what works today, and
+the [December 2026 audit](docs/research/evolution/README.md) holds the evidence.
 
-This is the strategic plan. The [backlog](BACKLOG.md) orders executable work.
-[Maturity](docs/MATURITY.md) and `docs/public-api.json` define today's
-boundaries. The [audit](docs/research/evolution/README.md) records the
-29 December 2026 evidence and open questions. Milestones are proposals for
-review. They do not authorize publication or promote an experiment.
+**The goal for 2030.** A team declares a business operation and its rules once,
+serves it to people, applications and agents, and can stay on a supported
+version for years.
 
-## Next release review
+| Year | What users gain | Proposed releases |
+| --- | --- | --- |
+| [2027](#2027-one-rule-at-every-entry-point) | The contracts of 1.1.0 hold, and authenticated callers reach the same rule over HTTP and MCP. | 1.1.x to 1.5 |
+| [2028](#2028-safe-to-retry-approve-and-delegate) | Calls can be retried, approved later, delegated and audited. A2A, events and WebSocket become stable or leave. | 1.6 and 1.7 |
+| [2029](#2029-longer-work-isolated-tenants-more-adapters) | Work can outlive a request, tenants are isolated, and others can build adapters and clients. | 1.8 and 1.9 |
+| [2030](#2030-a-version-you-can-stay-on) | A 2.0 with a tested upgrade path, and long-term support. | 2.0 |
 
-Retain **1.1.0 as the prepared minor candidate**. [PR 902](https://github.com/Blandskron/agnara/pull/902)
-landed on [main](https://github.com/Blandskron/agnara/tree/7c948a6fa80c044c59eb499beca6801ca7e55640).
-Its [release record](https://github.com/Blandskron/agnara/blob/7c948a6fa80c044c59eb499beca6801ca7e55640/docs/releases/release-status.json)
-is in progress. At review time [1.0.4](https://github.com/Blandskron/agnara/releases/tag/v1.0.4)
-remains the published set. The [local record](docs/releases/release-status.json)
-tracks the unpublished 1.1.0 candidate. The publication pause through approximately March
-2027 still needs a maintainer decision. There is no scheduled release here.
+Release numbers are proposals. The maintainer selects each one, and decides when
+to publish it, at release review under
+[ADR 0095](docs/adr/0095-synchronized-releases-and-curated-changelog.md).
 
-The [compatibility rehearsal](docs/releases/RELEASE_CHECKLIST.md#110-compatibility-rehearsal)
-and independent manifest diff support a minor version. All 166 stable paths
-remain. The new 19 Events exports are provisional, WebSocket is experimental
-and conventional 3.15 joins 3.14. Recheck malformed input, CLI overwrite
-refusal, API signatures, dependency pins and migration notes on the actual
-candidate. A failed check returns the candidate to review.
+## How the dates work
 
-After a verified publication, propagate the reviewed changes back by PR.
-Reconcile this plan, release records, changelog and agent material explicitly.
-Use patches for compatible corrections and minor versions for additive
-contracts under the [1.x policy](docs/PUBLIC_API.md#1x-compatibility-contract).
-Select numbers during release review under [ADR 0095](docs/adr/0095-synchronized-releases-and-curated-changelog.md).
-A proposed break needs alternatives, an accepted decision, deprecation and
-migration examples, consumer tests and maintainer approval. No major version
-is assumed.
+- **A date is the latest acceptable one.** By then the work is merged to
+  `develop` and ready to release. Earlier is always better.
+- **Start early.** When everything in the current period is delivered or in
+  review, take the next item whose start condition holds, whatever its date.
+- **Never late.** "Done when" is already the minimum. If an item is at risk 30
+  days before its date, drop the extras and keep the date for that minimum.
+- **Each year plans eleven months.** Nothing is due in December. It absorbs an
+  overrun or starts the next year early.
+- **Decide before building.** An item that [Maturity](docs/MATURITY.md#vocabulary)
+  still marks `RESEARCH` starts with an RFC, and its date includes that decision.
+- **Changes are visible.** Only the maintainer can drop an item or weaken its
+  "Done when", in a Pull Request that edits this file and says why.
 
-## Milestones and dependencies
+Items appear in the order to start them. Everything due by 30 June 2027 has an
+Issue. Later items get theirs when they start.
 
-Points estimate relative effort on the Fibonacci scale, including verification.
-P0 blocks a claim or decision, P1 addresses measured friction or essential
-evidence, and P2 explores a conditional need. Dependencies refer to evidence.
-An unpublished release need not stop experiments on identified candidate wheels.
+## Every year
 
-### Cycle 0 — Trust the baseline
+| Duty | Latest date |
+| --- | --- |
+| Handle vulnerabilities reported privately under [SECURITY.md](SECURITY.md). | First, before any other work |
+| Repair regressions in a published release, broken CI, and dependency or security alerts. | Before new work |
+| Support each new MCP revision, or publish why not. One is expected on the last Tuesday of March and September. | 30 June and 30 November |
+| Support each new Python version under the [support gate](QUALITY_GATES.md#python-support-gate), or publish what blocks it. One is expected every October. | 30 November |
+| Rehearse the upgrade from the previous version, as the [release guide](docs/releases/README.md#compatibility-rehearsal) describes. | Before each release |
+| Review this file: remove what was delivered and confirm the next period. | 30 June and 30 November |
 
-| Initiative | Problem and evidence | Deliverable, acceptance and validation | Risk and fallback |
+## 2027: one rule at every entry point
+
+1.1.0 works, but the audit found contracts that do not hold, and native HTTP
+still cannot identify its caller. Fix both before adding protocols.
+
+### By 31 January 2027: repair what 1.1.0 ships
+
+Every item can start now. The Issues hold the evidence and acceptance criteria.
+
+| Item | Result |
+| --- | --- |
+| [IDEMP-01](https://github.com/Blandskron/agnara/issues/915) | Direct idempotency stores every successful result, and a failed write never leads to a silent second effect. |
+| [SCHEMA-01](https://github.com/Blandskron/agnara/issues/916) | Input is validated before any application object is built, and errors do not repeat the submitted value. |
+| [IDENT-01](https://github.com/Blandskron/agnara/issues/918) | The kernel refuses invalid identities, and an invoker ends with its invocation. |
+| [DI-01](https://github.com/Blandskron/agnara/issues/917) | A closed container stays closed, and ambiguous dependency declarations fail at startup. |
+| [ADAPT-01](https://github.com/Blandskron/agnara/issues/919) | Adapters refuse at startup the capabilities they can never serve. |
+| [DISC-01](https://github.com/Blandskron/agnara/issues/920) | Discovery says when a safety field is withheld instead of showing a low-risk default. |
+| [EVT-05](https://github.com/Blandskron/agnara/issues/921) | The event consumer uses bounded memory and settles every delivery, including during shutdown. |
+| [CLI-01](https://github.com/Blandskron/agnara/issues/922) | Every name the CLI accepts produces a project that installs. |
+| [SUPPLY-01](https://github.com/Blandskron/agnara/issues/923) | Release builds use pinned inputs, and dependencies are audited between releases. |
+| [EVID-01](https://github.com/Blandskron/agnara/issues/935) | The raw evidence for Python 3.15 support has a permanent copy before GitHub starts deleting it on 10 March 2027. |
+
+### By 31 March 2027: trust the tools and the evidence
+
+Every item can start now.
+
+| Item | Result |
+| --- | --- |
+| [DX-01](https://github.com/Blandskron/agnara/issues/904) | The default test command of a generated project runs every generated test, and its documented commands work. |
+| [REL-02](https://github.com/Blandskron/agnara/issues/907) | The dependency audit records its interpreter and matches a clean installation. |
+| [TOOL-01](https://github.com/Blandskron/agnara/issues/927) | `scripts/agent.py` respects blockers, priority and lease ownership. |
+| [AX-01](https://github.com/Blandskron/agnara/issues/905) | Documentation lookup never offers a name the installed release lacks. |
+| [PORT-00](https://github.com/Blandskron/agnara/issues/908) | A consumer that owns its MCP client can move to the current core, with the cost recorded. |
+| [PERF-01](https://github.com/Blandskron/agnara/issues/906) | The performance gate refuses incomplete records, and registration is measured again on isolated machines. |
+| [OBS-01](https://github.com/Blandskron/agnara/issues/924) | Streaming outcomes are counted correctly, and MCP and A2A failures reach the operator log. |
+| [HTTP-01](https://github.com/Blandskron/agnara/issues/925) | Numbers, lengths and origins are decoded strictly at the HTTP boundary. |
+| [A2A-01](https://github.com/Blandskron/agnara/issues/926) | A deeply nested A2A message gets a fixed parse error. |
+
+### By 30 June 2027: let real callers in
+
+| Item | Today | Done when | Can start |
 | --- | --- | --- | --- |
-| REL-01 · P0 · 5 · reviewed main | [Preparation](https://github.com/Blandskron/agnara/issues/901) and publication differ. The same version can identify different bytes. | Commit-bound decision packet covering seven distributions, six exact pins, API diff, cross-platform gates, audit, provenance and pause decision. Require every mandatory check before each authorized phase and seven verified index readbacks before recording publication. | Stale evidence or mixed sets. Stop and review the affected phase with the maintainer. |
-| REL-02 · P1 · 3 · locked export | [Local audit counts](docs/research/evolution/README.md#security-reproducibility-and-limits) differed by interpreter selection. | Capture the audit interpreter and compare normalized names and versions with an isolated install per target. Require zero unexplained differences and a conditional dependency regression test. | Incomplete platform coverage. Preserve strict checks and withhold the affected claim. |
-| PORT-00 · P1 · 5 · candidate wheels | [KronMCP](docs/research/evolution/field.md#first-consumer-to-revalidate) already uses core but its version range excludes 1.1.0. | Compare released and trial core under the same separately owned MCP host. Record resolver results, zero unapproved effects and no orphaned calls during catalogue replacement. | Conflating SDK and core upgrades. Keep isolated pins and report migration cost separately. |
-| AX-01 · P1 · 3 · tagged wheels | [Lookup](docs/research/evolution/agents.md#machine-interfaces-and-runtime-discovery) can suggest checkout-only APIs. | Versioned export inventory. Query all five tools against installed and checkout fixtures. Zero unavailable names advertised as usable and no implicit opt-in. | Stale snapshot. Keep the manual and installed verification path. |
-| DX-01 · P1 · 3 · independent | [Generated projects](docs/research/evolution/agents.md#two-paths-to-running-code) skip five app tests and modular instructions omit DI. | Reproduce both layouts from wheels. Default collection equals the root plus app test union exactly. All documented commands pass after registration. Check dry-run, collision refusal and a failing test control. | Duplicate collection or overwritten projects. Limit fixes to new templates and document migration. |
+| [HTTP-02](https://github.com/Blandskron/agnara/issues/929) · Authenticated callers on native HTTP | [Every native HTTP call is anonymous](docs/HTTP_COMPOSITION.md#baseline-limitations), so a capability with scopes always answers 403. | JSON, SSE and WebSocket routes serve an authorized caller, refuse one without the scope, and refuse an unknown one before reading the body. The application still verifies credentials. | After IDENT-01 |
+| [POLICY-01](https://github.com/Blandskron/agnara/issues/930) · Custom policies declared with the capability | [The decorator has no `policies` argument](docs/research/evolution/README.md#one-rule-three-entry-points). | The experiment in `tests/research/test_policy_parity.py` passes through the decorator and also covers A2A and events. | Now |
+| [MCP-01](https://github.com/Blandskron/agnara/issues/931) · Current SDK and the March 2027 revision | The adapter pins `mcp==2.2.0`, so it [cannot share an environment](docs/research/evolution/README.md#field-consumers) with a host that needs 2.4. | The adapter installs next to a host that needs another supported SDK version, and the official client passes the conformance suite on the new revision. | SDK pin now. Revision with the SDK betas, expected in mid-February |
+| [SEC-01](https://github.com/Blandskron/agnara/issues/932) · Evidence for tenants, revocation and interruption | [The boundaries are documented](docs/THREAT_MODEL.md) but never exercised together. | Two tenants, revoked access, an expired approval and cancellation produce no unauthorized read or write and no leaked resource on any entry point. | After HTTP-02 |
+| [PORT-01](https://github.com/Blandskron/agnara/issues/933) · A public comparison | FastAPI also [serves one function over HTTP and MCP](docs/research/evolution/README.md#where-agnara-competes). | The same service is built in both, one permission is tightened after discovery, and the results are published whatever they show. | After HTTP-02 and POLICY-01 |
+| [DOC-01](https://github.com/Blandskron/agnara/issues/934) · A manual for the current release | The [reference manual](index.html) covers 1.0.4, in Spanish only. | Each release ships a manual in Spanish and English that names its version, and CI fails when a public name or signature no longer matches it. | Now |
 
-**Exit** — explicit release disposition including hold if needed, a consumer
-upgrade report, trustworthy version lookup and two reproducible starter projects. Publication remains a
-separate maintainer action.
+### By 30 September 2027: serve agents completely
 
-### Cycle 1 — Prove portability and cost
-
-| Initiative | Problem and evidence | Deliverable, acceptance and validation | Risk and fallback |
+| Item | Today | Done when | Can start |
 | --- | --- | --- | --- |
-| PORT-01 · P1 · 8 · AX-01 | [Sharing handlers](docs/research/evolution/ecosystem.md) alone cannot prove shared enforcement. | Run installed Python/HTTP/MCP and an equivalent alternative. Change one rule after discovery. Require zero denied effects, expected outcomes on every supported path, one business definition and zero outstanding resources. Report per-host edits and wire differences. | Unequal semantics. Publish exclusions and keep embedding optional. |
-| SEC-01 · P1 · 5 · PORT-01 fixtures | [Authority boundaries](docs/THREAT_MODEL.md) depend on host identity, replay and shutdown. | Interleave two tenants, revoke permission, expire consent and cancel before and after entry. Require zero cross-tenant reads, forbidden writes, secret markers and leaked scopes. Record ambiguous effects for reconciliation. | Host behavior differs. Disable affected projection and repeat with explicit limits. |
-| PERF-01 · P1 · 5 · independent | [Repeated measurements](docs/research/evolution/performance.md) show unstable local registration ratios. | Retain CI gates. Archive matching control and candidate records with tail, CPU, RSS and cold-start evidence. A seeded over-budget record must fail CI. Require repeatability on isolated workers before any new blocking threshold. | False precision. Keep noisy metrics observational. |
-| AX-02 · P1 · 8 · AX-01 + DX-01 | [Section selection](docs/research/evolution/agents.md) reduces initial context. End-to-end value is unknown. | Preregister three clients, four arms and safety checks. Complete 180 implementation and 90 neutral pilot trials with costs and failures. Expand before adoption. Target at least 15% lower median total input and exclude a success loss above five percentage points with a one-sided 95% bound. Zero safety regressions. | Model drift or contamination. Keep full guides, stratify and rerun affected cells. |
+| **MCP-02** · Ready-made MCP hosting | [Applications wire the SDK transports themselves](docs/MCP_TOOLS.md#not-supported). | One documented call serves streamable HTTP or stdio, the official client completes a call, and shutdown leaves no open resource. | After MCP-01 |
+| **MCP-03** · A complete tool contract | [No output schema, annotations, pagination or progress](docs/MCP_TOOLS.md#not-supported). | Published output schemas validate real results, annotations never claim less risk than the capability declares, and large catalogs are paged. Progress and notifications follow the revision in force. | After MCP-01 and DISC-01 |
+| **TEST-01** · Testing utilities | [No first-party harness](docs/MATURITY.md#other-surfaces). | Generated projects test a result, a refusal before effects and cleanup over direct calls, HTTP and MCP without assembling a container by hand. | After DI-01 |
+| **COMPOSE-01** · Composed capabilities behind adapters | A capability that calls others works directly, but [no adapter can serve it](https://github.com/Blandskron/agnara/issues/919). | HTTP, MCP, A2A and events serve it under the same policy, depth and cancellation rules as a direct call. | After ADAPT-01 |
+| **HTTP-03** · Everyday HTTP | [Repeated values and several files are refused](docs/HTTP_COMPOSITION.md#baseline-limitations), and a route cannot choose its success status. | Routes declare repeated values, several files, the success status and response headers. OpenAPI describes them, and capabilities stay free of HTTP types. | Now, starting with a decision record |
+| **CLI-02** · Develop and diagnose from the command line | [Several commands are only proposed](docs/CLI_SPEC.md#proposed-commands), the manifest has no format version, and `doctor` rejects A2A and events. | Each proposed command is built or removed from the specification, the manifest states its format version, and `doctor` covers every published adapter. | After CLI-01 and DX-01 |
 
-**Exit** — publish comparable results with controls, uncertainty and exclusions.
-A neutral or negative result closes an experiment without creating a feature
-commitment.
+### By 30 November 2027: prove it outside this repository
 
-### Cycle 2 — Validate independent hosts
+Python 3.16 and the September MCP revision, listed under
+[every year](#every-year), also fall in this period.
 
-| Initiative | Problem and evidence | Deliverable, acceptance and validation | Risk and fallback |
+| Item | Today | Done when | Can start |
 | --- | --- | --- | --- |
-| FIELD-01 · P1 · 8 · PORT-01 + SEC-01 | [Application scenarios](docs/research/evolution/field.md) need independent replication. | Run a Kron and an unrelated host with the same contract. Require two reproducible installs, equivalent refusal and cleanup, zero mandatory Kron imports and one external developer migration report. | Private infrastructure unavailable. Record fixtures separately and retain experimental status. |
-| EVT-01 · P2 · 8 · SEC-01 + PERF-01 | [Inbound settlement](docs/EVENTS_INBOUND.md) cannot guarantee durable effects. | Compare two broker environments. Interrupt before commit, after commit and before acknowledgement. Require bounded retries, one committed effect per scoped key and accounted outcomes after restart. | Duplicates or lost settlement. Quarantine ambiguous deliveries and retain application ownership under ADR 0102. |
-| COMPAT-01 · P2 · 5 · PERF-01 | [SDK drift](docs/research/evolution/standards.md) and Windows 3.15t evidence differ by platform. | Separate pin trials and a disabled-GIL wheel inventory per platform. Require all supported lanes green and explicit missing-wheel records. Recheck free threading after extension imports. | Silent GIL fallback or protocol drift. Retain old pins and experimental labels. |
+| **FIELD-01** · Independent applications | [There is no field evidence](docs/research/evolution/README.md#field-consumers). | One Kron application and one unrelated application, installed from published packages, show the same refusals and cleanup and report what the migration cost. Neither needs a Kron package. | After SEC-01 and PORT-01 |
+| **QA-01** · Tests that prove they catch mistakes | [No mutation lane exists](QUALITY_GATES.md#mutation-testing). | A scheduled lane mutates policies, dependency scopes, error mapping and execution order, and fails above an agreed number of survivors. | Now |
+| **AX-02** · Measured value for coding agents | [Only reading cost was measured](docs/research/evolution/README.md#agents-as-consumers), not task success. | The registered study runs within an approved budget, and its result is published, positive or not. | After AX-01 and DX-01, with a budget approved by the maintainer |
+| **GOV-01** · Continuity | [One person](GIT_WORKFLOW.md#pull-request-review-model) reviews, merges and publishes, and no document says which versions get security fixes. | Access recovery for the repository and registries is rehearsed, a second person can review and publish, and [SECURITY.md](SECURITY.md) lists the versions that get fixes. | Now, by the maintainer |
 
-**Exit** — review each host independently. A stable promotion requires
-repeatable install, conformance, upgrade, security, lifecycle and ownership
-evidence plus an accepted decision.
+## 2028: safe to retry, approve and delegate
 
-### Cycle 3 — Admit only justified extensions
+Agents retry, wait for people and act for someone else. Make the three safe, and
+settle the surfaces that are still experimental.
 
-| Initiative | Problem and evidence | Deliverable, acceptance and validation | Risk and fallback |
+### By 30 June 2028: effects that survive a restart
+
+| Item | Today | Done when | Can start |
 | --- | --- | --- | --- |
-| EXT-01 · P2 · 5 per study · FIELD-01 plus applicable EVT-01 or COMPAT-01 | [Open RFCs](docs/rfc/README.md) leave delegation, richer A2A, events and bidirectional streaming unresolved. CLI invocation and worker bindings also need real consumers. | One feasibility Issue per repeated need. Require two independent workloads, explicit failure semantics, a reversible adapter prototype and equivalent denial and teardown tests. Record adopt, defer or reject. | Core growth or expanded authority. Keep the host recipe unless a separate RFC and ADR justify shared semantics. |
+| **IDEMP-02** · Idempotency across restarts | [The reference store lives in one process](docs/API_DESIGN.md#direct-idempotency). | A supported store, outside the kernel, passes a public conformance suite. With two processes sharing it, a crash at any point leaves one effect or an explicit unknown outcome, never a silent repeat. | After IDEMP-01 |
+| **IDEMP-03** · Safe retries over every adapter | [HTTP and MCP accept no key](docs/MATURITY.md#kernel--agnara). | A key sent over HTTP, MCP or an event gives the same replay, conflict and refusal as a direct call, and never reveals another caller's result. | After HTTP-02 and IDEMP-01 |
+| **AUDIT-01** · A record of who did what | [There is no audit trail](docs/MATURITY.md#kernel--agnara). | Every allowed, refused, failed and cancelled call leaves one record with actor, capability, decision and outcome, without payloads. A declared rule covers a sink that fails. | After HTTP-02 |
+| **SCHEMA-02** · Pydantic models | [Pydantic and msgspec are experiments](docs/MATURITY.md#other-surfaces). | An optional package passes the standard adapter's conformance tests with equal refusals, and the kernel stays free of the dependency. The same decision adopts or declines msgspec. | After SCHEMA-01 |
+| **EVT-01** · Events under failure | [Settlement cannot guarantee durable effects](docs/EVENTS_INBOUND.md#verification-and-limits). | Against two brokers, interruptions before the commit, after it and before the acknowledgement leave every delivery accounted for, with bounded retries. | After EVT-05 and IDEMP-02 |
+| **STABLE-01** · A2A, events and WebSocket: promote or withdraw | [All three are experimental](docs/MATURITY.md#distributions). | Each has an accepted decision backed by field evidence: a stable contract, or removal with a migration note. None stays experimental by default. | A2A and WebSocket after FIELD-01. Events after EVT-01 |
 
-**Exit** — a written decision for each evaluated proposal. The core continues
-to exclude model calls, brokers, workflow history and protocol SDKs.
+### By 30 November 2028: approval and delegation
 
-## Quality and ownership
+| Item | Today | Done when | Can start |
+| --- | --- | --- | --- |
+| **CONF-01** · Approve now, run later | [An approval cannot resume a call](docs/MCP_TOOLS.md#not-supported). | An approval bound to one call, one person and one deadline resumes exactly that call over HTTP and MCP, even after a restart, and works once. | After IDEMP-02 |
+| **DELEG-01** · An agent acts for a person | [RFC 0005](docs/rfc/0005-protocol-neutral-delegation.md) is a draft. | The RFC is accepted and implemented. Authority can only shrink along the chain, and policies and audit records see both the agent and the person. | RFC review now. Code after HTTP-02 and AUDIT-01 |
+| **PERF-02** · Capacity numbers | [No sustained load has been validated](docs/research/evolution/README.md#performance). | The published load protocol runs on pinned machines. Latency, memory after drain and recovery after a killed worker are reported with their limits. | After PERF-01 |
 
-Every cycle inherits [quality gates](QUALITY_GATES.md), [private reporting](SECURITY.md)
-and [Profile A](GIT_WORKFLOW.md#pull-request-review-model). A contributor
-supplies a minimal reproducer, expected outcome, public imports and rollback.
-The maintainer reviews the final diff and owns promotion and merge. Check unit,
-contract, property, integration, installed-wheel and protocol tests at the
-changed boundary. Review skips independently. Tie manuals to release tags and
-test results to commits and artifact digests. Track external reproductions,
-time to first passing application, review latency and unresolved regressions.
-Publish denominators and failures.
+## 2029: longer work, isolated tenants, more adapters
 
-## Python 3.15 readiness
+With identity, retries, approval and audit in place, Agnara can support work that
+lasts, customers that must not mix and adapters written elsewhere.
 
-The [original investigation](https://github.com/Blandskron/agnara/blob/2fa09a6d6884ff3fa87427c07e2a8995e9551a03/ROADMAP.md#work-packages-and-dependency-order)
-and the following gates inform COMPAT-01.
+### By 30 June 2029: lasting work and tenants
 
-### P315-02 — CPython 3.15 free-threaded
+| Item | Today | Done when | Can start |
+| --- | --- | --- | --- |
+| **TASK-01** · Work that outlives a request | [Only the boundary is decided](docs/MATURITY.md#mcp--agnara-mcp). Durable state belongs to the application (ADR 0102). | A caller starts, follows, cancels and collects long work over HTTP, MCP and A2A with one contract, while an engine chosen by the application owns execution. | After IDEMP-02 and CONF-01 |
+| **TENANT-01** · Tenant isolation | [The kernel has no tenant concept](docs/MATURITY.md#kernel--agnara). | The tenant is part of the identity used by policies, idempotency, audit and telemetry, and a cross-tenant suite passes on every entry point. | After IDEMP-03 and AUDIT-01 |
+| **NEXT-01** · No surprises in 2.0 | 1.x [cannot remove a stable name](docs/PUBLIC_API.md#1x-compatibility-contract). | Everything 2.0 would remove or change is deprecated in a published 1.x release, with its replacement and a migration example, at least twelve months ahead. | After STABLE-01 |
 
-Check [disabled-GIL evidence](docs/research/python-315-validation.md#free-threaded)
-and [ownership](docs/research/python-315-validation.md#concurrency) separately.
+### By 30 November 2029: an ecosystem
 
-### P315-04 — Conventional benchmark baseline
+| Item | Today | Done when | Can start |
+| --- | --- | --- | --- |
+| **ADAPT-02** · Adapters built by others | [Extensions have no contract or trust model](docs/MATURITY.md#other-surfaces). | A public contract and conformance kit let an adapter written outside this repository pass the same refusal, cleanup and discovery tests. Documentation providers follow the same rule. | After TEST-01 and STABLE-01 |
+| **CLIENT-01** · Typed clients | [No client generation](docs/MATURITY.md#other-surfaces). | Python and TypeScript clients generated from the capability snapshot handle every canonical failure and detect an incompatible server. | After DISC-01 and HTTP-03 |
+| **FREE-01** · A decision on free-threaded Python | [Experimental, with blocked packages on Windows](docs/research/python-315-validation.md#free-threaded). | Each platform is declared supported or unsupported under the [support gate](QUALITY_GATES.md#python-support-gate), from maintained lanes that verify the GIL is off. | When `pywin32` and `cryptography` publish compatible Windows wheels |
 
-Repeat the [paired baseline](PERFORMANCE.md#python-315-results) on matching
-builds. Keep exploratory results separate from budgets.
+## 2030: a version you can stay on
 
-### P315-05 — Free-threaded benchmark
+Python 3.14, today's minimum, stops receiving security fixes in October 2030.
+The year is planned around that date.
 
-Check [core measurements](PERFORMANCE.md#free-threaded-core-results) with
-GIL state, platform and worker count. Review [JIT, profiling, imports, mappings
-and sentinel trials](PERFORMANCE.md#runtime-benchmark-matrix) independently.
+### By 30 June 2030: decide with evidence
 
-### P315-11 — Dependency compatibility matrix
+| Item | Today | Done when | Can start |
+| --- | --- | --- | --- |
+| **MAJOR-01** · Decide 2.0 | No major version is assumed. | An accepted ADR lists each break with its reason and replacement, or records that 1.x continues. A candidate runs in the FIELD-01 applications. | After NEXT-01 |
+| **MIGR-01** · Upgrade with a command | Migration notes are applied by hand. | A command rewrites what is safe to change, reports the rest and changes nothing in a dry run. The FIELD-01 applications upgrade with it. | After NEXT-01 |
 
-Record [wheel and source coverage](docs/research/python-315-validation.md#dependencies)
-and blocked packages for each interpreter and platform.
+### By 30 November 2030: long-term support
 
-### P315-12 — Support declaration
+| Item | Today | Done when | Can start |
+| --- | --- | --- | --- |
+| **LTS-01** · Long-term support | No long-term window is published. | A policy states which line gets security fixes, until when and how fast reports are answered. The proposal is at least twelve months for the last 1.x line after 2.0. | After GOV-01 |
+| **PY-01** · A new minimum Python | The minimum is 3.14. | The first release after 3.14 support ends requires a newer version. The proposal is 3.16, because 3.15 ends only a year later. | With MAJOR-01 |
+| **MAJOR-02** · Publish 2.0 | — | If MAJOR-01 accepts it, 2.0 is published with the migration command and the support policy. | After MAJOR-01, MIGR-01 and LTS-01 |
+| **PLAN-01** · The next plan | — | A roadmap for 2031 to 2034 replaces this one. | After MAJOR-01 |
 
-Conventional 3.14 and 3.15 are supported. Keep 3.14 as minimum until a separate
-ADR. Require same-commit Linux, Windows and macOS evidence for the full suite,
-architecture, packaging, clean wheel installs, public API, dependency checks,
-benchmark sanity and documentation before extending support. Review skips
-and obtain maintainer approval on a final interpreter release.
+## Dates set by others
 
-3.15t remains experimental. Assess core and ecosystem separately by platform.
-Research becomes experimental with an audited scope and repeatable disabled-GIL
-evidence. Support also requires maintained lanes, closed findings, dependency
-coverage, regressions and an explicit maintainer decision.
+Checked in primary sources on 29 December 2026.
+
+| Date | Event | Consequence here |
+| --- | --- | --- |
+| 10 March 2027 | GitHub deletes the first CI files behind the [Python 3.15 evidence](docs/research/python-315-validation.md) | EVID-01 |
+| 30 March 2027 | [MCP revision](https://modelcontextprotocol.io/development/roadmap) targeted by its maintainers | MCP-01 |
+| 4 May 2027 | First beta of [Python 3.16](https://peps.python.org/pep-0826/) | Start testing 3.16 |
+| 28 September 2027 | MCP revision expected by its [six-month cycle](https://modelcontextprotocol.io/community/release-cycle) | Due by 30 November |
+| 5 October 2027 | Python 3.16.0, and the last regular fix for [3.14](https://peps.python.org/pep-0745/) | Due by 30 November |
+| 3 October 2028 | Last regular fix for [Python 3.15](https://peps.python.org/pep-0790/) | Security fixes only from then on |
+| October 2030 | End of security fixes for Python 3.14 | PY-01 |
+| October 2031 | End of security fixes for Python 3.15 | Why 3.16 is the proposed minimum |
+
+A2A plans a 1.1 without a date in its
+[roadmap](https://a2a-protocol.org/latest/roadmap/). STABLE-01 takes the version
+in force when it is decided.
+
+## Not planned
+
+| Idea | Why |
+| --- | --- |
+| Model calls, prompts or agent orchestration | Agents are callers. The framework does not reason ([principles](PRINCIPLES.md)). |
+| A workflow engine, scheduler, broker or ORM | The application owns them (ADR 0102). Agnara connects through stable operation keys. |
+| CORS, compression, static files, sessions and proxy trust | The server, the proxy or ASGI middleware already provide them (ADR 0072). |
+| HTTP/2 and HTTP/3 | The ASGI server decides. |
+| MCP resources, prompts and sampling, streams in both directions, content negotiation and range requests | No application has asked for them yet. |
+| Loading plugins automatically | It would run code that nobody composed explicitly. |
+| Native code | Only after a measured bottleneck and an ADR ([policy](PERFORMANCE.md#rust-policy)). |
+
+An idea returns through a feasibility Issue with two independent applications
+that need it, a defined behavior on failure and a prototype that can be removed.
+The written outcome is adopt, defer or reject.

@@ -12,9 +12,10 @@ contributing to this framework, not to an unrelated application repository.
 
 - Start with [llms.txt](llms.txt), [selection guidance](docs/AGENT_SELECTION.md)
   and the [implementation path](docs/AGENT_GUIDE.md).
-- Verify Python >=3.14 and installed distribution versions. The
-  [reference manual](index.html) covers the published 1.0.4 API. The agent
-  corpus labels the 1.0.4 release baseline and current-checkout guidance.
+- Verify Python >=3.14 and installed distribution versions. The agent corpus
+  labels the published 1.1.0 baseline and current-checkout guidance. The
+  [reference manual](index.html) still covers 1.0.4, so check anything newer
+  against the guides.
 - Use canonical exports in [public-api.json](docs/public-api.json), follow
   [runnable examples](examples/README.md), and execute imports/calls before
   claiming support. Never invent imports, constructors or decorators.
@@ -39,33 +40,32 @@ Other agent clients can read these files explicitly if they do not load skills.
 ## Framework repository bootstrap
 
 If you are an agent and were just told "Lee AGENTS.md y comienza" or similar:
-1. **Read `MULTI_AGENT_PROTOCOL.md`**. It defines how you coordinate with other agents safely.
-2. Use `python scripts/agent.py next` to find your next assigned task.
+1. **Read [AGENT_OPERATING_MODEL.md](AGENT_OPERATING_MODEL.md)**. It defines how you choose work and coordinate with other agents safely.
+2. Use `python scripts/agent.py next` to find a ready task that collides with nobody.
 3. Use `python scripts/agent.py claim <issue> <worker_id>` to take ownership.
-4. If working locally with other agents, use `git worktree` (see protocol doc).
+4. If working locally with other agents, use one `git worktree` per task.
 
 ## Mission
 
 Build Agnara as a Python 3.14-native, capability-first, transport-neutral framework for modern services consumed by humans, applications and AI agents.
 
-You have broad permission to create, modify, move and delete repository files required by the documented roadmap, but architectural constraints in this file are mandatory.
+You have broad permission to create, modify, move and delete repository files required by the documented [roadmap](ROADMAP.md), but architectural constraints in this file are mandatory.
 
 ## Mandatory reading order
 
 Before implementing:
 
-1. `VISION.md`
-2. `PRINCIPLES.md`
-3. `ARCHITECTURE.md`
-4. `docs/API_DESIGN.md`
-5. `BACKLOG.md`
-6. `QUALITY_GATES.md`
+1. `PRINCIPLES.md` (vision and principles)
+2. `ARCHITECTURE.md`
+3. `docs/API_DESIGN.md`
+4. `ROADMAP.md`
+5. `QUALITY_GATES.md`
 
 Do not start by generating hundreds of files.
 
 ## Working method
 
-Work backlog item by backlog item.
+Work Issue by Issue.
 
 Before each task:
 
@@ -73,14 +73,14 @@ Before each task:
 2. identify affected package boundary;
 3. inspect existing implementation;
 4. avoid duplicate work;
-5. mark `[~]` only when actually starting.
+5. claim the Issue only when actually starting.
 
 After each task:
 
 1. run focused tests;
 2. update docs if behavior changed;
 3. run relevant architecture tests;
-4. mark `[x]` only when acceptance criteria pass.
+4. ask for closure only when the acceptance criteria pass.
 
 ## Core invariants
 
@@ -221,8 +221,9 @@ Every optimization must preserve a readable reference design.
 ## Documentation discipline
 
 Remove superseded active guidance and duplicate status summaries when updating
-documentation. Repair links and regenerate derived agent material; keep completed
-task history in GitHub/Git rather than the active backlog. Preserve necessary
+documentation. Each subject has one owning document: extend it instead of adding
+a second one. Repair links and regenerate derived agent material; keep completed
+task history in GitHub/Git rather than the roadmap. Preserve necessary
 decision/release evidence, and do not delete a useful contract solely for age.
 
 Do not claim support for:
@@ -235,11 +236,17 @@ Do not claim support for:
 
 unless CI or reproducible evidence proves it.
 
-## Backlog discipline
+## Roadmap discipline
 
-`BACKLOG.md` is the source of task state.
+`ROADMAP.md` is the only plan. It owns direction, priorities and dates. GitHub
+Issues are the source of task state. Do not create a second plan, backlog or
+status summary.
 
-Do not mark multiple large epics complete because scaffolding exists.
+A roadmap date is the latest acceptable one. Deliver earlier when the listed
+condition holds, reduce scope before missing a date, and never drop an
+acceptance criterion silently.
+
+Do not mark multiple large items complete because scaffolding exists.
 
 ## Quality commands
 
@@ -332,8 +339,7 @@ Read before changing generator behavior:
 
 - `docs/APPLICATION_MODEL.md`
 - `docs/CLI_SPEC.md`
-- `docs/SCAFFOLDING.md`
-- `docs/PROJECT_MANIFEST.md`
+- `docs/SCAFFOLDING.md` (includes the project manifest)
 
 An app represents a bounded context.
 
@@ -374,21 +380,8 @@ capabilities or sensitive policy internals automatically.
 
 Read `GIT_WORKFLOW.md` and `AGENT_OPERATING_MODEL.md` before performing repository work.
 
-Agnara uses:
-
-```text
-BACKLOG
-â Issue
-â Branch
-â Implementation
-â Quality Gates
-â Commit
-â Attribution verification
-â Push
-â PR
-â Review
-â Merge
-```
+The flow is roadmap, Issue, branch, implementation, quality gates, commit,
+attribution verification, push, PR, review and merge.
 
 GitHub Issues are executable work units.
 

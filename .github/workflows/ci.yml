@@ -311,7 +311,7 @@ jobs:
 
   # Aggregates every required check into one status, so branch protection
   # needs a single entry that does not have to be edited when the matrix
-  # changes. See BACKLOG.md E0B.4.
+  # changes.
   ci:
     name: CI
     if: always()

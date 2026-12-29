@@ -27,7 +27,7 @@ discovery exports as API authority.
 [llms.txt](../llms.txt) routes readers to the versioned manual and runnable
 guides. [index.json](index.json) defines the documentation allowlist and
 corpus order. The [generated agent corpus](../llms-full.txt) labels its
-1.0.4 release baseline and current-checkout guidance. Runtime discovery is
+1.1.0 release baseline and current-checkout guidance. Runtime discovery is
 separate and uses the filtered output of `agnara context`.
 
 ```bash
@@ -47,9 +47,9 @@ Every tool returns JSON structured content and a matching JSON text block:
 ```json
 {
   "schema_version": 1,
-  "documentation_version": "1.0.4",
+  "documentation_version": "1.1.0",
   "source_commit": "<accepted immutable commit>",
-  "release_commit": "b6fa9f1a9df9f8f2940d7bc351a4d40295887686",
+  "release_commit": "ac846f3351a4b9594e3d1d51ccf5c62a52412997",
   "stability": "stable-api",
   "source_path": "docs/AGENT_GUIDE.md",
   "source_sha256": "<content hash>",
@@ -71,9 +71,9 @@ credential strings or exception traces enter client errors.
 ## Tools
 
 Every input schema requires `version` and rejects additional properties.
-The version must match the loaded snapshot. The current corpus uses 1.0.4,
-and the loader also accepts previously frozen 1.0.3 snapshots. No tool
-takes a path or URL.
+The version must match the loaded snapshot. The current corpus uses 1.1.0,
+and the loader also accepts previously frozen 1.0.3 and 1.0.4 snapshots. No
+tool takes a path or URL.
 
 | Tool | Arguments | Result |
 | --- | --- | --- |

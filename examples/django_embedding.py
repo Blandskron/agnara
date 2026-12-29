@@ -1,7 +1,7 @@
 """Django async views around an owned Agnara capability runtime.
 
 Run: uv run python examples/django_embedding.py
-Django is an optional host fixture; see docs/DJANGO_EMBEDDING.md.
+Django is an optional host fixture; see docs/EMBEDDING.md.
 """
 
 from __future__ import annotations

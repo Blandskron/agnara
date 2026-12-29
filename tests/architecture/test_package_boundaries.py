@@ -81,7 +81,7 @@ def test_no_distribution_declares_an_ecosystem_integration(distribution: str) ->
     A framework integration does not arrive as an import. It arrives as a line
     in a ``pyproject.toml``, and by the time anything imports it the decision
     has already been made. This is the rule that makes the per-alpha
-    guardrails in ``docs/releases/RELEASE_CHECKLIST.md`` fail loudly rather than
+    guardrails in ``docs/INTEROPERABILITY.md`` fail loudly rather than
     being remembered.
 
     ``docs/INTEROPERABILITY.md`` invariant 3 is the general form: every
@@ -121,7 +121,7 @@ def test_core_does_not_import_any_adapter() -> None:
 
 
 def test_policy_tests_are_independent_of_transports() -> None:
-    """BACKLOG E5.7: policy behavior is tested without transport coupling."""
+    """Policy behavior is tested without transport coupling."""
     policy_test_paths = sorted((WORKSPACE_ROOT / "tests" / "unit" / "policy").rglob("*.py"))
     policy_test_paths.append(
         WORKSPACE_ROOT / "tests" / "unit" / "execution" / "test_policy_runtime.py"

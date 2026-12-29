@@ -62,7 +62,8 @@ accepted ADR and wider operational evidence.
 
 ### D3 — Zero broker or schema-library dependencies
 
-`agnara-events` declares only `agnara==1.0.4` in `pyproject.toml` and imports
+`agnara-events` declares only the synchronized `agnara` version in
+`pyproject.toml` and imports
 only Python's standard library and public `agnara` packages. Broker SDKs,
 connection management, dead-letter policies and JSON Schema validators stay in
 the host or test fixtures.

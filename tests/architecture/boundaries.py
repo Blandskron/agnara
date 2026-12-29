@@ -258,7 +258,7 @@ SKIPPED_DIRECTORIES = frozenset(
 def _is_nested_working_tree(directory: Path) -> bool:
     """Report whether ``directory`` is the root of another Git working tree.
 
-    ``MULTI_AGENT_PROTOCOL.md`` has concurrent agents isolate their work with
+    ``AGENT_OPERATING_MODEL.md`` has concurrent agents isolate their work with
     ``git worktree``. A worktree created inside this checkout holds another
     agent's files, often half-written, and scanning them reports damage that
     does not exist in the tree under review. A linked worktree and a submodule

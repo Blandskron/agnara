@@ -1,6 +1,6 @@
 """Read and validate ``agnara.toml``, the project composition manifest.
 
-`docs/PROJECT_MANIFEST.md` proposes this file as an explicit, machine-readable
+`docs/SCAFFOLDING.md` describes this file as an explicit, machine-readable
 description of what a project contains. It describes composition *intent*:
 which apps exist, how each is laid out, and which exposures each was scaffolded
 with. Python composition remains the runtime truth, so nothing here is loaded,

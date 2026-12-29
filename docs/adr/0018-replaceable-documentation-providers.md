@@ -94,8 +94,8 @@ Negative:
 - capability descriptions, schemas and examples are untrusted UI input;
 - a provider compatibility claim names tested versions and unsupported
   features;
-- implementation follows the small Issues listed in RFC 0003 and
-  `BACKLOG.md`.
+- implementation follows the small Issues listed in RFC 0003 and tracked on
+  GitHub.
 
 ## Revisit when
 

@@ -7,22 +7,17 @@ pip install "agnara-mcp==1.1.0"
 ```
 
 The governed exports are listed in the
-[API reference](../../docs/API_REFERENCE.md). The application supplies the
+[API reference](https://github.com/Blandskron/agnara/blob/main/docs/API_REFERENCE.md). The application supplies the
 principal mapper and owns host authentication; the adapter does not authorize
 a tool merely because it appears in discovery.
-
-This distribution is built and versioned with the synchronized workspace
-set. Which versions exist on an index is answered by its PyPI project page,
-not by this file: a README ships inside the artifact and cannot describe
-the state of a publication that happens after it is built.
 
 - Import package: `agnara_mcp`
 - Depends on: the exact synchronized `agnara` version, `mcp==2.2.0`, and
   `opentelemetry-api>=1.45.2,<2` for the SDK's trace-context extraction
 - Must not import: sibling adapter packages
 
-See `ARCHITECTURE.md` sections 3 and 4 for the package boundaries and the
-allowed dependency graph.
+See [architecture](https://github.com/Blandskron/agnara/blob/main/ARCHITECTURE.md) sections 3 and 4 for the package
+boundaries and the allowed dependency graph.
 
 ## Protocol baseline
 
@@ -40,18 +35,17 @@ This pin establishes the protocol boundary; it is not a claim that the
 adapter implements every MCP feature. Tool projection,
 schema mapping, discovery, the request-scoped authorization bridge, canonical
 result and interaction-required projection, and `tools/call` dispatch are
-implemented. MRTR resumption and Tasks behavior remain separate backlog work,
-with no resumable invocation path. Bounded
-official SDK compatibility evidence is recorded in
-[`docs/MCP_CONFORMANCE.md`](../../docs/MCP_CONFORMANCE.md); it covers the
-implemented surfaces and does not claim complete MCP conformance.
+implemented. MRTR resumption and Tasks are not, so there is no resumable
+invocation path. The [conformance evidence](https://github.com/Blandskron/agnara/blob/main/docs/MCP_TOOLS.md#conformance-evidence)
+covers the implemented surfaces with the official SDK and does not claim
+complete MCP conformance.
 Legacy protocol revisions are not advertised until Agnara has
 explicit compatibility tests for them, even though the SDK can serve older
 clients.
 
 ## Tool exposures
 
-The [runnable MCP tools guide](../../docs/MCP_TOOLS.md) connects the official
+The [runnable MCP tools guide](https://github.com/Blandskron/agnara/blob/main/docs/MCP_TOOLS.md) connects the official
 in-process client and demonstrates invocation, error boundaries and cleanup.
 
 Declare tool exposure separately from capability semantics:
