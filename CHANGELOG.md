@@ -5,6 +5,8 @@ full history are available through Git tags and GitHub Releases.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
 ### Security
 
 - Update the Django integration and wheel-consumer fixtures to 6.1.4 for Dependabot alerts #21 through #35. Django remains a development-only dependency (#878).
@@ -63,7 +65,7 @@ full history are available through Git tags and GitHub Releases.
 - Separate checkout-only exports from published agent guidance, clarify CLI
   availability and consolidate [1.x validation milestones](ROADMAP.md) (#903).
 
-- Run Python 3.15 validation on the consolidated research and performance reports and capture runtime path smoke measurements (#891).
+- Run Python 3.15 validation on relevant pull requests to `develop` and `main`, including package and performance changes. Capture runtime path smoke measurements (#891, #901).
 
 - Adopt [Blandskron GitFlow Profile A](GIT_WORKFLOW.md#pull-request-review-model)
   for single-account maintainer review on `main` and `develop`. Keep PRs,
@@ -483,6 +485,7 @@ full history are available through Git tags and GitHub Releases.
 Runtime behavior, public API, execution semantics and protocol support are
 unchanged.
 
-[Unreleased]: https://github.com/Blandskron/agnara/compare/v1.0.4...develop
+[Unreleased]: https://github.com/Blandskron/agnara/compare/v1.1.0...develop
+[1.1.0]: https://github.com/Blandskron/agnara/compare/v1.0.4...v1.1.0
 [1.0.4]: https://github.com/Blandskron/agnara/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/Blandskron/agnara/compare/v1.0.2...v1.0.3

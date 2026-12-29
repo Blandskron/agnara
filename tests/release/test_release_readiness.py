@@ -615,31 +615,10 @@ def test_json_output_is_machine_readable(capsys: pytest.CaptureFixture[str]) -> 
         assert len(payload["gates"]) == len(gates())
 
 
-@pytest.mark.parametrize(
-    ("field", "value", "message"),
-    [
-        ("previous_release", None, "previous_release"),
-        ("candidate_sha", None, "candidate_sha"),
-        ("published_evidence", None, "published_evidence"),
-    ],
-)
-def test_published_status_requires_complete_evidence(field, value, message) -> None:
-    published = document().copy()
-    published["status"] = readiness.PUBLISHED
-    published["previous_release"] = published["current_target"]
-    published[field] = value
-
-    with pytest.raises(readiness.StatusError, match=message):
-        readiness.published_evidence(published)
-
-
-def test_published_release_is_reported_without_granting_readiness(
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
+def _published_fixture() -> dict[str, Any]:
     commit = "a" * 40
     url = "https://github.com/Blandskron/agnara/"
-    published = {
+    return {
         "current_target": "1.2.3",
         "previous_release": "1.2.3",
         "status": readiness.PUBLISHED,
@@ -653,6 +632,29 @@ def test_published_release_is_reported_without_granting_readiness(
             "release_url": url + "releases/tag/v1.2.3",
         },
     }
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("previous_release", None, "previous_release"),
+        ("candidate_sha", None, "candidate_sha"),
+        ("published_evidence", None, "published_evidence"),
+    ],
+)
+def test_published_status_requires_complete_evidence(field, value, message) -> None:
+    published = _published_fixture()
+    published[field] = value
+
+    with pytest.raises(readiness.StatusError, match=message):
+        readiness.published_evidence(published)
+
+
+def test_published_release_is_reported_without_granting_readiness(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    published = _published_fixture()
     monkeypatch.setattr(readiness, "load_status", lambda: published)
 
     assert readiness.main(["--require-ready"]) == 1

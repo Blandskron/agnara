@@ -17,7 +17,7 @@ landed on [main](https://github.com/Blandskron/agnara/tree/7c948a6fa80c044c59eb4
 Its [release record](https://github.com/Blandskron/agnara/blob/7c948a6fa80c044c59eb499beca6801ca7e55640/docs/releases/release-status.json)
 is in progress. At review time [1.0.4](https://github.com/Blandskron/agnara/releases/tag/v1.0.4)
 remains the published set. The [local record](docs/releases/release-status.json)
-describes that baseline. The publication pause through approximately March
+tracks the unpublished 1.1.0 candidate. The publication pause through approximately March
 2027 still needs a maintainer decision. There is no scheduled release here.
 
 The [compatibility rehearsal](docs/releases/RELEASE_CHECKLIST.md#110-compatibility-rehearsal)

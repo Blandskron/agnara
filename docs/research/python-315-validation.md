@@ -384,7 +384,7 @@ validation specified in the [Python 3.15 plan](../../ROADMAP.md). The
 required CI and release baseline remains CPython 3.14.
 
 The [validation workflow](../../.github/workflows/python-315-validation.yml)
-runs on Linux, Windows and macOS for pull requests to `develop` that change the
+runs on Linux, Windows and macOS for pull requests to `develop` or `main` that change the
 workflow, packages, tests, dependency inputs or validation reports. Each job
 provisions CPython 3.15.3 final, verifies the conventional interpreter,
 syncs the workspace from `uv.lock` and records the tested source commit,
