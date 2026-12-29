@@ -34,8 +34,8 @@
     {"id":"di-example","title":"Dependency resources","path":"examples/dependencies.py","topic":"di","package":"agnara","version":"1.0.4","description":"Resource ownership and failure cleanup.","audience":["coding-agents","developers"],"stability":"stable-api"},
     {"id":"policy-example","title":"Confirmation example","path":"examples/confirmation.py","topic":"policy","package":"agnara","version":"1.0.4","description":"Application verification without invented approval API.","audience":["coding-agents","developers"],"stability":"stable-api"},
     {"id":"telemetry-example","title":"Invocation telemetry example","path":"examples/invocation_telemetry.py","topic":"telemetry","package":"agnara","version":"1.0.4","description":"Observer hooks without external exporter.","audience":["coding-agents","developers"],"stability":"stable-api"},
-    {"id":"api","title":"Public export reference","path":"docs/API_REFERENCE.md","topic":"public-api","package":"agnara","version":"1.0.4","description":"Generated governed export inventory, not signatures.","audience":["coding-agents","developers"],"stability":"stable-api"},
-    {"id":"manifest","title":"Public API manifest","path":"docs/public-api.json","topic":"public-api","package":"agnara","version":"1.0.4","description":"Canonical imports and stability classification.","audience":["coding-agents","tooling"],"stability":"stable-api"},
+    {"id":"api","title":"Public export reference","path":"docs/API_REFERENCE.md","topic":"public-api","package":"agnara","version":"1.0.4","description":"Generated checkout inventory including provisional exports.","audience":["coding-agents","developers"],"stability":"current-repository"},
+    {"id":"manifest","title":"Public API manifest","path":"docs/public-api.json","topic":"public-api","package":"agnara","version":"1.0.4","description":"Checkout exports include provisional names. Check each classification and installed version.","audience":["coding-agents","tooling"],"stability":"current-repository"},
     {"id":"compatibility","title":"Public API policy","path":"docs/PUBLIC_API.md","topic":"public-api","package":"agnara","version":"1.0.4","description":"Compatibility commitments and public import audit.","audience":["coding-agents","developers"],"stability":"stable-api"},
     {"id":"maturity","title":"Current maturity","path":"docs/MATURITY.md","topic":"limits","package":"agnara","version":"1.0.4","description":"Current development status; not historical wheel behavior.","audience":["coding-agents","developers"],"stability":"current-repository"},
     {"id":"architecture","title":"Application model","path":"docs/APPLICATION_MODEL.md","topic":"architecture","package":"agnara","version":"1.0.4","description":"Bounded contexts and composition ownership.","audience":["coding-agents","architects"],"stability":"guidance"},
@@ -71,6 +71,6 @@
     {"title":"Recommended architecture","heading":"Recommended architecture","additional":[]},
     {"title":"Selection guidance","heading":"Selection guidance","additional":["selection"]},
     {"title":"Limitations","heading":"Limitations","additional":[]},
-    {"title":"Public API references","heading":"Public API references","additional":["compatibility","api"]}
+    {"title":"Public API references","heading":"Public API references","additional":["compatibility"]}
   ]
 }
