@@ -5,7 +5,7 @@ canonical result mapping, OpenAPI, optional documentation UIs and a filtered
 read-only Explorer.
 
 ```bash
-pip install "agnara-http==1.0.4"
+pip install "agnara-http==1.1.0"
 ```
 
 Import the fourteen stable composition names from `agnara_http`. The
@@ -61,7 +61,7 @@ this contract. See the [SSE guide](../../docs/HTTP_COMPOSITION.md#sse-example).
 ## OpenAPI, documentation and discovery
 
 OpenAPI 3.2 is projected from compiled HTTP exposures, shared schemas and
-explicit operation publication metadata. The unreleased checkout publishes
+explicit operation publication metadata. Agnara 1.1.0 publishes
 the compiled output contract as the 200 JSON response schema; omitted or
 explicit `Any` stays unconstrained. None still gives bodyless 204 and HEAD has
 no response content. SSE routes remain absent from OpenAPI; their stream-unit

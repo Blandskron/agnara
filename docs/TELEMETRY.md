@@ -12,7 +12,7 @@ to a compiled execution plan. It uses the core's public telemetry contracts,
 without an exporter, network connection or protocol adapter. Its trusted local
 principal is a fixture, not an authentication implementation.
 
-The optional `agnara-telemetry` bridge in this unreleased checkout requires
+The optional `agnara-telemetry` bridge in 1.1.0 requires
 `opentelemetry-api>=1.45.2,<2`. The floor includes the fixes for
 [GHSA-xcq7-p3pf-p88h](https://github.com/advisories/GHSA-xcq7-p3pf-p88h)
 and [GHSA-mf5v-w3w3-f6cg](https://github.com/advisories/GHSA-mf5v-w3w3-f6cg).
