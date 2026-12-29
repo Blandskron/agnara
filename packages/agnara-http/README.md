@@ -38,7 +38,7 @@ boundary after authorization and before dependency acquisition.
 **HTTP routes run as the anonymous principal.** A capability with required
 scopes therefore answers `403`, and nothing here verifies credentials. To serve
 authenticated callers, embed the runtime in a host framework that owns identity,
-as the [embedding guide](https://github.com/Blandskron/agnara/blob/main/docs/EMBEDDING.md) shows. Only `HttpExplorer`
+as the [embedding examples](https://github.com/Blandskron/agnara/blob/main/docs/INTEROPERABILITY.md#validated-integration-evidence) show. Only `HttpExplorer`
 takes a principal resolver, for its own read-only view. Policies always run
 before handler effects, and a hidden documentation operation is still subject to
 them; discovery is not an access-control mechanism.

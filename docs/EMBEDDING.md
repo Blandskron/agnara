@@ -78,11 +78,13 @@ authenticated without that scope.
 | Missing or unknown credential | 401 | `unauthenticated` |
 | Malformed JSON | 400 | `malformed_json` |
 | Non-object JSON | 400 | `object_required` |
-| Missing or string `order_id` | 422 | `invalid_input` |
+| Alice submits an object with a missing or string `order_id` | 422 | `invalid_input` |
 | Handler failure | 500 | `internal_failure` |
 
-The scope policy runs before input validation, dependency acquisition and
-handler effects, so a malformed payload from Bob is still a policy refusal.
+After authentication, the host rejects malformed JSON and non-object bodies
+with 400. For a JSON object, Agnara checks the scope before validating fields,
+acquiring dependencies or running the handler. Bob therefore receives 403
+even for `{"order_id":"bad"}`.
 Forbidden, input, timeout and conflict outcomes map to 403, 422, 504 and 409.
 Everything else falls back to 500. These mappings belong to the example.
 Extend them explicitly when a capability has other outcomes, such as a

@@ -31,8 +31,25 @@ agnara --help
 agnara project create commerce --dry-run
 agnara project create commerce
 cd commerce
-agnara app create payments --with http,mcp
+agnara app create payments
+agnara apps
 agnara doctor
+```
+
+`agnara apps` reads the manifest. To make the generated capabilities visible
+to `agnara inspect`, add the registration printed by `app create` to the end
+of `src/commerce/bootstrap.py`.
+
+```python
+from commerce.apps.payments import module as payments_module
+
+payments_module.register(app, dependencies)
+```
+
+Run the following command from `commerce` to see `payments.get_record` and
+`payments.list_records`.
+
+```bash
 agnara inspect commerce.bootstrap:app --path src --dependencies dependencies
 ```
 

@@ -116,14 +116,17 @@ payments_module.register(app, dependencies)
 
 `--architecture` accepts `modular-hexagonal` and `minimal`, and defaults to
 the project's `[defaults] architecture`. `vertical` is a reserved name without
-a generator. A minimal app has no adapters package, so it refuses `--with`.
+a generator. A minimal app has no adapters package, so it refuses any exposure
+requested through `--with` or a profile.
 See ADR 0061 and [scaffolding](SCAFFOLDING.md).
 
 ### Profiles and shorthands
 
-Profiles choose initial exposures. They are **not** runtime app types, and the
-manifest records the exposures rather than the profile. `--with` combines with
-or overrides them.
+Profiles choose the initial exposures for a generated app. The CLI takes the
+profile's exposures first, then appends new entries from `--with` in the order
+given, skipping duplicates. For example, `--profile api --with http,mcp`
+produces `["http", "mcp"]`. The manifest records only the resulting exposures.
+The profile has no effect on the app's runtime type.
 
 | Profile | Shorthand | Initial exposures |
 | --- | --- | --- |

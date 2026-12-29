@@ -43,8 +43,11 @@ src/commerce/apps/payments/
     └── test_capabilities.py
 ```
 
-Without `--with`, `adapters/inbound/` is a documented, empty package. The app
-is a working example: a domain, an application port, capabilities that depend
+With the default `core` profile and no `--with`, `adapters/inbound/` contains
+only `__init__.py`. [Other profiles](CLI_SPEC.md#profiles-and-shorthands)
+generate inbound modules even when you omit `--with`.
+
+The app includes a domain, an application port, capabilities that depend
 on it, an in-memory outbound adapter that implements it, and passing tests.
 Its example is a neutral `Record` with a `Reference`, because an app may be
 called `payments`, `catalog` or `users` and nobody wants to delete an invented

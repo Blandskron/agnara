@@ -36,7 +36,7 @@ adapter implements every MCP feature. Tool projection,
 schema mapping, discovery, the request-scoped authorization bridge, canonical
 result and interaction-required projection, and `tools/call` dispatch are
 implemented. MRTR resumption and Tasks are not, so there is no resumable
-invocation path. The [conformance evidence](https://github.com/Blandskron/agnara/blob/main/docs/MCP_TOOLS.md#conformance-evidence)
+invocation path. The [1.1.0 conformance evidence](https://github.com/Blandskron/agnara/blob/v1.1.0/docs/MCP_CONFORMANCE.md)
 covers the implemented surfaces with the official SDK and does not claim
 complete MCP conformance.
 Legacy protocol revisions are not advertised until Agnara has
