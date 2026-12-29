@@ -1,13 +1,12 @@
 {
   "schema_version": 1,
-  "current_target": "1.0.4",
+  "current_target": "1.1.0",
   "previous_release": "1.0.4",
-  "status": "PUBLISHED",
-  "assessed_on": "2026-11-11",
+  "status": "IN_PROGRESS",
+  "assessed_on": "2026-12-28",
   "notes": [
-    "Agnara 1.0.4 was published from b6fa9f1a9df9f8f2940d7bc351a4d40295887686 in three protected release phases on 2026-11-10.",
-    "The final run verified all seven distributions on PyPI and created the v1.0.4 tag and GitHub Release.",
-    "The gate entries below preserve preparation history. The readiness command reports the published release until a new target is selected."
+    "Unpublished 1.1.0 preparation on release/v1.1.0 (#901). The changelog date records preparation. Confirm it before publication.",
+    "Previous publication evidence is for 1.0.4 only. Record final-commit evidence and maintainer decisions separately."
   ],
   "gates": [
     {
@@ -72,7 +71,7 @@
       "kind": "manual",
       "mandatory": true,
       "status": "NEEDS_REVIEW",
-      "detail": "Full pytest passed (3656 passed, 36 skipped); runtime AST matches the develop baseline. Maintainer review of 1.0.3 remains pending."
+      "detail": "Review application, policy and lifecycle behavior, event settlement and WebSocket cancellation."
     },
     {
       "id": "performance-budgets",
@@ -80,7 +79,7 @@
       "kind": "manual",
       "mandatory": true,
       "status": "NEEDS_REVIEW",
-      "detail": "docs/performance/budgets.json remains numerically unchanged. Local Windows measurement exceeded three ratios on repeat; the CI performance job and maintainer review are required."
+      "detail": "Review the measured runtime budget report for the exact release commit. See docs/performance/budgets.json."
     },
     {
       "id": "interoperability",
@@ -88,7 +87,7 @@
       "kind": "manual",
       "mandatory": true,
       "status": "NEEDS_REVIEW",
-      "detail": "docs/INTEROPERABILITY.md names version-pinned host fixtures; full pytest and 32 explicit browser tests passed. Maintainer review remains pending."
+      "detail": "Review installed consumers, protocol results and free-threaded limitations. See docs/INTEROPERABILITY.md."
     },
     {
       "id": "security-program",
@@ -96,7 +95,7 @@
       "kind": "manual",
       "mandatory": true,
       "status": "NEEDS_REVIEW",
-      "detail": "docs/THREAT_MODEL.md names current adversarial review and residual risks; the full security test lane passed within pytest. Maintainer review remains pending."
+      "detail": "Verify the adversarial review in docs/THREAT_MODEL.md, dependency audit, provenance, SBOM and protected publication controls."
     },
     {
       "id": "stable-public-api",
@@ -104,7 +103,7 @@
       "kind": "manual",
       "mandatory": true,
       "status": "NEEDS_REVIEW",
-      "detail": "docs/PUBLIC_API.md and docs/public-api.json classify 166 exports across 13 modules. The manifest and runtime AST are unchanged. Maintainer review remains pending."
+      "detail": "Confirm the 1.0.4 comparison and compatibility of all stable signatures, schemas and failure behavior. See docs/PUBLIC_API.md and docs/public-api.json."
     },
     {
       "id": "clean-room-documentation",
@@ -112,7 +111,7 @@
       "kind": "manual",
       "mandatory": true,
       "status": "NEEDS_REVIEW",
-      "detail": "Seven wheels and seven sdists validated; all wheels installed in a fresh Python 3.14 environment with the first-party index closed, and imports and CLI smoke passed. Maintainer review remains pending."
+      "detail": "Review the installed-wheel examples and ensure the manual and agent corpus distinguish the published baseline from candidate changes."
     },
     {
       "id": "publication-rehearsal",
@@ -120,12 +119,12 @@
       "kind": "manual",
       "mandatory": true,
       "status": "NEEDS_REVIEW",
-      "detail": "The 1.0.3 protected publication has not been dispatched; approval and index verification remain pending."
+      "detail": "Review the non-publishing build and index checks. Confirm Trusted Publishers and the three protected phases before dispatch."
     }
   ],
-  "source_baseline_sha": "ebd83592f2e3a0f073fbfa20382b84f605877bed",
-  "candidate_sha": "b6fa9f1a9df9f8f2940d7bc351a4d40295887686",
-  "published_evidence": {
+  "source_baseline_sha": "f002a774f37e230e2d7df02056b5479755322006",
+  "candidate_sha": null,
+  "previous_release_evidence": {
     "commit": "b6fa9f1a9df9f8f2940d7bc351a4d40295887686",
     "bootstrap_1_run": "https://github.com/Blandskron/agnara/actions/runs/42843157645",
     "bootstrap_2_run": "https://github.com/Blandskron/agnara/actions/runs/42845247166",

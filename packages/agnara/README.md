@@ -27,7 +27,7 @@ pip install agnara
 For reproducible installations, pin the synchronized version:
 
 ```bash
-pip install "agnara==1.0.4"
+pip install "agnara==1.1.0"
 ```
 
 Requires CPython 3.14 or newer.
@@ -116,8 +116,8 @@ The HTTP/ASGI, OpenAPI, MCP, CLI and OpenTelemetry functionality lives in
 separate distributions -- `agnara-http`, `agnara-mcp`, `agnara-cli` and
 `agnara-telemetry` -- and is not bundled into this standard-library-only
 kernel. Each is versioned in step with this one; check its PyPI project page
-for the versions available to install. Events remains a zero-API reserved
-namespace. Agnara 1.0.4 includes the provisional `agnara-a2a` projection.
+for the versions available to install. Agnara 1.1.0 adds provisional inbound
+Events alongside the provisional `agnara-a2a` projection introduced in 1.0.4.
 See the [A2A guide](../../docs/A2A_SERVICE.md) for its limits.
 
 ## Frozen value semantics

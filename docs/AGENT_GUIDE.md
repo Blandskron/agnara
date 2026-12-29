@@ -115,7 +115,8 @@ builder default; preserve its receive ownership and cooperative-effect limits.
 
 ## Events
 
-`agnara-events` is a published reserved namespace with no public runtime API.
+In 1.0.4, `agnara-events` is reserved and has no public runtime API. The 1.1.0 candidate adds a
+[provisional inbound adapter](EVENTS_INBOUND.md).
 HTTP SSE is a supported streaming projection, not an event-bus adapter.
 
 ## Tasks

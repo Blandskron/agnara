@@ -9,6 +9,9 @@ invocation.
 The minimum is Python 3.14. Free-threaded CPython 3.15t is experimental.
 See the [tested platforms and installation requirements](PERFORMANCE.md#python-315-support-review).
 
+**Unpublished candidate:** [1.1.0 release notes](docs/releases/v1.1.0.md).
+The manual and installation command below refer to the published version.
+
 [Manual de referencia de Agnara 1.0.4](index.html) ·
 [Release 1.0.4](https://github.com/Blandskron/agnara/releases/tag/v1.0.4)
 

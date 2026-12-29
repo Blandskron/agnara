@@ -4,7 +4,7 @@ Explicit OpenTelemetry metrics and span bridges for Agnara's execution hooks.
 Install the synchronized distribution with:
 
 ```bash
-pip install "agnara-telemetry==1.0.4"
+pip install "agnara-telemetry==1.1.0"
 ```
 
 The two governed Python exports are listed in the
@@ -16,7 +16,7 @@ not by this file: a README ships inside the artifact and cannot describe
 the state of a publication that happens after it is built.
 
 It imports `agnara` and `opentelemetry-api`, never a sibling adapter or the SDK.
-The unreleased checkout requires `opentelemetry-api>=1.45.2,<2` for
+Agnara 1.1.0 requires `opentelemetry-api>=1.45.2,<2` for
 [GHSA-xcq7-p3pf-p88h](https://github.com/advisories/GHSA-xcq7-p3pf-p88h)
 and [GHSA-mf5v-w3w3-f6cg](https://github.com/advisories/GHSA-mf5v-w3w3-f6cg).
 Applications own propagation and deployment limits.

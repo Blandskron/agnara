@@ -17,7 +17,7 @@
   "last_registry_failure": null,
   "notes": [
     "Trusted Publisher configuration is recorded separately from target publication.",
-    "The verified publication evidence for the current target is recorded in release-status.json."
+    "The 1.1.0 target is unpublished. The prior release evidence in release-status.json applies only to 1.0.4."
   ],
   "projects": [
     {
@@ -91,7 +91,7 @@
       "verified_on": "2026-09-09"
     }
   ],
-  "current_target": "1.0.4",
-  "candidate_sha": "b6fa9f1a9df9f8f2940d7bc351a4d40295887686",
-  "target_publication_state": "PUBLISHED"
+  "current_target": "1.1.0",
+  "candidate_sha": null,
+  "target_publication_state": "UNPUBLISHED"
 }

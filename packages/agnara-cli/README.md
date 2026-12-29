@@ -3,7 +3,7 @@
 Project introspection and scaffolding CLI. Owns project/app generators, templates and diagnostics.
 
 ```bash
-pip install "agnara-cli==1.0.4"
+pip install "agnara-cli==1.1.0"
 agnara --help
 ```
 
@@ -37,7 +37,7 @@ proposed commands in a specification do not make them available.
 `agnara --help` lists the commands the installed version actually has, which is
 the answer to trust over any list written down elsewhere.
 
-## `agnara doctor` (unreleased checkout)
+## `agnara doctor` (1.1.0)
 
 ```bash
 agnara doctor --project path/to/project

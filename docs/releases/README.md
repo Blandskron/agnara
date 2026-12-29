@@ -2,14 +2,15 @@
 
 The latest published release and current agent discovery baseline are 1.0.4.
 
-- [1.0.4 release record](RELEASE_CHECKLIST.md)
+- [1.1.0 candidate notes](v1.1.0.md) (unpublished)
+- [1.1.0 compatibility rehearsal](RELEASE_CHECKLIST.md#110-compatibility-rehearsal)
+- [1.0.4 release record](RELEASE_CHECKLIST.md#published-baseline-104)
 - [1.0.4 notes](v1.0.4.md)
 - [1.0.3 notes](v1.0.3.md)
-- [Published status and evidence](release-status.json)
+- [Candidate status and prior publication evidence](release-status.json)
 - [Trusted Publisher configuration](publication.json)
 
-The readiness tool reports the published baseline until a new target is
-selected. Check the [roadmap](../../ROADMAP.md) and [quality gates](../../QUALITY_GATES.md)
+The readiness tool now evaluates 1.1.0. Prior evidence applies only to 1.0.4. Check the [roadmap](../../ROADMAP.md) and [quality gates](../../QUALITY_GATES.md)
 before selecting a version. Follow [ADR 0095](../adr/0095-synchronized-releases-and-curated-changelog.md)
 for all seven packages.
 
@@ -17,7 +18,9 @@ for all seven packages.
 
 1. Select one target version and create an Issue. Work from reviewed
    `develop` on a release branch. Record the target in
-   `docs/releases/release-status.json`.
+   `docs/releases/release-status.json`. Reconcile the publication target,
+   candidate commit and verification state in [publication.json](publication.json)
+   through the release process. Preserve the prior publication evidence.
 2. Use `scripts/set_workspace_version.py release <version>` to align all seven
    distributions, exact `agnara` pins and the lockfile. Check the resulting
    metadata and package descriptions.

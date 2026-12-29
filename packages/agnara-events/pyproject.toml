@@ -1,6 +1,6 @@
 [project]
 name = "agnara-events"
-version = "1.0.4"
+version = "1.1.0"
 description = "Provisional inbound CloudEvents 1.0 and AsyncAPI 3.1.0 adapter for Agnara (ADR 0101, ADR 0103)."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -15,7 +15,7 @@ classifiers = [
     "Programming Language :: Python :: 3.15",
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
-dependencies = ["agnara==1.0.4"]
+dependencies = ["agnara==1.1.0"]
 
 [project.urls]
 Homepage = "https://github.com/Blandskron/agnara"

@@ -13,19 +13,17 @@ The [backlog](BACKLOG.md) owns pending work. The
 
 [1.0.4](https://github.com/Blandskron/agnara/releases/tag/v1.0.4) was published
 on 10 November 2026. The [release status](docs/releases/release-status.json)
-still describes that release. No new target has been selected. The recorded
-publication pause through approximately March 2027 needs a maintainer decision
-before scheduling another release. Preparation can proceed on `develop`.
+tracks the unpublished [1.1.0 candidate](docs/releases/v1.1.0.md).
+The recorded publication pause through approximately March 2027 still
+requires a separate maintainer decision before scheduling publication.
 
 ### Scope since 1.0.4
 
-**Prepare a minor 1.x release for review.** The
-[public API manifest](docs/public-api.json) adds 19 provisional event exports
-and removes no exported name relative to the tag. The HTTP adapter adds
-`Http.websocket`. Before selecting a version, review stable signatures,
-accepted inputs, errors and emitted schemas against the
+**Release candidate 1.1.0.** The [compatibility rehearsal](docs/releases/RELEASE_CHECKLIST.md#110-compatibility-rehearsal)
+found no stable API break in the tested scope. The 19 provisional event
+exports and experimental `Http.websocket` are additive under the
 [1.x compatibility contract](docs/PUBLIC_API.md#1x-compatibility-contract).
-An export count alone cannot establish compatibility.
+Confirm the release window and run the final gates on the versioned commit.
 
 | Area | Candidate checks |
 | --- | --- |
@@ -39,7 +37,7 @@ An export count alone cannot establish compatibility.
 
 1. Reconcile the [unreleased changes](CHANGELOG.md#unreleased) with the
    [diff since the tag](https://github.com/Blandskron/agnara/compare/v1.0.4...develop).
-   Check API compatibility and select one synchronized version. Confirm the
+   Confirm compatibility of the synchronized 1.1.0 packages and the
    release window with the maintainer.
 2. Follow the [maintainer guide](docs/releases/README.md#prepare-and-review).
    Update the seven manifests, exact core pins, lockfile, release record,
