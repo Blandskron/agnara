@@ -10,7 +10,7 @@ ownership. Read only the relevant canonical source:
 
 | Change | Guide / example |
 | --- | --- |
-| Inputs and explicit outputs | [schema guide](../../../docs/SCHEMA_CONTRACTS.md), [HTTP dataclasses](../../../examples/http_service.py) |
+| Inputs and explicit outputs | [schema guide](../../../docs/SCHEMA_CONTRACTS.md), [runnable contracts](../../../examples/schema_contracts.py), [HTTP dataclasses](../../../examples/http_service.py) |
 | Dependency injection | [DI guide](../../../docs/DEPENDENCIES.md), [resource example](../../../examples/dependencies.py) |
 | Scopes and confirmation | [policy section](../../../docs/AGENT_GUIDE.md#policies-and-authorization), [confirmation](../../../examples/confirmation.py) |
 | Telemetry | [guide](../../../docs/TELEMETRY.md), [hooks example](../../../examples/invocation_telemetry.py) |

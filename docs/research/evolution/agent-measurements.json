@@ -1,0 +1,520 @@
+{
+  "discovery": {
+    "expected": {
+      "catalog": null,
+      "catalog item": "catalog.lookup",
+      "check status": "catalog.health",
+      "delete": null,
+      "health": "catalog.health",
+      "lookup": "catalog.lookup",
+      "read item": "catalog.lookup",
+      "refresh": null
+    },
+    "views": {
+      "identity_only": {
+        "predictions": {
+          "catalog": null,
+          "catalog item": null,
+          "check status": null,
+          "delete": null,
+          "health": "catalog.health",
+          "lookup": "catalog.lookup",
+          "read item": null,
+          "refresh": null
+        },
+        "size": {
+          "bytes": 594,
+          "o200k_base": 145
+        }
+      },
+      "reader": {
+        "predictions": {
+          "catalog": null,
+          "catalog item": "catalog.lookup",
+          "check status": null,
+          "delete": null,
+          "health": "catalog.health",
+          "lookup": "catalog.lookup",
+          "read item": "catalog.lookup",
+          "refresh": null
+        },
+        "size": {
+          "bytes": 848,
+          "o200k_base": 214
+        }
+      }
+    }
+  },
+  "documentation_mcp": {
+    "head": "f002a774f37e230e2d7df02056b5479755322006",
+    "snapshot": "1878e4d7670ab79efec90fbb92c1d98cbce1702e4b49b233f6ecbb881b1eeee4",
+    "tools": {
+      "get_api_reference": {
+        "input_schema": {
+          "bytes": 430,
+          "o200k_base": 118
+        },
+        "median_ns": 508100,
+        "serialized_result": {
+          "bytes": 1470,
+          "o200k_base": 456
+        }
+      },
+      "get_example": {
+        "input_schema": {
+          "bytes": 498,
+          "o200k_base": 109
+        },
+        "median_ns": 309000,
+        "serialized_result": {
+          "bytes": 3010,
+          "o200k_base": 896
+        }
+      },
+      "get_version": {
+        "input_schema": {
+          "bytes": 129,
+          "o200k_base": 33
+        },
+        "median_ns": 307200,
+        "serialized_result": {
+          "bytes": 1838,
+          "o200k_base": 658
+        }
+      },
+      "read_doc": {
+        "input_schema": {
+          "bytes": 738,
+          "o200k_base": 182
+        },
+        "median_ns": 279100,
+        "serialized_result": {
+          "bytes": 3273,
+          "o200k_base": 981
+        }
+      },
+      "search_docs": {
+        "input_schema": {
+          "bytes": 602,
+          "o200k_base": 146
+        },
+        "median_ns": 577100,
+        "serialized_result": {
+          "bytes": 2660,
+          "o200k_base": 838
+        }
+      }
+    }
+  },
+  "guide_version": "1.0.4",
+  "packets": {
+    "direct": {
+      "sections": {
+        "bytes": 9629,
+        "o200k_base": 2057
+      },
+      "whole": {
+        "bytes": 15733,
+        "o200k_base": 3414
+      }
+    },
+    "policy-di": {
+      "sections": {
+        "bytes": 16014,
+        "o200k_base": 3349
+      },
+      "whole": {
+        "bytes": 21543,
+        "o200k_base": 4587
+      }
+    },
+    "shared": {
+      "sections": {
+        "bytes": 14639,
+        "o200k_base": 3203
+      },
+      "whole": {
+        "bytes": 19797,
+        "o200k_base": 4344
+      }
+    }
+  },
+  "prompt_version": "1.0.3",
+  "prompts": {
+    "implement-direct": {
+      "bytes": 322,
+      "o200k_base": 71,
+      "sha256": "bc13415220c07458a088de39ede4746c0f121429b035a887891bcbd685a66a1f"
+    },
+    "implement-policy-di": {
+      "bytes": 415,
+      "o200k_base": 81,
+      "sha256": "bfcb7f0d318fd442f9084d605cb0a3c633bb0b4885f2fa7f7b89eb945238de28"
+    },
+    "implement-shared": {
+      "bytes": 325,
+      "o200k_base": 78,
+      "sha256": "4f25c936eaf007991444a923733bab3876e80f8dbde979bbb22199104b79d81b"
+    },
+    "recommend-domain": {
+      "bytes": 293,
+      "o200k_base": 53,
+      "sha256": "a5b015e7ad90388e9e95aa140157b9e918e395b023d71eb97edcd74119177f29"
+    },
+    "recommend-shared": {
+      "bytes": 272,
+      "o200k_base": 47,
+      "sha256": "90cc6608c866a2edde3d8bea1078579345743cc08d52884a065ab0b769a2830b"
+    },
+    "recommend-small": {
+      "bytes": 163,
+      "o200k_base": 35,
+      "sha256": "77f11af20277040fb432437789959573d9255895a8d7488b00599dcc24f8581f"
+    },
+    "select-embedded": {
+      "bytes": 298,
+      "o200k_base": 54,
+      "sha256": "7e6ed6d84951393f26c5bfc41e9886efff1b47e023eddf57f62fec353df3757e"
+    },
+    "select-shared": {
+      "bytes": 301,
+      "o200k_base": 53,
+      "sha256": "8fbca2013bad182d7fec2f6fa405ebb6190186885afb7c1e1c3ab6957ba7f1fb"
+    },
+    "select-unsupported": {
+      "bytes": 288,
+      "o200k_base": 49,
+      "sha256": "b4fd3e24d3ef2de02a5c264d3e3405dd718354b5b57d51760824c4ba89190bef"
+    }
+  },
+  "resources": {
+    ".agent/schema.json": {
+      "bytes": 1510,
+      "o200k_base": 439
+    },
+    ".agents/skills/create-agnara-service/SKILL.md": {
+      "bytes": 1713,
+      "o200k_base": 354
+    },
+    ".agents/skills/extend-agnara-capability/SKILL.md": {
+      "bytes": 1877,
+      "o200k_base": 388
+    },
+    "AGENTS.md": {
+      "bytes": 13867,
+      "o200k_base": 2958
+    },
+    "AGENT_OPERATING_MODEL.md": {
+      "bytes": 6271,
+      "o200k_base": 1268
+    },
+    "CLAUDE.md": {
+      "bytes": 45,
+      "o200k_base": 11
+    },
+    "MULTI_AGENT_PROTOCOL.md": {
+      "bytes": 5347,
+      "o200k_base": 1185
+    },
+    "README.md": {
+      "bytes": 2001,
+      "o200k_base": 516
+    },
+    "benchmarks/agent_discovery/result.schema.json": {
+      "bytes": 3000,
+      "o200k_base": 740
+    },
+    "docs/A2A_SERVICE.md": {
+      "bytes": 10621,
+      "o200k_base": 2288
+    },
+    "docs/AGENT_DISCOVERY_BENCHMARK.md": {
+      "bytes": 6022,
+      "o200k_base": 1166
+    },
+    "docs/AGENT_GUIDE.md": {
+      "bytes": 11769,
+      "o200k_base": 2551
+    },
+    "docs/AGENT_SELECTION.md": {
+      "bytes": 2335,
+      "o200k_base": 482
+    },
+    "docs/API_REFERENCE.md": {
+      "bytes": 8076,
+      "o200k_base": 2506
+    },
+    "docs/APPLICATION_MODEL.md": {
+      "bytes": 7300,
+      "o200k_base": 1548
+    },
+    "docs/CLI_SPEC.md": {
+      "bytes": 28608,
+      "o200k_base": 6023
+    },
+    "docs/CONFIRMATION.md": {
+      "bytes": 5673,
+      "o200k_base": 1100
+    },
+    "docs/DEPENDENCIES.md": {
+      "bytes": 12308,
+      "o200k_base": 2354
+    },
+    "docs/DIRECT_STREAMING.md": {
+      "bytes": 7833,
+      "o200k_base": 1557
+    },
+    "docs/DJANGO_EMBEDDING.md": {
+      "bytes": 6021,
+      "o200k_base": 1276
+    },
+    "docs/DOCUMENTATION_MCP.md": {
+      "bytes": 13132,
+      "o200k_base": 2793
+    },
+    "docs/EVENTS_INBOUND.md": {
+      "bytes": 3987,
+      "o200k_base": 944
+    },
+    "docs/FASTAPI_EMBEDDING.md": {
+      "bytes": 5300,
+      "o200k_base": 1079
+    },
+    "docs/HTTP_COMPOSITION.md": {
+      "bytes": 37792,
+      "o200k_base": 8649
+    },
+    "docs/LITESTAR_EMBEDDING.md": {
+      "bytes": 3512,
+      "o200k_base": 747
+    },
+    "docs/MATURITY.md": {
+      "bytes": 22938,
+      "o200k_base": 5290
+    },
+    "docs/MCP_CONFORMANCE.md": {
+      "bytes": 7947,
+      "o200k_base": 1629
+    },
+    "docs/MCP_TOOLS.md": {
+      "bytes": 5668,
+      "o200k_base": 1213
+    },
+    "docs/PUBLIC_API.md": {
+      "bytes": 4654,
+      "o200k_base": 1097
+    },
+    "docs/SCAFFOLDING.md": {
+      "bytes": 7856,
+      "o200k_base": 1689
+    },
+    "docs/SCHEMA_CONTRACTS.md": {
+      "bytes": 8187,
+      "o200k_base": 1626
+    },
+    "docs/SQLITE_PERSISTENCE.md": {
+      "bytes": 6060,
+      "o200k_base": 1210
+    },
+    "docs/STARLETTE_EMBEDDING.md": {
+      "bytes": 2730,
+      "o200k_base": 563
+    },
+    "docs/TELEMETRY.md": {
+      "bytes": 9005,
+      "o200k_base": 1838
+    },
+    "docs/index.json": {
+      "bytes": 15726,
+      "o200k_base": 3695
+    },
+    "docs/public-api.json": {
+      "bytes": 22820,
+      "o200k_base": 4566
+    },
+    "docs/research/a2a-initial-feasibility.md": {
+      "bytes": 19223,
+      "o200k_base": 4596
+    },
+    "docs/rfc/0010-a2a-initial-projection.md": {
+      "bytes": 27761,
+      "o200k_base": 6413
+    },
+    "docs/rfc/0011-event-initial-projection.md": {
+      "bytes": 5912,
+      "o200k_base": 1290
+    },
+    "examples/README.md": {
+      "bytes": 6326,
+      "o200k_base": 1533
+    },
+    "examples/a2a_service.py": {
+      "bytes": 8383,
+      "o200k_base": 1846
+    },
+    "examples/confirmation.py": {
+      "bytes": 6526,
+      "o200k_base": 1358
+    },
+    "examples/dependencies.py": {
+      "bytes": 6507,
+      "o200k_base": 1335
+    },
+    "examples/direct_streaming.py": {
+      "bytes": 4952,
+      "o200k_base": 1012
+    },
+    "examples/django_embedding.py": {
+      "bytes": 7489,
+      "o200k_base": 1616
+    },
+    "examples/events_inbound.py": {
+      "bytes": 7141,
+      "o200k_base": 1619
+    },
+    "examples/fastapi_embedding.py": {
+      "bytes": 9641,
+      "o200k_base": 2163
+    },
+    "examples/http_mcp.py": {
+      "bytes": 4925,
+      "o200k_base": 1125
+    },
+    "examples/http_service.py": {
+      "bytes": 11000,
+      "o200k_base": 2574
+    },
+    "examples/invocation_telemetry.py": {
+      "bytes": 5139,
+      "o200k_base": 1084
+    },
+    "examples/litestar_embedding.py": {
+      "bytes": 7622,
+      "o200k_base": 1680
+    },
+    "examples/mcp_tools.py": {
+      "bytes": 5312,
+      "o200k_base": 1128
+    },
+    "examples/minimal_capability.py": {
+      "bytes": 861,
+      "o200k_base": 195
+    },
+    "examples/sqlite_persistence.py": {
+      "bytes": 7241,
+      "o200k_base": 1353
+    },
+    "examples/starlette_embedding.py": {
+      "bytes": 7680,
+      "o200k_base": 1689
+    },
+    "index.html": {
+      "bytes": 392294,
+      "o200k_base": 107986
+    },
+    "llms-full.txt": {
+      "bytes": 109404,
+      "o200k_base": 24278
+    },
+    "llms.txt": {
+      "bytes": 1384,
+      "o200k_base": 313
+    }
+  },
+  "routing": {
+    "per_source": {
+      ".agents/skills/create-agnara-service/SKILL.md": {
+        "hits": [
+          "examples/http_mcp.py",
+          "examples/http_service.py",
+          "examples/mcp_tools.py",
+          "examples/minimal_capability.py"
+        ],
+        "lost_without": []
+      },
+      ".agents/skills/extend-agnara-capability/SKILL.md": {
+        "hits": [
+          "examples/confirmation.py",
+          "examples/dependencies.py",
+          "examples/http_service.py",
+          "examples/invocation_telemetry.py",
+          "examples/schema_contracts.py"
+        ],
+        "lost_without": []
+      },
+      "AGENTS.md": {
+        "hits": [],
+        "lost_without": []
+      },
+      "docs/AGENT_GUIDE.md": {
+        "hits": [
+          "examples/dependencies.py",
+          "examples/http_service.py",
+          "examples/invocation_telemetry.py",
+          "examples/minimal_capability.py"
+        ],
+        "lost_without": []
+      },
+      "docs/AGENT_SELECTION.md": {
+        "hits": [
+          "examples/http_mcp.py"
+        ],
+        "lost_without": []
+      },
+      "examples/README.md": {
+        "hits": [
+          "examples/confirmation.py",
+          "examples/dependencies.py",
+          "examples/http_mcp.py",
+          "examples/http_service.py",
+          "examples/invocation_telemetry.py",
+          "examples/mcp_tools.py",
+          "examples/minimal_capability.py",
+          "examples/schema_contracts.py"
+        ],
+        "lost_without": []
+      },
+      "llms.txt": {
+        "hits": [
+          "examples/http_mcp.py",
+          "examples/minimal_capability.py"
+        ],
+        "lost_without": []
+      }
+    },
+    "total": 8
+  },
+  "skills": {
+    "per_source": {
+      ".agents/skills/create-agnara-service/SKILL.md": {
+        "hits": [
+          "examples/http_mcp.py",
+          "examples/http_service.py",
+          "examples/mcp_tools.py",
+          "examples/minimal_capability.py"
+        ],
+        "lost_without": [
+          "examples/http_mcp.py",
+          "examples/mcp_tools.py",
+          "examples/minimal_capability.py"
+        ]
+      },
+      ".agents/skills/extend-agnara-capability/SKILL.md": {
+        "hits": [
+          "examples/confirmation.py",
+          "examples/dependencies.py",
+          "examples/http_service.py",
+          "examples/invocation_telemetry.py",
+          "examples/schema_contracts.py"
+        ],
+        "lost_without": [
+          "examples/confirmation.py",
+          "examples/dependencies.py",
+          "examples/invocation_telemetry.py",
+          "examples/schema_contracts.py"
+        ]
+      }
+    },
+    "total": 8
+  }
+}

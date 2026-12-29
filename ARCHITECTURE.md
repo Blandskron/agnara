@@ -327,13 +327,12 @@ The current split:
 | `agnara-cli` | public | supports the `agnara` console script |
 | `agnara-http` | public, stable | fourteen governed composition exports; see `docs/PUBLIC_API.md` and `docs/HTTP_COMPOSITION.md` |
 | `agnara-a2a` | public, provisional | eight ADR 0099 exports for the ADR 0098 profile; not a 1.x compatibility commitment |
-| `agnara-events` | inbound CloudEvents and AsyncAPI | provisional projection with host-owned delivery and retry policy |
+| `agnara-events` | public, provisional | nineteen inbound event exports in this checkout under ADR 0101 and ADR 0103. Hosts own broker delivery and settlement I/O. |
 
 HTTP application examples and consumer tests use the public composition API.
 Internal adapter tests may still exercise private modules; that does not make
-those modules supported application imports. `agnara-events` retains an empty
-public surface. The provisional A2A surface remains bounded by ADR 0099 and
-does not imply broader protocol support.
+those modules supported application imports. See the [inbound event profile](docs/EVENTS_INBOUND.md)
+and [A2A profile](docs/A2A_SERVICE.md) for the limits of each provisional surface.
 
 ## 4. Allowed dependency graph
 
@@ -539,41 +538,31 @@ The snapshot is a safe projection, not a dump of runtime objects. Publication
 policy removes private capabilities, sensitive dependency/policy details,
 secrets and unsafe examples before serialization.
 
-Conceptual machine-readable shape:
+An empty filtered snapshot has the following wire shape. Run
+[the introspection example](examples/introspection.py) for populated viewer profiles.
 
 ```json
 {
   "format": "agnara-introspection",
-  "version": "0",
-  "apps": [
-    {
-      "id": "payments",
-      "capabilities": [
-        {
-          "id": "payments.refund",
-          "effects": ["financial-write"],
-          "risk": "high",
-          "confirmation": "policy",
-          "idempotency": "no",
-          "exposures": ["http", "mcp", "a2a"]
-        }
-      ]
-    }
-  ]
+  "version": "1",
+  "filtered": true,
+  "project": null,
+  "transports": [],
+  "applications": []
 }
 ```
 
 `agnara.introspection` implements this contract: frozen slotted descriptors
 whose fields are names, declared metadata and canonical JSON text, built from
 a compiled application by `describe_app` and assembled by `snapshot`. The
-format is `agnara-introspection` and the version is `"0"`, which states that
-the contract is not yet stable. See ADR 0045.
+format is `agnara-introspection`. Its first stable revision is `"1"`,
+independent of the package version. See the [descriptor contract](packages/agnara/src/agnara/introspection/descriptors.py).
 
 Exposures are derived from the frozen exposure registry rather than described
 a second time: `describe_app(..., exposures=<registry>)` reads the compiled
 availability that section 5 aggregates, and transport availability follows
-from it. Surface identity travels as canonical exposure detail during version
-0, which means `filter_snapshot` redacts deployment topology together with
+from it. Surface identity travels as canonical exposure detail.
+`filter_snapshot` redacts deployment topology together with
 the rest of the detail. A handwritten mapping of capability id to descriptors
 is still accepted and is the legacy shape; it asserts what a caller remembers
 composing, which is exactly the drift ADR 0070 removed.

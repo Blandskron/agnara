@@ -1,5 +1,14 @@
 # CLI Specification
 
+## Command availability
+
+Use `agnara --help` and the selected subcommand's help for the installed
+version. The current top level offers `project`, `app`, `apps`, `app-api`,
+`app-mcp`, `app-agent`, `app-worker`, `inspect`, `graph`, `schema`, `context`
+and `doctor`. Treat other command forms below, including capability creation,
+`capabilities`, `expose` and `unexpose`, as design proposals. Add a capability
+in Python using the [implementation guide](AGENT_GUIDE.md).
+
 See [filtered capability discovery](#filtered-capability-discovery) for the snapshot, visibility rules and runnable example.
 
 ## Goal
@@ -503,10 +512,8 @@ Python >=3.14 baseline. It reads installed `agnara`, `agnara-cli` and declared
 HTTP/MCP adapter distribution versions and checks exact equality with the
 installed kernel. Repeated exposure declarations share one metadata check.
 A2A, Events and Tasks declarations produce failing `exposure:<kind>` checks.
-For A2A, the message explains that adapter metadata checks are not implemented
-by this diagnostic; it does not claim the provisional adapter has no runtime.
-Events also lacks adapter metadata checks in this diagnostic. Tasks has
-no implemented task runtime. These checks do not read the
+For A2A and Events, the diagnostic lacks adapter metadata checks. Both have
+provisional runtimes in this checkout. Tasks has no runtime. These checks do not read the
 three distributions' metadata, and installing a distribution cannot make them
 pass or change diagnostic coverage.
 

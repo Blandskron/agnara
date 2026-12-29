@@ -45,7 +45,8 @@ Workspace / Project
 
 The hierarchy illustrates architectural roles, not adapter availability. HTTP
 and MCP are implemented adapters. Agnara 1.0.4 added a provisional A2A
-complete-result profile (ADR 0099). The 1.1.0 candidate adds provisional inbound Events. There is no task runtime. See
+complete-result profile (ADR 0099). This checkout adds a provisional
+[inbound event profile](EVENTS_INBOUND.md). There is no task runtime. See
 [current maturity](MATURITY.md) before selecting a transport or runtime.
 
 ### Project

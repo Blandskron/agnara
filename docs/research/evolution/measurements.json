@@ -1,0 +1,680 @@
+{
+  "schema_version": 1,
+  "lock_sha256": "916bbf79e976d8d78f685a6fbc2fe5ab42f6e78ad22183c8ced044701868753d",
+  "records": {
+    "runtime_paths": {
+      "config": {
+        "garbage_collector_disabled_during_samples": true,
+        "iterations_per_sample": 2000,
+        "reference_scenario": "direct_async_handler",
+        "samples": 7,
+        "stream_units_per_iteration": 16,
+        "warmup_batches": 2
+      },
+      "results": {
+        "compiled_invoke": {"elapsed_ns": [154702300, 179579500, 210967300, 221945300, 123171300, 131520100, 124249500], "operations_per_iteration": 1},
+        "dependency_injection_one": {"elapsed_ns": [202700700, 169927700, 172700900, 229204000, 239777400, 174017000, 257209300], "operations_per_iteration": 1},
+        "dependency_injection_ten": {"elapsed_ns": [355042800, 394498700, 403156100, 363995100, 460127300, 475925700, 248946300], "operations_per_iteration": 1},
+        "direct_async_handler": {"elapsed_ns": [1355500, 1867000, 1567300, 1574700, 1519400, 1154000, 1845800], "operations_per_iteration": 1},
+        "embedded_runtime_invoke": {"elapsed_ns": [85342400, 119814200, 112498800, 88148300, 99040100, 101951600, 89782800], "operations_per_iteration": 1},
+        "execution_identity": {"elapsed_ns": [119387400, 116431200, 115716200, 185105800, 114259700, 98577600, 95298000], "operations_per_iteration": 1},
+        "idempotency_hit": {"elapsed_ns": [143066100, 161999800, 156922100, 156163900, 135615700, 123458600, 98642000], "operations_per_iteration": 1},
+        "idempotency_miss": {"elapsed_ns": [454452900, 379543200, 309966500, 236838200, 280873600, 262380100, 311653400], "operations_per_iteration": 1},
+        "nested_depth_one": {"elapsed_ns": [229105000, 223775300, 334744100, 472578400, 491080100, 317747400, 360690700], "operations_per_iteration": 1},
+        "nested_depth_three": {"elapsed_ns": [642413000, 552859000, 551781400, 545321600, 628344500, 540493100, 525980400], "operations_per_iteration": 1},
+        "policy_evaluation_one": {"elapsed_ns": [163209600, 507261500, 388181100, 161286900, 123939600, 152800300, 101756900], "operations_per_iteration": 1},
+        "policy_evaluation_three": {"elapsed_ns": [116939000, 120786200, 190834800, 155505900, 120613600, 129862000, 159994100], "operations_per_iteration": 1},
+        "stream_completion": {"elapsed_ns": [4600500, 5722700, 3248100, 5624400, 6255500, 6150800, 4410800], "operations_per_iteration": 1},
+        "stream_open": {"elapsed_ns": [39417100, 35648100, 43923700, 29195500, 40867700, 36793100, 35920100], "operations_per_iteration": 1},
+        "stream_per_item": {"elapsed_ns": [12608300, 11041500, 8445700, 8889700, 13421200, 14298600, 9931000], "operations_per_iteration": 1},
+        "streaming_unit": {"elapsed_ns": [226405400, 273991600, 250100300, 154262800, 193529700, 218108800, 167064500], "operations_per_iteration": 16}
+      },
+      "environment": {
+        "cpu_count": 8,
+        "gil_enabled": true,
+        "implementation": "CPython",
+        "machine": "AMD64",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+        "python_build": ["tags/v3.14.4:23116f9", "Apr  7 2026 14:10:54"],
+        "python_version": "3.14.4",
+        "timer": {"adjustable": false, "implementation": "QueryPerformanceCounter()", "monotonic": true, "resolution_seconds": 1e-07}
+      },
+      "git": {"commit": "f002a774f37e230e2d7df02056b5479755322006", "dirty": false},
+      "recorded_at_utc": "2026-12-29T13:05:45.720674+00:00",
+      "median_ratio_to_compiled_invoke": {
+        "dependency_injection_one": 1.3102630019075348,
+        "dependency_injection_ten": 2.5500506456594376,
+        "embedded_runtime_invoke": 0.6401979802498089,
+        "execution_identity": 0.7479927577030206,
+        "idempotency_hit": 0.924783277300984,
+        "idempotency_miss": 2.0036321373373247,
+        "nested_depth_one": 2.163795237692006,
+        "nested_depth_three": 3.5667304235295796,
+        "policy_evaluation_one": 1.0425630388171345,
+        "policy_evaluation_three": 0.8394316050892586,
+        "streaming_unit": 0.08811633699046491
+      },
+      "median_ratio_to_reference": {
+        "compiled_invoke": 98.70624641102532,
+        "dependency_injection_one": 129.3311427295349,
+        "dependency_injection_ten": 251.7059273910547,
+        "embedded_runtime_invoke": 63.19153959037836,
+        "execution_identity": 73.83155745549672,
+        "idempotency_hit": 91.28188604606649,
+        "idempotency_miss": 197.77100746506733,
+        "nested_depth_one": 213.58010591463025,
+        "nested_depth_three": 352.0585720666114,
+        "policy_evaluation_one": 102.90748420851145,
+        "policy_evaluation_three": 82.85714285714286,
+        "streaming_unit": 8.697632871817776
+      },
+      "registration_scaling_ratio": 4.852509652509652,
+      "startup_scaling_ratio": 1.508838307219923,
+      "registration": {"100": {"elapsed_ns": [82000, 59700, 52400, 51800, 51600, 51500, 51500]}, "1000": {"elapsed_ns": [3650000, 2957100, 679500, 1277000, 2555100, 2513600, 1531700]}},
+      "startup": {
+        "100": {"elapsed_ns": [15176000, 14734400, 18330200, 15275700, 18248200, 16479400, 21424500], "peak_bytes_per_capability": 2694.74},
+        "1000": {"elapsed_ns": [218956600, 243928400, 227325000, 248647500, 545793400, 398974300, 335129700], "peak_bytes_per_capability": 1872.746}
+      },
+      "budget_check_exit": 1
+    },
+    "runtime_invocation": {
+      "config": {"garbage_collector_disabled_during_samples": true, "iterations_per_sample": 10000, "samples": 7, "warmup_batches": 2},
+      "results": {
+        "canonical_invoke_result": {"elapsed_ns": [356396700, 380931900, 396476400, 354707600, 371350300, 373152500, 393463300]},
+        "compiled_invoke": {"elapsed_ns": [172715000, 203850700, 215009900, 205847200, 245414300, 230906700, 248676600]},
+        "direct_async_handler": {"elapsed_ns": [2183200, 2421800, 3897700, 1259600, 4978500, 5081800, 5235500]}
+      },
+      "environment": {
+        "cpu_count": 8,
+        "gil_enabled": true,
+        "implementation": "CPython",
+        "machine": "AMD64",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+        "python_build": ["tags/v3.14.4:23116f9", "Apr  7 2026 14:10:54"],
+        "python_version": "3.14.4",
+        "timer": {"adjustable": false, "implementation": "QueryPerformanceCounter()", "monotonic": true, "resolution_seconds": 1e-07}
+      },
+      "git": {"commit": "f002a774f37e230e2d7df02056b5479755322006", "dirty": false},
+      "recorded_at_utc": "2026-12-29T13:05:52.925191+00:00"
+    },
+    "http_frameworks": {
+      "config": {"garbage_collector_disabled_during_samples": true, "iterations_per_sample": 2000, "samples": 9, "scenario_order": "deterministic rotation", "warmup_rounds": 2},
+      "results": {
+        "agnara_http": {"elapsed_ns": [515572300, 500602600, 475159600, 442618700, 394006400, 503049200, 405810000, 347913600, 528463700]},
+        "direct_asgi": {"elapsed_ns": [37567500, 52562200, 37307500, 36208000, 33398100, 27266900, 42226500, 29201600, 40421400]},
+        "fastapi": {"elapsed_ns": [406777600, 442680600, 463016200, 313340500, 468788800, 367711100, 341125300, 391357800, 359498300]},
+        "litestar": {"elapsed_ns": [288760300, 273956900, 264496800, 259099200, 268276000, 441997400, 193542100, 230926200, 299774600]},
+        "starlette": {"elapsed_ns": [126464600, 113077400, 130058500, 104750200, 133322100, 102342000, 126406200, 64326300, 111422900]}
+      },
+      "environment": {
+        "cpu_count": 8,
+        "gil_enabled": true,
+        "implementation": "CPython",
+        "machine": "AMD64",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+        "python_build": ["tags/v3.14.4:23116f9", "Apr  7 2026 14:10:54"],
+        "python_version": "3.14.4",
+        "timer": {"adjustable": false, "implementation": "QueryPerformanceCounter()", "monotonic": true, "resolution_seconds": 1e-07}
+      },
+      "git": {"commit": "f002a774f37e230e2d7df02056b5479755322006", "dirty": false},
+      "recorded_at_utc": "2026-12-29T13:06:15.716657+00:00",
+      "versions": {"agnara-http": "1.0.4", "fastapi": "0.141.1", "litestar": "2.24.0", "starlette": "1.6.0"}
+    },
+    "mcp_tool_invocation": {
+      "config": {
+        "garbage_collector_disabled_during_samples": true,
+        "iterations_per_sample": 1000,
+        "reference_scenario": "direct_sdk",
+        "samples": 9,
+        "scenario_order": "deterministic rotation",
+        "warmup_rounds": 2
+      },
+      "results": {
+        "client": {
+          "agnara_mcp_async": {"declares_output_schema": false, "elapsed_ns": [3343910400, 1670359500, 1560162500, 2297767100, 1559254300, 967552300, 1566077200, 1489117700, 1678830700]},
+          "agnara_mcp_sync": {"declares_output_schema": false, "elapsed_ns": [1929994200, 1499332100, 1151565900, 1927808200, 2373051100, 809864200, 1173498300, 1344542000, 1390907800]},
+          "direct_sdk": {"declares_output_schema": false, "elapsed_ns": [716043500, 1167192200, 1178761800, 1426611600, 1217634300, 1661609600, 1416801200, 1291786100, 857030800]},
+          "mcpserver_async": {"declares_output_schema": true, "elapsed_ns": [3762545900, 3230227100, 1681146500, 2132700500, 2299612600, 922461400, 1062301000, 1968027100, 1221205600]},
+          "mcpserver_sync": {"declares_output_schema": true, "elapsed_ns": [2140012300, 2827974300, 3353606800, 2259971300, 1656935200, 1437734500, 1454194900, 1777532800, 1502637300]}
+        },
+        "handler": {
+          "agnara_mcp_async": {"declares_output_schema": false, "elapsed_ns": [185120800, 180947100, 175784100, 177113700, 156423100, 146625700, 146697100, 202266100, 180302400]},
+          "agnara_mcp_sync": {"declares_output_schema": false, "elapsed_ns": [206401000, 212152600, 186781200, 188114000, 198691000, 152579000, 142102100, 177843700, 173046800]},
+          "direct_sdk": {"declares_output_schema": false, "elapsed_ns": [34187200, 24911300, 23886700, 23486100, 34361600, 16946500, 18827400, 20328100, 24035600]},
+          "mcpserver_async": {"declares_output_schema": true, "elapsed_ns": [164605200, 153194900, 160715500, 121571900, 123345100, 124002700, 120219700, 131905700, 136743300]},
+          "mcpserver_sync": {"declares_output_schema": true, "elapsed_ns": [634844700, 668618900, 840057600, 560233500, 570430200, 620438000, 551683900, 585307800, 609806200]}
+        }
+      },
+      "environment": {
+        "cpu_count": 8,
+        "gil_enabled": true,
+        "implementation": "CPython",
+        "machine": "AMD64",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+        "python_build": ["tags/v3.14.4:23116f9", "Apr  7 2026 14:10:54"],
+        "python_version": "3.14.4",
+        "timer": {"adjustable": false, "implementation": "QueryPerformanceCounter()", "monotonic": true, "resolution_seconds": 1e-07}
+      },
+      "git": {"commit": "f002a774f37e230e2d7df02056b5479755322006", "dirty": false},
+      "recorded_at_utc": "2026-12-29T13:08:08.629832+00:00",
+      "versions": {"agnara": "1.0.4", "agnara-mcp": "1.0.4", "mcp": "2.2.0", "mcp-types": "2.2.0"}
+    },
+    "telemetry_overhead": {
+      "config": {
+        "exporters": "in-memory only; no network or serialization cost",
+        "garbage_collector_disabled_during_samples": true,
+        "iterations_per_sample": 20000,
+        "samples": 9,
+        "warmup_batches": 3
+      },
+      "results": {
+        "four_noop_hooks": {"elapsed_ns": [1696051300, 1438780900, 1366190700, 1256308100, 1074798200, 1380592700, 1810487600, 2260321000, 2181916800]},
+        "no_hooks": {"elapsed_ns": [675653600, 702135000, 661234600, 694329100, 754136600, 598100800, 741544100, 605393500, 535600300]},
+        "one_noop_hook": {"elapsed_ns": [884232600, 913326100, 1134980000, 1410355500, 1591471700, 1323453200, 1648011500, 1610081800, 1347207900]},
+        "otel_metrics_and_tracing": {"elapsed_ns": [6844604200, 7656769500, 7690310800, 11290382800, 8778726400, 5737590000, 6436434300, 5732633400, 6123998900]},
+        "otel_metrics_hook": {"elapsed_ns": [2533981700, 2572248100, 2354201100, 2541432300, 2277664700, 2482399500, 2432112600, 2537608200, 2441917600]},
+        "otel_tracing_hook": {"elapsed_ns": [5524888000, 5061952100, 4083308900, 3839146800, 5148485200, 5183416300, 4849191600, 4799687200, 5188000400]}
+      },
+      "environment": {
+        "cpu_count": 8,
+        "gil_enabled": true,
+        "implementation": "CPython",
+        "machine": "AMD64",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+        "python_build": ["tags/v3.14.4:23116f9", "Apr  7 2026 14:10:54"],
+        "python_version": "3.14.4",
+        "timer": {"adjustable": false, "implementation": "QueryPerformanceCounter()", "monotonic": true, "resolution_seconds": 1e-07}
+      },
+      "git": {"commit": "f002a774f37e230e2d7df02056b5479755322006", "dirty": false},
+      "recorded_at_utc": "2026-12-29T13:11:56.887969+00:00"
+    },
+    "frozen_value_type_memory": {
+      "commit": "f002a77",
+      "count": 10000,
+      "dict_backed_bytes": 1365672,
+      "dict_backed_bytes_per_instance_including_list": 136.5672,
+      "platform": "Windows-11-10.0.26300-SP0",
+      "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+      "python": "3.14.4",
+      "python_build": ["tags/v3.14.4:23116f9", "Apr  7 2026 14:10:54"],
+      "saved_bytes": 400000,
+      "slotted_bytes": 965672,
+      "slotted_bytes_per_instance_including_list": 96.5672,
+      "slotted_fraction": 0.707103901961818,
+      "trials": 5
+    },
+    "free_threading_concurrency": {
+      "config": {"iterations": 400, "require_gil_disabled": false, "samples": 5, "thread_counts": [1, 2, 4], "warmups": 1},
+      "results": {
+        "cpu_bound_checksum": {
+          "1": {
+            "elapsed_ns": [241733400, 208724300, 188723700, 153055500, 202715100],
+            "iterations_per_thread": 400000,
+            "total_operations_per_sample": 400000,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          },
+          "2": {
+            "elapsed_ns": [367719500, 434088900, 397499900, 439963700, 474644300],
+            "iterations_per_thread": 400000,
+            "total_operations_per_sample": 800000,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          },
+          "4": {
+            "elapsed_ns": [791850800, 820420500, 1049147000, 1105545500, 902809000],
+            "iterations_per_thread": 400000,
+            "total_operations_per_sample": 1600000,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          }
+        },
+        "di_resolution_concurrent": {
+          "1": {
+            "elapsed_ns": [39058100, 41060200, 36733100, 39949300, 37217400],
+            "iterations_per_thread": 400,
+            "total_operations_per_sample": 400,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          },
+          "2": {
+            "elapsed_ns": [93447500, 80503500, 84961800, 84285400, 71806800],
+            "iterations_per_thread": 400,
+            "total_operations_per_sample": 800,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          },
+          "4": {
+            "elapsed_ns": [189818000, 192777400, 210218600, 188607300, 278664200],
+            "iterations_per_thread": 400,
+            "total_operations_per_sample": 1600,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          }
+        },
+        "idempotency_contention": {
+          "1": {
+            "elapsed_ns": [15120500, 22805700, 27576900, 15044700, 15038000],
+            "iterations_per_thread": 100,
+            "total_operations_per_sample": 100,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          },
+          "2": {
+            "elapsed_ns": [29610500, 28314700, 25037400, 37482900, 27790800],
+            "iterations_per_thread": 100,
+            "total_operations_per_sample": 200,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          },
+          "4": {
+            "elapsed_ns": [54809700, 54149700, 49568600, 46213500, 52603300],
+            "iterations_per_thread": 100,
+            "total_operations_per_sample": 400,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          }
+        },
+        "registry_snapshot_read": {
+          "1": {
+            "elapsed_ns": [218688100, 228271000, 341588900, 250095700, 218476100],
+            "iterations_per_thread": 100000,
+            "total_operations_per_sample": 100000,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          },
+          "2": {
+            "elapsed_ns": [398371400, 400503500, 645569500, 510836000, 463841800],
+            "iterations_per_thread": 100000,
+            "total_operations_per_sample": 200000,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          },
+          "4": {
+            "elapsed_ns": [820103300, 863509600, 793679900, 840623900, 800380400],
+            "iterations_per_thread": 100000,
+            "total_operations_per_sample": 400000,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          }
+        },
+        "shared_compiled_invoke": {
+          "1": {
+            "elapsed_ns": [42693400, 22628200, 27269000, 24976100, 31483600],
+            "iterations_per_thread": 400,
+            "total_operations_per_sample": 400,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          },
+          "2": {
+            "elapsed_ns": [51566800, 52478000, 59723400, 46448000, 56813200],
+            "iterations_per_thread": 400,
+            "total_operations_per_sample": 800,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          },
+          "4": {
+            "elapsed_ns": [103980500, 88827600, 110164800, 130454100, 102403900],
+            "iterations_per_thread": 400,
+            "total_operations_per_sample": 1600,
+            "worker_gil_enabled_all_false": false,
+            "worker_gil_enabled_any_true": true
+          }
+        }
+      },
+      "environment": {
+        "cpu_count": 8,
+        "gil_enabled": true,
+        "implementation": "CPython",
+        "machine": "AMD64",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+        "py_gil_disabled": false,
+        "python_build": ["tags/v3.14.4:23116f9", "Apr  7 2026 14:10:54"],
+        "python_compiler": "MSC v.1944 64 bit (AMD64)",
+        "python_version": "3.14.4"
+      },
+      "git": {"commit": "f002a774f37e230e2d7df02056b5479755322006"},
+      "recorded_at_utc": "2026-12-29T13:12:26.309356+00:00",
+      "gil_enabled_after": true,
+      "memory": {"frozen_registry_256_current_bytes": 335901, "frozen_registry_256_peak_bytes": 359557, "method": "tracemalloc"}
+    },
+    "thread315t": {
+      "config": {"iterations": 400, "require_gil_disabled": true, "samples": 5, "thread_counts": [1, 2, 4], "warmups": 1},
+      "results": {
+        "cpu_bound_checksum": {
+          "1": {
+            "elapsed_ns": [216212600, 246528500, 263705700, 249887200, 194302600],
+            "iterations_per_thread": 400000,
+            "total_operations_per_sample": 400000,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          },
+          "2": {
+            "elapsed_ns": [226488200, 252043300, 235823200, 236679000, 384813900],
+            "iterations_per_thread": 400000,
+            "total_operations_per_sample": 800000,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          },
+          "4": {
+            "elapsed_ns": [402661200, 277399200, 355176600, 364014300, 542691400],
+            "iterations_per_thread": 400000,
+            "total_operations_per_sample": 1600000,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          }
+        },
+        "di_resolution_concurrent": {
+          "1": {
+            "elapsed_ns": [206710500, 93578900, 117362400, 84607700, 106524600],
+            "iterations_per_thread": 400,
+            "total_operations_per_sample": 400,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          },
+          "2": {
+            "elapsed_ns": [185459700, 195025100, 221879300, 122110900, 141295800],
+            "iterations_per_thread": 400,
+            "total_operations_per_sample": 800,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          },
+          "4": {
+            "elapsed_ns": [509839000, 1017006900, 1658257100, 597390400, 752899400],
+            "iterations_per_thread": 400,
+            "total_operations_per_sample": 1600,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          }
+        },
+        "idempotency_contention": {
+          "1": {
+            "elapsed_ns": [720445300, 229589200, 254790100, 156709300, 92884300],
+            "iterations_per_thread": 100,
+            "total_operations_per_sample": 100,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          },
+          "2": {
+            "elapsed_ns": [201691400, 525879000, 141620900, 118647300, 17114800],
+            "iterations_per_thread": 100,
+            "total_operations_per_sample": 200,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          },
+          "4": {
+            "elapsed_ns": [371801200, 362796100, 79502600, 225286300, 56619600],
+            "iterations_per_thread": 100,
+            "total_operations_per_sample": 400,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          }
+        },
+        "registry_snapshot_read": {
+          "1": {
+            "elapsed_ns": [359855800, 342378200, 348650900, 318773000, 308746800],
+            "iterations_per_thread": 100000,
+            "total_operations_per_sample": 100000,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          },
+          "2": {
+            "elapsed_ns": [838285300, 761413700, 1112843400, 839376300, 809671700],
+            "iterations_per_thread": 100000,
+            "total_operations_per_sample": 200000,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          },
+          "4": {
+            "elapsed_ns": [1420187200, 1193408000, 1219252300, 1360203900, 1888184500],
+            "iterations_per_thread": 100000,
+            "total_operations_per_sample": 400000,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          }
+        },
+        "shared_compiled_invoke": {
+          "1": {
+            "elapsed_ns": [379253200, 389174200, 967897700, 1047273400, 977691100],
+            "iterations_per_thread": 400,
+            "total_operations_per_sample": 400,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          },
+          "2": {
+            "elapsed_ns": [256217000, 1696107900, 1379129100, 2620737500, 669618300],
+            "iterations_per_thread": 400,
+            "total_operations_per_sample": 800,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          },
+          "4": {
+            "elapsed_ns": [482448000, 281137700, 271046500, 271973000, 230139900],
+            "iterations_per_thread": 400,
+            "total_operations_per_sample": 1600,
+            "worker_gil_enabled_all_false": true,
+            "worker_gil_enabled_any_true": false
+          }
+        }
+      },
+      "environment": {
+        "cpu_count": 8,
+        "gil_enabled": false,
+        "implementation": "CPython",
+        "machine": "AMD64",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+        "py_gil_disabled": true,
+        "python_build": ["tags/v3.15.3:3c3c05e", "Dec  8 2026 12:29:23"],
+        "python_compiler": "MSC v.1952 64 bit (AMD64)",
+        "python_version": "3.15.3"
+      },
+      "git": {"commit": "f002a774f37e230e2d7df02056b5479755322006"},
+      "recorded_at_utc": "2026-12-29T13:13:34.606414+00:00",
+      "gil_enabled_after": false,
+      "memory": {"frozen_registry_256_current_bytes": 355719, "frozen_registry_256_peak_bytes": 379456, "method": "tracemalloc"}
+    },
+    "core2": {
+      "config": {
+        "garbage_collector_disabled_during_samples": true,
+        "iterations_per_sample": 2000,
+        "reference_scenario": "direct_async_handler",
+        "samples": 7,
+        "stream_units_per_iteration": 16,
+        "warmup_batches": 2
+      },
+      "results": {
+        "compiled_invoke": {"elapsed_ns": [96402700, 95288800, 90418800, 78825800, 78329100, 84350400, 89962300], "operations_per_iteration": 1},
+        "dependency_injection_one": {"elapsed_ns": [107471100, 103404900, 111751000, 119523900, 114991000, 118546700, 116721700], "operations_per_iteration": 1},
+        "dependency_injection_ten": {"elapsed_ns": [181912300, 171385800, 185613300, 185831100, 181122500, 178509800, 160707200], "operations_per_iteration": 1},
+        "direct_async_handler": {"elapsed_ns": [685200, 645200, 680700, 700900, 821800, 1029400, 663400], "operations_per_iteration": 1},
+        "embedded_runtime_invoke": {"elapsed_ns": [229730500, 181440900, 225472300, 192682400, 196470600, 151026500, 132314700], "operations_per_iteration": 1},
+        "execution_identity": {"elapsed_ns": [111981300, 107656500, 121667700, 113774700, 112670200, 94800600, 104191900], "operations_per_iteration": 1},
+        "idempotency_hit": {"elapsed_ns": [181702500, 150724800, 173566500, 176951400, 162432000, 203588700, 160518700], "operations_per_iteration": 1},
+        "idempotency_miss": {"elapsed_ns": [269869900, 339604400, 300297400, 330186300, 331399700, 269216000, 273778500], "operations_per_iteration": 1},
+        "nested_depth_one": {"elapsed_ns": [294809900, 278649700, 277777200, 268007000, 289131000, 329426400, 297720300], "operations_per_iteration": 1},
+        "nested_depth_three": {"elapsed_ns": [787534400, 666904100, 724929800, 638701400, 785365300, 709119500, 583116300], "operations_per_iteration": 1},
+        "policy_evaluation_one": {"elapsed_ns": [121525500, 98327300, 85353200, 90811300, 209784600, 311446700, 185180500], "operations_per_iteration": 1},
+        "policy_evaluation_three": {"elapsed_ns": [124525100, 142850800, 153787000, 138756700, 92574100, 137072600, 154757200], "operations_per_iteration": 1},
+        "stream_completion": {"elapsed_ns": [7374800, 4674600, 3626300, 16753000, 10114400, 6317900, 5375800], "operations_per_iteration": 1},
+        "stream_open": {"elapsed_ns": [64909300, 58440800, 48071200, 51220700, 39820100, 48869400, 39944700], "operations_per_iteration": 1},
+        "stream_per_item": {"elapsed_ns": [13882800, 11275700, 18730800, 12575200, 9188100, 10875400, 9566300], "operations_per_iteration": 1},
+        "streaming_unit": {"elapsed_ns": [439938300, 337181300, 381003700, 341947200, 332225200, 317254800, 247326800], "operations_per_iteration": 16}
+      },
+      "environment": {
+        "cpu_count": 8,
+        "gil_enabled": true,
+        "implementation": "CPython",
+        "machine": "AMD64",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+        "python_build": ["tags/v3.14.4:23116f9", "Apr  7 2026 14:10:54"],
+        "python_version": "3.14.4",
+        "timer": {"adjustable": false, "implementation": "QueryPerformanceCounter()", "monotonic": true, "resolution_seconds": 1e-07}
+      },
+      "git": {"commit": "f002a774f37e230e2d7df02056b5479755322006", "dirty": false},
+      "recorded_at_utc": "2026-12-29T13:14:11.219163+00:00",
+      "median_ratio_to_compiled_invoke": {
+        "dependency_injection_one": 1.2782132070878578,
+        "dependency_injection_ten": 2.0133155777475675,
+        "embedded_runtime_invoke": 2.141812737113213,
+        "execution_identity": 1.2447580819965696,
+        "idempotency_hit": 1.9293248394049507,
+        "idempotency_miss": 3.338036043987315,
+        "nested_depth_one": 3.2139129390867063,
+        "nested_depth_three": 7.882407408436645,
+        "policy_evaluation_one": 1.3508491890491905,
+        "policy_evaluation_three": 1.5423871999715437,
+        "streaming_unit": 0.23425180603430545
+      },
+      "median_ratio_to_reference": {
+        "compiled_invoke": 131.293490951547,
+        "dependency_injection_one": 167.82107413893752,
+        "dependency_injection_ten": 264.33523058960884,
+        "embedded_runtime_invoke": 281.2060712200817,
+        "execution_identity": 163.4286339754816,
+        "idempotency_hit": 253.30779334500875,
+        "idempotency_miss": 438.26240513718625,
+        "nested_depth_one": 421.96584938704024,
+        "nested_depth_three": 1034.9087857559837,
+        "policy_evaluation_one": 177.35770577933448,
+        "policy_evaluation_three": 202.50539988324576,
+        "streaming_unit": 30.755737375948627
+      },
+      "registration_scaling_ratio": 2.31991888237945,
+      "startup_scaling_ratio": 0.8858067155021753,
+      "registration": {"100": {"elapsed_ns": [184800, 190400, 2688000, 221900, 218000, 229700, 268300]}, "1000": {"elapsed_ns": [3315000, 3427900, 5944600, 3855900, 6950200, 5147900, 5210000]}},
+      "startup": {
+        "100": {"elapsed_ns": [26244400, 29582300, 35503800, 29520300, 22450000, 33134500, 35275800], "peak_bytes_per_capability": 2694.74},
+        "1000": {"elapsed_ns": [236626900, 259881200, 244493000, 266490000, 301886900, 262042000, 293117700], "peak_bytes_per_capability": 1744.842}
+      },
+      "budget_check_exit": 1
+    },
+    "core3": {
+      "config": {
+        "garbage_collector_disabled_during_samples": true,
+        "iterations_per_sample": 2000,
+        "reference_scenario": "direct_async_handler",
+        "samples": 7,
+        "stream_units_per_iteration": 16,
+        "warmup_batches": 2
+      },
+      "results": {
+        "compiled_invoke": {"elapsed_ns": [114085600, 125372900, 130855900, 129298700, 118975200, 81499200, 99423900], "operations_per_iteration": 1},
+        "dependency_injection_one": {"elapsed_ns": [269685500, 218758100, 235409000, 151464100, 140701900, 144017900, 150770600], "operations_per_iteration": 1},
+        "dependency_injection_ten": {"elapsed_ns": [360274800, 405460000, 340351400, 407965700, 413735200, 227869700, 325316900], "operations_per_iteration": 1},
+        "direct_async_handler": {"elapsed_ns": [1092700, 930200, 1071400, 841800, 708100, 1557300, 601400], "operations_per_iteration": 1},
+        "embedded_runtime_invoke": {"elapsed_ns": [182696900, 159928500, 161224600, 146877300, 147498800, 151346600, 153681200], "operations_per_iteration": 1},
+        "execution_identity": {"elapsed_ns": [272418200, 197558800, 216271400, 146454900, 172516900, 142896900, 170461800], "operations_per_iteration": 1},
+        "idempotency_hit": {"elapsed_ns": [306891300, 275463000, 271419800, 195374400, 238400700, 320473600, 278645000], "operations_per_iteration": 1},
+        "idempotency_miss": {"elapsed_ns": [357209400, 407484500, 358945700, 394796300, 401700000, 390753200, 556003400], "operations_per_iteration": 1},
+        "nested_depth_one": {"elapsed_ns": [284701700, 313758900, 274695700, 258463600, 216584900, 260434800, 205607000], "operations_per_iteration": 1},
+        "nested_depth_three": {"elapsed_ns": [446126200, 876865800, 949423600, 782253300, 912027000, 645677200, 1060578500], "operations_per_iteration": 1},
+        "policy_evaluation_one": {"elapsed_ns": [279702000, 221239400, 173152000, 154762100, 170462100, 157582200, 170072700], "operations_per_iteration": 1},
+        "policy_evaluation_three": {"elapsed_ns": [190279000, 179224300, 168936900, 166554600, 250065200, 217531100, 177505800], "operations_per_iteration": 1},
+        "stream_completion": {"elapsed_ns": [5754700, 10042300, 6822900, 3394800, 4543500, 4832700, 3390800], "operations_per_iteration": 1},
+        "stream_open": {"elapsed_ns": [78633500, 78336800, 58349300, 82717600, 61645400, 65919300, 75678400], "operations_per_iteration": 1},
+        "stream_per_item": {"elapsed_ns": [18676000, 16985800, 15841100, 13033900, 22976400, 21694800, 14439500], "operations_per_iteration": 1},
+        "streaming_unit": {"elapsed_ns": [493774500, 388581300, 452404700, 559417200, 455207900, 563324500, 470103800], "operations_per_iteration": 16}
+      },
+      "environment": {
+        "cpu_count": 8,
+        "gil_enabled": true,
+        "implementation": "CPython",
+        "machine": "AMD64",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+        "python_build": ["tags/v3.14.4:23116f9", "Apr  7 2026 14:10:54"],
+        "python_version": "3.14.4",
+        "timer": {"adjustable": false, "implementation": "QueryPerformanceCounter()", "monotonic": true, "resolution_seconds": 1e-07}
+      },
+      "git": {"commit": "f002a774f37e230e2d7df02056b5479755322006", "dirty": false},
+      "recorded_at_utc": "2026-12-29T13:15:01.788940+00:00",
+      "median_ratio_to_compiled_invoke": {
+        "dependency_injection_one": 1.2730728756917409,
+        "dependency_injection_ten": 3.0281504044540375,
+        "embedded_runtime_invoke": 1.2917078517203586,
+        "execution_identity": 1.4500240386231753,
+        "idempotency_hit": 2.3152976418614974,
+        "idempotency_miss": 3.3183075128262023,
+        "nested_depth_one": 2.188983922699857,
+        "nested_depth_three": 7.370156133379058,
+        "policy_evaluation_one": 1.432753212434188,
+        "policy_evaluation_three": 1.5064004935482351,
+        "streaming_unit": 0.24695472249678924
+      },
+      "median_ratio_to_reference": {
+        "compiled_invoke": 127.90281659858094,
+        "dependency_injection_one": 162.82960653622877,
+        "dependency_injection_ten": 387.30896581380347,
+        "embedded_runtime_invoke": 165.21307245753601,
+        "execution_identity": 185.46215867555364,
+        "idempotency_hit": 296.13308965813803,
+        "idempotency_miss": 424.420877230703,
+        "nested_depth_one": 279.97720920232206,
+        "nested_depth_three": 942.6637282304881,
+        "policy_evaluation_one": 183.25317136099764,
+        "policy_evaluation_three": 192.67286605031174,
+        "streaming_unit": 31.586204579660286
+      },
+      "registration_scaling_ratio": 0.8822490305902628,
+      "startup_scaling_ratio": 0.5570378024595622,
+      "registration": {"100": {"elapsed_ns": [300700, 232100, 311900, 325900, 194500, 110800, 79000]}, "1000": {"elapsed_ns": [3263300, 2862800, 2047700, 2847600, 1581600, 949800, 1452400]}},
+      "startup": {
+        "100": {"elapsed_ns": [57757100, 53903900, 59130900, 39418000, 57641300, 48224100, 46318500], "peak_bytes_per_capability": 2694.74},
+        "1000": {"elapsed_ns": [340862200, 292939000, 319559700, 315966800, 300265100, 298720400, 286750500], "peak_bytes_per_capability": 1744.842}
+      },
+      "budget_check_exit": 0
+    }
+  },
+  "probe": {
+    "schema_version": 1,
+    "parameters": {"rounds": 12, "count": 10000, "warmup": 500},
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.4 (tags/v3.14.4:23116f9, Apr  7 2026, 14:10:54) [MSC v.1944 64 bit (AMD64)]",
+    "gil_enabled": true,
+    "gc_enabled": true,
+    "versions": {"agnara": "1.0.4", "agnara-cli": "1.0.4"},
+    "fresh_ns": {
+      "import_only": [357046400, 352109300, 374512200, 453878200, 411312900, 496981300, 459022400, 417553700, 472340200, 486413400, 408721500, 489114100],
+      "empty": [171932500, 255782600, 184537500, 192857400, 221232900, 254326600, 322178100, 172128500, 178808100, 227320900, 234524400, 204646300],
+      "core": [551614900, 579826700, 622091000, 729188300, 640513500, 975509100, 725395400, 569065600, 741409200, 753657700, 640098800, 781320100],
+      "cli_help": [1160341500, 998420100, 1008625800, 1205149200, 1205673700, 1384522000, 1047050700, 1035996300, 1009706600, 1006509200, 1160787000, 1042016000]
+    },
+    "warm": {
+      "schema": {
+        "nearest_rank_ns": {"p50": 1800, "p95": 4500, "p99": 11800},
+        "wall_ns": 36729100,
+        "cpu_ns": 46875000,
+        "observations_per_second": 272263.6819306762,
+        "count": 10000,
+        "min_ns": 1000,
+        "max_ns": 205800
+      },
+      "success": {
+        "nearest_rank_ns": {"p50": 50700, "p95": 141200, "p99": 484200},
+        "wall_ns": 781066100,
+        "cpu_ns": 640625000,
+        "observations_per_second": 12803.013727007228,
+        "count": 10000,
+        "min_ns": 27300,
+        "max_ns": 4638400
+      },
+      "failure_then_success": {
+        "nearest_rank_ns": {"p50": 175100, "p95": 413600, "p99": 650800},
+        "wall_ns": 2145784000,
+        "cpu_ns": 2046875000,
+        "observations_per_second": 4660.301316441916,
+        "count": 10000,
+        "min_ns": 57300,
+        "max_ns": 5345100
+      }
+    }
+  }
+}
