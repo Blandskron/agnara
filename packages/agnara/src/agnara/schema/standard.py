@@ -45,6 +45,7 @@ from collections.abc import Mapping
 from dataclasses import MISSING, InitVar, is_dataclass
 from dataclasses import fields as dataclass_fields
 from enum import Enum
+from itertools import repeat
 from math import isfinite
 from types import GenericAlias, NoneType, UnionType
 from typing import Any, Final, Literal, Union, cast, get_args, get_origin, get_type_hints
@@ -222,7 +223,7 @@ class DictionarySchema:
             try:
                 self.value_schema.validate(item)
             except ValidationError as error:
-                raise error.at(key) from error
+                raise error.at(_key_segment(key)) from error
         return value
 
     def json_schema(self) -> JsonSchema:
@@ -287,12 +288,7 @@ class UnionSchema:
                 return choice.validate(value)
             except ValidationError as error:
                 failures.append(error)
-        most_specific = max(failures, key=lambda error: len(error.path))
-        detail = "; ".join(error.message for error in failures)
-        raise ValidationError(
-            f"value does not match any union member ({detail})",
-            path=most_specific.path,
-        )
+        raise _union_failure(failures)
 
     def json_schema(self) -> JsonSchema:
         return {"anyOf": [dict(choice.json_schema()) for choice in self.choices]}
@@ -308,7 +304,7 @@ class LiteralSchema:
         if not any(
             type(value) is type(candidate) and value == candidate for candidate in self.values
         ):
-            raise ValidationError(f"expected one of {self.values!r}, got {value!r}")
+            raise ValidationError(f"expected one of {self.values!r}, got {type(value).__name__}")
         return value
 
     def json_schema(self) -> JsonSchema:
@@ -501,73 +497,152 @@ class StandardSchemaAdapter:
         return str(name) if name else repr(annotation)
 
 
+def _key_segment(key: str) -> str:
+    """Keep ordinary field locations without reflecting an unbounded JSON key."""
+    return key if len(key) <= 128 and key.isprintable() else "<key>"
+
+
+def _union_failure(failures: list[ValidationError]) -> ValidationError:
+    most_specific = max(failures, key=lambda error: len(error.path))
+    detail = "; ".join(error.message for error in failures)
+    return ValidationError(
+        f"value does not match any union member ({detail})", path=most_specific.path
+    )
+
+
 def materialize_json(schema: TypeSchema, value: object) -> Any:
     """Materialize standard-library Python values from decoded JSON data.
 
     This is an explicit wire-boundary operation. The standard validator stays
     strict for direct Python invocation, while JSON transports can request the
     conversions JSON cannot represent: dataclass instances, tuples and enum
-    members. Unknown schema implementations receive the value unchanged.
+    members. Check the supplied field tree before running any dataclass
+    constructor or default factory. Unknown schemas receive the value unchanged.
     """
-    if isinstance(schema, DataclassSchema) and type(value) is dict:
+    # Flat dataclasses validate every argument in the construction pass.
+    # Only nested constructors need a separate check of their siblings.
+    # Unions do this independently for each candidate.
+    if type(value) in (dict, list) and _has_nested_dataclass(schema):
+        _materialize(schema, value, checking=True)
+    return _materialize(schema, value, checking=False)
+
+
+def _has_nested_dataclass(schema: TypeSchema) -> bool:
+    if isinstance(schema, DataclassSchema):
+        return any(_contains_dataclass(field.schema) for field in schema.fields)
+    if isinstance(schema, ListSchema):
+        return _contains_dataclass(schema.item_schema)
+    if isinstance(schema, DictionarySchema):
+        return _contains_dataclass(schema.value_schema)
+    if isinstance(schema, TupleSchema):
+        return any(map(_contains_dataclass, schema.item_schemas))
+    return False
+
+
+def _contains_dataclass(schema: TypeSchema) -> bool:
+    if isinstance(schema, UnionSchema):
+        return any(map(_contains_dataclass, schema.choices))
+    return isinstance(schema, DataclassSchema) or _has_nested_dataclass(schema)
+
+
+def _materialize(schema: TypeSchema, value: object, *, checking: bool) -> Any:
+    """Walk the same wire conversions in both passes, omitting constructors in the first."""
+    if type(value) is dict and isinstance(schema, DataclassSchema):
         object_value = cast(dict[str, Any], value)
         fields = {field.name: field for field in schema.fields}
-        unexpected = sorted(set(object_value).difference(fields))
-        if unexpected:
-            raise ValidationError("unexpected field", path=(unexpected[0],))
-        missing = sorted(
+        unexpected = None
+        for name in object_value:
+            if type(name) is not str:
+                raise ValidationError("expected str key", path=("<key>",))
+            if name not in fields and (unexpected is None or name < unexpected):
+                unexpected = name
+        if unexpected is not None:
+            raise ValidationError("unexpected field", path=(_key_segment(unexpected),))
+        missing = [
             field.name
             for field in schema.fields
             if field.required and field.name not in object_value
-        )
+        ]
         if missing:
-            raise ValidationError("field is missing", path=(missing[0],))
+            raise ValidationError("field is missing", path=(min(missing),))
         arguments: dict[str, Any] = {}
         for name, item in object_value.items():
             try:
-                arguments[name] = materialize_json(fields[name].schema, item)
+                field_schema = fields[name].schema
+                converted = _materialize(field_schema, item, checking=checking)
+                if not checking:
+                    # A nested constructor may have changed a field or supplied
+                    # an invalid default. Never pass it to a parent unchecked.
+                    field_schema.validate(converted)
+                    arguments[name] = converted
             except ValidationError as error:
                 raise error.at(name) from error
+        if checking:
+            return
         try:
             return schema.dataclass_type(**arguments)
-        except (TypeError, ValueError) as error:
-            raise ValidationError("could not construct the declared dataclass") from error
+        except TypeError, ValueError, ValidationError:
+            raise ValidationError("could not construct the declared dataclass") from None
 
-    if isinstance(schema, ListSchema) and type(value) is list:
-        materialized: list[Any] = []
-        for index, item in enumerate(cast(list[Any], value)):
-            try:
-                materialized.append(materialize_json(schema.item_schema, item))
-            except ValidationError as error:
-                raise error.at(index) from error
-        return materialized
-
-    if isinstance(schema, DictionarySchema) and type(value) is dict:
+    if type(value) is dict and isinstance(schema, DictionarySchema):
         materialized_mapping: dict[str, Any] = {}
         for name, item in cast(dict[str, Any], value).items():
+            if type(name) is not str:
+                raise ValidationError(
+                    f"expected str key, got {type(name).__name__}", path=("<key>",)
+                )
             try:
-                materialized_mapping[name] = materialize_json(schema.value_schema, item)
+                converted = _materialize(schema.value_schema, item, checking=checking)
+                if not checking:
+                    materialized_mapping[name] = converted
             except ValidationError as error:
-                raise error.at(name) from error
+                raise error.at(_key_segment(name)) from error
         return materialized_mapping
 
-    if isinstance(schema, TupleSchema) and type(value) is list:
+    if type(value) is list and isinstance(schema, ListSchema | TupleSchema):
         sequence = cast(list[Any], value)
-        if not schema.variadic and len(sequence) != len(schema.item_schemas):
-            return tuple(sequence)
-        item_schemas = (
-            (schema.item_schemas[0] for _ in sequence)
-            if schema.variadic
-            else iter(schema.item_schemas)
-        )
-        materialized_tuple: list[Any] = []
+        if isinstance(schema, ListSchema):
+            item_schemas = repeat(schema.item_schema, len(sequence))
+        elif schema.variadic:
+            item_schemas = repeat(schema.item_schemas[0], len(sequence))
+        elif len(sequence) == len(schema.item_schemas):
+            item_schemas = iter(schema.item_schemas)
+        else:
+            candidate = tuple(sequence)
+            if checking:
+                schema.validate(candidate)
+            return candidate
+        materialized: list[Any] = []
         for index, (item, item_schema) in enumerate(zip(sequence, item_schemas, strict=True)):
             try:
-                materialized_tuple.append(materialize_json(item_schema, item))
+                converted = _materialize(item_schema, item, checking=checking)
+                if not checking:
+                    materialized.append(converted)
             except ValidationError as error:
                 raise error.at(index) from error
-        return tuple(materialized_tuple)
+        return tuple(materialized) if isinstance(schema, TupleSchema) else materialized
 
+    if isinstance(schema, UnionSchema):
+        failures: list[ValidationError] = []
+        for choice in schema.choices:
+            try:
+                if checking:
+                    return _materialize(choice, value, checking=True)
+                # Independently check each candidate before trying its constructor.
+                candidate = materialize_json(choice, value)
+                choice.validate(candidate)
+                return candidate
+            except ValidationError as error:
+                failures.append(error)
+        raise _union_failure(failures)
+
+    converted = _convert_scalar(schema, value)
+    if checking:
+        schema.validate(converted)
+    return converted
+
+
+def _convert_scalar(schema: TypeSchema, value: object) -> Any:
     if isinstance(schema, LiteralSchema) and type(value) in (int, float):
         # Preserve already-valid Python representations before considering
         # JSON's numeric equivalence. Use a declared value, never a lossy cast.
@@ -598,15 +673,6 @@ def materialize_json(schema: TypeSchema, value: object) -> Any:
             return float(value)
         except OverflowError as error:
             raise ValidationError("integer is outside the float range") from error
-
-    if isinstance(schema, UnionSchema):
-        for choice in schema.choices:
-            try:
-                candidate = materialize_json(choice, value)
-                choice.validate(candidate)
-            except ValidationError:
-                continue
-            return candidate
 
     return value
 

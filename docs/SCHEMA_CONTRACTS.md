@@ -71,18 +71,33 @@ The payload is already decoded JSON data; `materialize_json` does not parse raw
 JSON text. Conversion follows policy evaluation and precedes strict validation.
 The denied call in this guide never reaches conversion or handler work.
 
-The compiled schema guides recursive conversion of object fields to dataclasses
-and enum values to members. A wire currency `"CLP"` becomes `Currency.CLP`;
-`"undeclared currency"` remains invalid. Nested scalar values still undergo
-strict validation: conversion does not repair a string quantity or boolean.
-Unknown object fields are rejected, rather than silently discarded.
+In the current checkout, the materializer checks the supplied fields of
+one input against its compiled schema before building any dataclass in
+that input. The check includes nested containers, required fields and
+unexpected keys. It applies the same JSON conversions as construction.
+A wire currency `"CLP"` becomes `Currency.CLP`. A string quantity or a boolean
+in an integer field fails with `INVALID_INPUT` before `__post_init__` runs.
+
+Union candidates are checked independently in declaration order. For
+`Name | Count`, where `Name.value` is a string and `Count.value` is an
+integer, `{"value": 5}` can construct `Count` without calling `Name`.
+If all candidates refuse the input, the error retains the most specific
+field path.
 
 An omitted field with a dataclass default uses that constructor default. The
 `json_defaults` call omits currency and note and receives `Currency.CLP` and
-`None`. Required fields remain required. Constructors and default factories
-can run during materialization; use application value types without external
-side effects because input conversion is not handler authorization to perform
-business effects. The original wire fixture remains unchanged.
+`None`. Validation also checks the resulting instance, including defaults
+and values changed by the constructor. The original wire fixture remains
+unchanged.
+
+Keep constructors and default factories free of external effects. They
+can run before another argument is checked, and a well-typed candidate
+can still fail during construction. A constructor raising `TypeError`,
+`ValueError` or Agnara's `ValidationError` produces a generic validation
+failure without its exception text. A union can then try another member.
+An unexpected application error such as `RuntimeError` propagates out of
+`materialize_json` and becomes a redacted `INTERNAL_FAILURE` at
+`invoke_result`.
 
 The demo retains `plan.input_schemas["order"].json_schema()` for inspection:
 `lines` is required, currency/note have defaults, currency publishes its two
@@ -90,10 +105,13 @@ declared values and objects forbid additional properties. Schema projections
 describe the type contract; they do not grant permission to publish sensitive
 names or model metadata automatically.
 
-Input failure paths identify structure without including the rejected value.
-For example a quantity error has canonical details
-`("order", "lines", 0, "quantity")`. The guide prints only failure codes;
-applications choose which safe details to expose at their protocol boundary.
+Input failures identify structure without including the rejected value.
+For example, a quantity error has the path `("order", "lines", 0, "quantity")`.
+Dictionary keys and unexpected field names remain visible as locations.
+Keys longer than 128 characters or containing non-printable characters
+appear as `<key>`. A `Literal` error lists the declared choices and the
+received type, even inside a container or union. The guide prints only
+failure codes. Applications choose which safe details to expose.
 
 ## Declare output separately from return annotations
 

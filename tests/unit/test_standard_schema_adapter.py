@@ -15,6 +15,7 @@ from agnara.schema import (
     EnumSchema,
     ListSchema,
     LiteralSchema,
+    NoneSchema,
     TupleSchema,
     UnionSchema,
     materialize_json,
@@ -152,6 +153,21 @@ class TestNestedPaths:
 
 
 class TestUnionsAndLiterals:
+    def test_wire_materialization_leaves_custom_coercion_to_validation(self) -> None:
+        class DecimalString:
+            def validate(self, value: object) -> int:
+                if not isinstance(value, str) or not value.isdecimal():
+                    raise ValidationError("expected decimal string")
+                return int(value)
+
+            def json_schema(self) -> dict[str, str]:
+                return {"type": "string"}
+
+        schema = UnionSchema((DecimalString(), NoneSchema()))
+        candidate = materialize_json(schema, "42")
+        assert candidate == "42"
+        assert schema.validate(candidate) == 42
+
     @pytest.mark.parametrize("value", [1, "one"])
     def test_union_accepts_each_member(self, adapter: StandardSchemaAdapter, value: object) -> None:
         assert adapter.compile(int | str).validate(value) is value

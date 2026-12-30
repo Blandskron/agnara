@@ -203,6 +203,44 @@ def test_a_materialized_value_is_a_real_instance_not_a_mapping(quantity: int, la
 # ---------------------------------------------------------------------------
 
 
+@given(suffix=st.text(max_size=512), repetitions=st.integers(min_value=1, max_value=16))
+@example(suffix="x", repetitions=1_000_000)
+def test_literal_failures_are_independent_of_the_submitted_value(
+    suffix: str, repetitions: int
+) -> None:
+    rejected = "private-" + suffix * repetitions
+    choice = Literal["yes", "no"]
+    for annotation, wire in (
+        (choice, rejected),
+        (choice | int, rejected),
+        (list[dict[str, choice | int]], [{"flag": rejected}]),
+    ):
+        schema = ADAPTER.compile(annotation)
+        for convert in (False, True):
+            with pytest.raises(ValidationError) as caught:
+                schema.validate(materialize_json(schema, wire) if convert else wire)
+            message = str(caught.value)
+            assert "private-" not in message
+            assert "expected one of ('yes', 'no'), got str" in message
+            assert len(message) < 160
+
+
+@pytest.mark.parametrize(
+    "key", ["private-" + "x" * 10_000, "private-\n"], ids=["oversized", "control"]
+)
+def test_unbounded_or_control_keys_do_not_escape_in_validation_paths(key: str) -> None:
+    for annotation, wire in (
+        (Item, {"quantity": 1, "label": "ok", key: True}),
+        (dict[str, Literal["yes"]], {key: "private-value"}),
+        (dict[str, Item], {key: {"quantity": "private-value", "label": "ok"}}),
+    ):
+        schema = ADAPTER.compile(annotation)
+        with pytest.raises(ValidationError) as caught:
+            schema.validate(materialize_json(schema, wire))
+        assert caught.value.path[0] == "<key>"
+        assert "private" not in str(caught.value)
+
+
 @given(value=json_values)
 # Shapes a dataclass schema must refuse rather than coerce or crash on.
 @example(value=None)
@@ -216,9 +254,8 @@ def test_validating_arbitrary_json_either_returns_a_value_or_raises_validation_e
 ) -> None:
     """One accepted value or one typed refusal. Nothing else escapes.
 
-    Validation is the boundary that decides, not materialization:
-    `materialize_json` performs the declared wire conversion and passes an
-    undeclared shape through unchanged, so `validate` is what must be total.
+    Materialization checks fields before constructing a dataclass. Final
+    validation also checks the constructed instance and its defaults.
     """
     schema = ADAPTER.compile(Item)
 
