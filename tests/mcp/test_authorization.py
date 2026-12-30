@@ -228,6 +228,34 @@ def test_authorization_and_projected_tools_must_match_exactly(projected) -> None
         )
 
 
+def test_mapper_cannot_turn_a_missing_verified_name_into_a_principal(monkeypatch) -> None:
+    exposures, _ = tool_surface()
+    monkeypatch.setattr(
+        "agnara_mcp.authorization.get_access_token",
+        lambda: token("client", scopes=["records:read"]),
+    )
+    with pytest.raises(MCPError) as captured:
+        McpAuthorization(exposures, lambda identity: Principal(identity.subject or " ")).principal()
+    assert captured.value.code == INTERNAL_ERROR
+    assert captured.value.message == "MCP authorization failed"
+
+
+def test_mapper_subclass_replacing_principal_initialization_still_fails_closed(monkeypatch) -> None:
+    class CustomActor(Principal):
+        def __init__(self) -> None:
+            object.__setattr__(self, "identity", " ")
+
+    exposures, _ = tool_surface()
+    monkeypatch.setattr(
+        "agnara_mcp.authorization.get_access_token",
+        lambda: token("client", scopes=["records:read"]),
+    )
+    with pytest.raises(MCPError) as captured:
+        McpAuthorization(exposures, lambda _: CustomActor()).principal()
+    assert captured.value.code == INTERNAL_ERROR
+    assert captured.value.message == "MCP authorization failed"
+
+
 @pytest.mark.parametrize("mapped", [None, AnonymousPrincipal(), object()])
 def test_invalid_authenticated_mapper_output_fails_closed(monkeypatch, mapped: object) -> None:
     exposures, _ = tool_surface()

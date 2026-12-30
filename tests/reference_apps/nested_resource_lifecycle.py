@@ -104,7 +104,12 @@ async def run_case(case: Case) -> None:
         events.append("child.enter")
         try:
             execution.state["private"] = "child"
-            execution.principal.metadata["child"] = "detached"
+            try:
+                cast(dict[str, str], execution.principal.metadata)["child"] = "detached"
+            except TypeError:
+                pass
+            else:
+                raise AssertionError("child could mutate verified metadata")
             entered.set()
             if case == "cancelled":
                 await asyncio.Event().wait()
@@ -224,10 +229,8 @@ async def run_case(case: Case) -> None:
             assert child_context.principal is not root.principal
             assert child_context.principal.identity == root.principal.identity == "fixture-actor"
             assert child_context.principal.scopes == root.principal.scopes
-            assert child_context.principal.metadata == {
-                "authenticated": "fixture",
-                "child": "detached",
-            }
+            assert child_context.principal.metadata is not root.principal.metadata
+            assert child_context.principal.metadata == root.principal.metadata
             assert root.principal.metadata == {"authenticated": "fixture"}
             child_session, child_shared = child_resources[0]
             assert child_session is sessions[1] and child_session is not sessions[0]
