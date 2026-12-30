@@ -18,7 +18,7 @@ from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 
@@ -66,6 +66,14 @@ PUBLIC_NAMES = [
 @dataclass
 class ShippingAddress:
     city: str
+
+
+@dataclass
+class NormalizedOrder:
+    sku: str
+
+    def __post_init__(self) -> None:
+        self.sku = self.sku.strip()
 
 
 class OrderState(StrEnum):
@@ -1398,6 +1406,57 @@ def test_a_dataclass_body_is_materialized_from_its_published_json_shape() -> Non
 
     assert status == 200
     assert json.loads(payload) == "X"
+
+
+@pytest.mark.parametrize("sku", [5, None])
+def test_invalid_body_field_is_refused_before_dataclass_normalization(sku: object) -> None:
+    application = Agnara("shop")
+
+    @application.capability
+    def create(order: NormalizedOrder) -> str:
+        pytest.fail("invalid order reached the handler")
+
+    http = Http()
+    http.post("/orders", create, Binding("order", BindingSource.BODY))
+    status, _, payload = request(
+        http.compile(application.compile()),
+        "POST",
+        "/orders",
+        body=json.dumps({"sku": sku}).encode(),
+        headers=((b"content-type", b"application/json"),),
+    )
+
+    assert status == 400
+    problem = json.loads(payload)
+    assert problem["code"] == "invalid_input"
+    assert problem["details"]["path"] == ["order", "sku"]
+    assert problem["detail"] == f"expected str, got {type(sku).__name__}"
+
+
+def test_literal_body_rejection_is_small_and_does_not_echo_input() -> None:
+    application = Agnara("shop")
+
+    @application.capability
+    def update(state: Literal["new", "paid"]) -> str:
+        pytest.fail("invalid state reached the handler")
+
+    http = Http()
+    http.post("/state", update, Binding("state", BindingSource.BODY))
+    status, _, payload = request(
+        http.compile(application.compile()),
+        "POST",
+        "/state",
+        body=json.dumps("private" + "x" * 1_000_000).encode(),
+        headers=((b"content-type", b"application/json"),),
+    )
+
+    assert status == 400
+    assert len(payload) < 512
+    assert b"private" not in payload
+    problem = json.loads(payload)
+    assert problem["code"] == "invalid_input"
+    assert problem["details"]["path"] == ["state"]
+    assert problem["detail"] == "expected one of ('new', 'paid'), got str"
 
 
 def test_a_dataclass_body_materializes_nested_json_only_types() -> None:

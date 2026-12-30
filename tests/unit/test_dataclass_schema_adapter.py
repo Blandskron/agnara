@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import FrozenInstanceError, InitVar, dataclass, field, make_dataclass
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 import pytest
 
 from agnara import SchemaError, StandardSchemaAdapter, TypeSchema, ValidationError
-from agnara.schema import DataclassFieldSchema, DataclassSchema
+from agnara.schema import DataclassFieldSchema, DataclassSchema, materialize_json
 
 
 @dataclass
@@ -41,7 +41,7 @@ class WithClassVariable:
 
 
 def factory_must_not_run() -> list[str]:
-    raise AssertionError("default_factory ran during schema compilation")
+    raise AssertionError("default_factory ran before validation finished")
 
 
 @dataclass
@@ -77,6 +77,124 @@ class OrdinaryClass:
 @pytest.fixture
 def adapter() -> StandardSchemaAdapter:
     return StandardSchemaAdapter()
+
+
+@dataclass
+class Name:
+    value: str
+
+    def __post_init__(self) -> None:
+        self.value = self.value.strip()
+
+
+@dataclass
+class Count:
+    value: int
+
+
+@dataclass
+class Entry:
+    name: Name
+    flags: dict[str, tuple[Literal["yes", "no"], float]]
+
+
+class TestDataclassMaterialization:
+    @pytest.mark.parametrize("wrong", [None, 5, True, [], {}])
+    def test_wrong_fields_never_reach_a_constructor_or_default_factory(
+        self, adapter: StandardSchemaAdapter, wrong: object
+    ) -> None:
+        @dataclass
+        class Guarded:
+            name: str
+            items: list[str] = field(default_factory=factory_must_not_run)
+
+            def __post_init__(self) -> None:
+                pytest.fail("constructed from invalid input")
+
+        with pytest.raises(ValidationError) as caught:
+            materialize_json(adapter.compile(Guarded), {"name": wrong})
+        assert caught.value.path == ("name",)
+        assert caught.value.message == f"expected str, got {type(wrong).__name__}"
+
+    def test_late_invalid_item_prevents_construction_throughout_one_input(
+        self, adapter: StandardSchemaAdapter, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def unexpected(self: Name) -> None:
+            pytest.fail("a sibling was constructed before the input was checked")
+
+        monkeypatch.setattr(Name, "__post_init__", unexpected)
+        wire = [
+            {"name": {"value": "first"}, "flags": {"x": ["yes", 1]}},
+            {"name": {"value": "last"}, "flags": {"x": ["private", 2]}},
+        ]
+        with pytest.raises(ValidationError) as caught:
+            materialize_json(adapter.compile(list[Entry]), wire)
+        assert caught.value.path == (1, "flags", "x", 0)
+        assert caught.value.message == "expected one of ('yes', 'no'), got str"
+
+    def test_wire_conversions_and_normalization_run_before_parent_construction(
+        self, adapter: StandardSchemaAdapter
+    ) -> None:
+        wire = {"name": {"value": " Ada "}, "flags": {"x": ["no", 2]}}
+        schema = adapter.compile(Entry)
+        entry = schema.validate(materialize_json(schema, wire))
+        assert entry.name.value == "Ada"
+        assert entry.flags["x"] == ("no", 2.0)
+        assert type(entry.flags["x"][1]) is float
+        assert wire == {"name": {"value": " Ada "}, "flags": {"x": ["no", 2]}}
+
+    def test_a_child_must_still_be_valid_after_its_constructor(
+        self, adapter: StandardSchemaAdapter, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def corrupt(self: Name) -> None:
+            object.__setattr__(self, "value", None)
+
+        monkeypatch.setattr(Name, "__post_init__", corrupt)
+        with pytest.raises(ValidationError) as caught:
+            materialize_json(adapter.compile(Entry), {"name": {"value": "Ada"}, "flags": {}})
+        assert caught.value.path == ("name", "value")
+
+    def test_union_skips_an_incompatible_constructor_and_keeps_the_deepest_error(
+        self, adapter: StandardSchemaAdapter
+    ) -> None:
+        schema = adapter.compile(Name | Count | None)
+        assert materialize_json(schema, {"value": 2}) == Count(2)
+        assert materialize_json(schema, {"value": " Ada "}) == Name("Ada")
+        with pytest.raises(ValidationError) as caught:
+            materialize_json(schema, {"value": False})
+        assert caught.value.path == ("value",)
+        assert "expected str, got bool" in caught.value.message
+        assert "expected int, got bool" in caught.value.message
+
+    @pytest.mark.parametrize("rejection", [TypeError, ValueError, ValidationError])
+    def test_well_typed_constructor_refusal_is_redacted_and_allows_another_member(
+        self, adapter: StandardSchemaAdapter, rejection: type[Exception]
+    ) -> None:
+        @dataclass
+        class Restricted:
+            value: str
+
+            def __post_init__(self) -> None:
+                raise rejection(self.value)
+
+        wire = {"value": "private"}
+        with pytest.raises(ValidationError) as caught:
+            materialize_json(adapter.compile(Restricted), wire)
+        assert caught.value.message == "could not construct the declared dataclass"
+        assert materialize_json(adapter.compile(Restricted | Name), wire) == Name("private")
+
+    def test_unexpected_constructor_error_is_an_application_failure(
+        self, adapter: StandardSchemaAdapter
+    ) -> None:
+        @dataclass
+        class Broken:
+            value: str
+
+            def __post_init__(self) -> None:
+                raise RuntimeError("application fault")
+
+        with pytest.raises(RuntimeError, match="application fault"):
+            materialize_json(adapter.compile(Broken), {"value": "valid"})
 
 
 class TestDataclassCompilation:

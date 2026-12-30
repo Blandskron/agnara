@@ -22,6 +22,12 @@ full history are available through Git tags and GitHub Releases.
 
 ### Fixed
 
+- Check JSON fields before running dataclass constructors. Invalid field
+  types now report the input path, and a mismatched union member no longer
+  prevents a later match. Literal errors omit rejected values and long or
+  non-printable keys use a bounded path marker. See the
+  [schema guide](docs/SCHEMA_CONTRACTS.md) (#916).
+
 - Direct idempotency stores the value inside `Success`, checks replayed values
   against the current output contract and prevents a second effect after an
   unconfirmed write while callers share the same store instance. Reconcile

@@ -14,6 +14,7 @@ import subprocess
 import sys
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from importlib.metadata import version
 from typing import Any, cast
 
@@ -228,6 +229,33 @@ def test_a_message_round_trips_through_the_official_client() -> None:
             assert parsed["parts"] == [
                 {"data": {"result": 5.0}, "mediaType": "application/json"}
             ] or parsed["parts"] == [{"data": {"result": 5}, "mediaType": "application/json"}]
+
+    run(scenario())
+
+
+@dataclass
+class Label:
+    text: str
+
+    def __post_init__(self) -> None:
+        self.text = self.text.strip()
+
+
+def test_invalid_data_field_is_refused_before_dataclass_normalization() -> None:
+    app = Agnara("labels")
+
+    @app.capability(output=str)
+    def normalize(label: Label) -> str:
+        return label.text
+
+    async def scenario() -> None:
+        async with serve("normalize", app=app) as (http, _, _state):
+            error = await error_of(http, {"message": message({"label": {"text": None}})})
+            assert error["code"] == -32602
+            assert agnara_code(error) == "invalid_input"
+            assert error["message"] == "expected str, got NoneType"
+            valid = await rpc(http, {"message": message({"label": {"text": "  ok  "}})})
+            assert result_of(valid) == "ok"
 
     run(scenario())
 
