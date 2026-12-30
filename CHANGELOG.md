@@ -22,6 +22,13 @@ full history are available through Git tags and GitHub Releases.
 
 ### Fixed
 
+- Make container shutdown final even if a singleton teardown fails. Drain
+  calls before closing and create a new container to restart. Providers now
+  resolve postponed return types and validate scopes. To replace a provider
+  intentionally, use `DIRegistry.bind(..., replace=True)` before compilation.
+  A second binding used to overwrite the first silently. See the
+  [dependency guide](docs/DEPENDENCIES.md) for 1.x migration details (#917).
+
 - Check JSON fields before running dataclass constructors. Invalid field
   types now report the input path, and a mismatched union member no longer
   prevents a later match. Literal errors omit rejected values and long or
