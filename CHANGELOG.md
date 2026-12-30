@@ -22,6 +22,12 @@ full history are available through Git tags and GitHub Releases.
 
 ### Fixed
 
+- Direct idempotency stores the value inside `Success`, checks replayed values
+  against the current output contract and prevents a second effect after an
+  unconfirmed write while callers share the same store instance. Reconcile
+  the effect before choosing a new key. See the
+  [direct invocation guide](docs/API_DESIGN.md#when-a-write-is-uncertain) (#915).
+
 - Link the package pages to GitHub. Their relative links were broken on PyPI
   (#914).
 

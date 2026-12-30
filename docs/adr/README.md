@@ -54,6 +54,9 @@ amendments. The fixed revision also works with the offline command below.
 
 ## Proposed records retained locally
 
+[ADR 0105](0105-direct-idempotency-publication.md) extends direct idempotency
+when a handler succeeds but publication cannot be confirmed.
+
 Read [documentation providers](0018-replaceable-documentation-providers.md)
 and [frozen values](0020-reliable-frozen-slotted-value-types.md) before
 changing those boundaries. The [telemetry guide](../TELEMETRY.md) covers trace

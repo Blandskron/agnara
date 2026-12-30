@@ -18,8 +18,9 @@ from agnara.capability.registry import FrozenCapabilityRegistry
 from agnara.core.di.resolver import DIContainer
 from agnara.errors import InvocationError
 from agnara.execution._composition import CapabilityInvoker
+from agnara.execution._direct_idempotency import DirectAttempt
 from agnara.execution._outcome import classify
-from agnara.execution._output import validate_output
+from agnara.execution._output import validate_output, validate_output_unit
 from agnara.execution._preflight import bind_inputs, enforce_policies
 from agnara.execution._preflight import tracking_id as _tracking_id
 from agnara.execution.context import ExecutionContext
@@ -117,22 +118,23 @@ async def _invoke(
             f"capability {plan.definition.id} is declared streaming; use open_stream()"
         )
 
-    async def run() -> Any:
-        if context.idempotency is None:
-            return await _observe_invocation(
-                plan,
+    if context.idempotency is None:
+        return await _observe_invocation(
+            plan,
+            context,
+            lambda: _within_deadline(
                 context,
-                lambda: _within_deadline(
+                lambda: _execute_with_idempotency(
+                    plan,
                     context,
-                    lambda: _execute_with_idempotency(
-                        plan,
-                        context,
-                        input_materializer,
-                        capability_invoker,
-                    ),
+                    input_materializer,
+                    capability_invoker,
                 ),
-            )
+            ),
+        )
 
+    attempt = DirectAttempt(context.idempotency)
+    try:
         # A claim assigns the logical execution identity.  Prepare this
         # boundary before emitting telemetry so start and terminal events pair
         # on the same identity, while the start event still precedes dependency
@@ -142,6 +144,7 @@ async def _invoke(
                 operation = await _prepare_idempotent_execution(
                     plan,
                     context,
+                    attempt,
                     input_materializer,
                     capability_invoker,
                 )
@@ -150,6 +153,7 @@ async def _invoke(
                     operation = await _prepare_idempotent_execution(
                         plan,
                         context,
+                        attempt,
                         input_materializer,
                         capability_invoker,
                     )
@@ -163,8 +167,8 @@ async def _invoke(
             context,
             lambda: _within_deadline(context, operation),
         )
-
-    return await run()
+    finally:
+        attempt.release()
 
 
 async def _within_deadline(context: ExecutionContext, operation: Callable[[], Any]) -> Any:
@@ -311,6 +315,7 @@ async def _execute_with_idempotency(
 async def _prepare_idempotent_execution(
     plan: ExecutionPlan,
     context: ExecutionContext,
+    attempt: DirectAttempt,
     input_materializer: Callable[[TypeSchema, object], object] | None,
     capability_invoker: CapabilityInvoker | None,
 ) -> Callable[[], Any]:
@@ -345,14 +350,21 @@ async def _prepare_idempotent_execution(
     if configured.scope.principal_id != context.principal.identity:
         raise InvocationError("idempotency scope principal does not match the execution context")
 
-    claim = await configured.store.claim(configured.scope, lease_ttl=configured.lease_ttl)
+    if attempt.acquire():
+        claim = await configured.store.claim(configured.scope, lease_ttl=configured.lease_ttl)
+    else:
+        # Concurrent replays may read a confirmed receipt. Never acquire a
+        # second reservation if the first lease expired during execution.
+        claim = await configured.store.lookup(configured.scope)
+        if not isinstance(claim, IdempotencyCompleted | IdempotencyConflict):
+            return _raise_idempotency_error(IdempotencyInProgressError())
     if isinstance(claim, IdempotencyConflict):
         return _raise_idempotency_error(IdempotencyConflictError())
     if isinstance(claim, IdempotencyInProgress):
         return _raise_idempotency_error(IdempotencyInProgressError())
     if isinstance(claim, IdempotencyCompleted):
         context._adopt_idempotency_execution_id(claim.execution_id)
-        return lambda: _reuse_completed_async(context, configured.codec, claim)
+        return lambda: _reuse_completed(plan, configured.codec, claim)
     if not isinstance(claim, IdempotencyClaimed):
         raise IdempotencyStorageError("idempotency store returned an invalid claim result")
 
@@ -360,6 +372,7 @@ async def _prepare_idempotent_execution(
     return lambda: _execute_claimed_idempotency(
         plan,
         context,
+        attempt,
         arguments,
         configured.codec,
         configured.store,
@@ -379,6 +392,7 @@ def _raise_idempotency_error(error: Exception) -> Callable[[], Any]:
 async def _execute_claimed_idempotency(
     plan: ExecutionPlan,
     context: ExecutionContext,
+    attempt: DirectAttempt,
     arguments: dict[str, Any],
     codec: IdempotencyResultCodec,
     store: IdempotencyStore,
@@ -388,12 +402,15 @@ async def _execute_claimed_idempotency(
 ) -> Any:
     """Execute, abandon failures, and publish one successful claimed result."""
     try:
-        value = await _execute(plan, context, arguments, capability_invoker)
+        value = await _execute(plan, context, arguments, capability_invoker, attempt)
     except asyncio.CancelledError:
-        with contextlib.suppress(Exception):
-            await store.abandon(reservation)
+        if not attempt.unconfirmed:
+            with contextlib.suppress(Exception):
+                await store.abandon(reservation)
         raise
     except Exception:
+        if attempt.unconfirmed:
+            raise
         try:
             abandoned = await store.abandon(reservation)
         except Exception as error:
@@ -417,8 +434,11 @@ async def _execute_claimed_idempotency(
             raise IdempotencyStorageError("idempotency reservation could not be abandoned")
         return value
 
+    payload = value.value if isinstance(value, Success) else value
     try:
-        encoded = codec.encode(value)
+        if isinstance(payload, Success | Failure):
+            raise TypeError("idempotency cannot store a nested outcome")
+        encoded = codec.encode(payload)
         if not isinstance(encoded, bytes):
             raise TypeError("idempotency codec encode() must return bytes")
         completed = await store.complete(
@@ -428,32 +448,25 @@ async def _execute_claimed_idempotency(
         )
     except Exception as error:
         raise IdempotencyStorageError("idempotency result could not be stored") from error
-    if not completed:
+    if completed is not True:
         raise IdempotencyStorageError("idempotency result could not be stored")
-    return value
+    attempt.unconfirmed = False
+    return payload
 
 
-def _reuse_completed(
-    context: ExecutionContext,
+async def _reuse_completed(
+    plan: ExecutionPlan,
     codec: IdempotencyResultCodec,
     completed: IdempotencyCompleted,
 ) -> object:
     """Decode one stored success without exposing its bytes to normal diagnostics."""
-    context._adopt_idempotency_execution_id(completed.execution_id)
     try:
         value = codec.decode(completed.result)
+        if isinstance(value, Success | Failure):
+            raise TypeError("idempotency codec must decode a successful payload")
+        return validate_output_unit(plan, value)
     except Exception as error:
         raise IdempotencyStorageError("idempotency result could not be decoded") from error
-    return value
-
-
-async def _reuse_completed_async(
-    context: ExecutionContext,
-    codec: IdempotencyResultCodec,
-    completed: IdempotencyCompleted,
-) -> object:
-    """Adapt a completed value to the asynchronous invocation operation."""
-    return _reuse_completed(context, codec, completed)
 
 
 async def _execute(
@@ -461,6 +474,7 @@ async def _execute(
     context: ExecutionContext,
     arguments: dict[str, Any],
     capability_invoker: CapabilityInvoker | None,
+    attempt: DirectAttempt | None = None,
 ) -> Any:
     """Resolve dependencies, call the handler, and validate its output."""
     if plan.capability_invoker_parameters and capability_invoker is None:
@@ -478,6 +492,10 @@ async def _execute(
         result = plan.definition.handler(**arguments)
         if inspect.isawaitable(result):
             result = await result
+        # Validation, dependency teardown and publication can all fail after
+        # the handler returned. Only an acknowledged write clears this flag.
+        if attempt is not None and not isinstance(result, Failure):
+            attempt.unconfirmed = True
         return validate_output(plan, result)
 
 

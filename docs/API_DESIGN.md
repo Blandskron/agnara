@@ -381,11 +381,41 @@ authentication. In an actual host, authenticate the caller before creating
 `Principal`, authorize the operation, and decide which caller key to accept.
 Keep the fingerprint serialization stable across processes and deployments.
 
-The application also owns the result codec. `ReceiptCodec` encodes only this
-capability's successful receipt string. A stored success is never permission
-to skip current policy or confirmation checks. Failures and cancellations are
-not cached; storage or codec failures fail closed rather than repeating an
-effect automatically.
+Every `AnonymousPrincipal` shares the identity `"anonymous"`, including
+callers with different metadata. An authenticated principal named
+`"anonymous"` would use that same namespace. With the same store, capability,
+key and fingerprint these callers can read the same receipt. Reserve that
+name and authenticate distinct callers before enabling reuse for private
+results. Omit the selector when you cannot isolate callers.
+
+The application owns the result codec. `ReceiptCodec` encodes only this
+capability's successful receipt string. Current policy, confirmation and
+input checks precede every store access, including replay.
+
+### When a write is uncertain
+
+In the current checkout, returning `Success(receipt)` or `receipt` stores
+the same payload. A replay validates the decoded payload against the current
+compiled output contract and retains the original execution identity.
+Invalid stored data produces a redacted `UNAVAILABLE` without running the
+handler. The runtime never retries automatically.
+
+Share one store instance across attempts. When a handler returns successfully
+but encoding or publication fails, `invoke_result` returns `UNAVAILABLE`.
+Cancellation during publication still propagates. Even after the lease
+expires, a matching call can only read a confirmed receipt or encounter a
+conflict while the outcome remains uncertain. A changed fingerprint cannot
+unlock the key. Reconcile the effect with the system that performed it
+before deliberately issuing a new key. Creating a fresh store per request
+loses this protection.
+
+Confirmed receipts expire normally. A handler that raises, returns `Failure`
+or is cancelled before returning still abandons its reservation. The handler
+owns recovery for any partial work in those cases. Once it returns a success,
+even output validation or dependency cleanup failure keeps the key blocked.
+Unresolved keys consume capacity until the store is retired. See
+[ADR 0105](adr/0105-direct-idempotency-publication.md) for limits and store
+lifetime requirements.
 
 `InMemoryIdempotencyStore` is a process-local demonstration store: it loses
 records on restart and cannot coordinate multiple workers. The TTL values are
