@@ -127,6 +127,16 @@ def _resolve_plans(
                 f"MCP tool {exposure.name!r} plan does not retain its declared capability "
                 f"{exposure.definition.id}"
             )
+        if plan.capability_invoker_parameters:
+            raise McpToolDefinitionError(
+                f"capability {plan.definition.id} requires CapabilityInvoker, "
+                f"which MCP tool {exposure.name!r} does not supply"
+            )
+        if plan.streaming:
+            raise McpToolDefinitionError(
+                f"capability {plan.definition.id} is streaming but MCP tool "
+                f"{exposure.name!r} requires a complete result"
+            )
         resolved.append((exposure, plan))
     return tuple(resolved)
 

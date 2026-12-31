@@ -118,6 +118,11 @@ class _CompiledEventBinding:
                 f"compiled plan {self.plan.definition.id} does not match exposure "
                 f"{self.exposure.capability_id}"
             )
+        if self.plan.capability_invoker_parameters:
+            raise _EventsDefinitionError(
+                f"capability {self.plan.definition.id} requires CapabilityInvoker, "
+                "which inbound event subscriptions do not supply"
+            )
         if self.plan.streaming:
             raise _EventsDefinitionError(
                 f"capability {self.plan.definition.id} is streaming; ADR 0101 supports "

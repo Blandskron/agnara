@@ -68,6 +68,14 @@ This excerpt uses the application, dependency registry, container and mapper
 explicitly defined in the example. All Agnara imports use governed public
 paths. MCP stays an adapter rather than the meaning of a capability.
 
+Each tool must return a complete result without an injected
+`CapabilityInvoker`. In the current checkout, `mcp.compile()` freezes tool
+declarations. When binding those declarations to plans, `project_mcp_tools`,
+`McpToolInvoker` and `build_mcp_server` raise `McpToolDefinitionError` for a
+streaming handler or one that requests an invoker. This happens before the
+SDK can list the tool. You can still pass the application's full plan set
+when only a compatible subset is exposed.
+
 ## Inspect discovery and outcomes
 
 The official client negotiates exactly the pinned MCP revision. The anonymous
