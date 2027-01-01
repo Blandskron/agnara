@@ -19,7 +19,6 @@ from collections.abc import Iterable, Mapping
 from agnara.introspection import (
     ApplicationDescriptor,
     DiscoveryField,
-    DiscoveryVisibility,
     ProviderDescriptor,
 )
 from agnara_cli._view import add_view_arguments, resolve_view
@@ -96,13 +95,15 @@ def _reachable(app: ApplicationDescriptor, providers: Mapping[str, ProviderDescr
     return reached
 
 
-def _app(app: ApplicationDescriptor, visibility: DiscoveryVisibility) -> Iterable[str]:
-    providers = {provider.provides.name: provider for provider in app.providers}
+def _app(app: ApplicationDescriptor) -> Iterable[str]:
     yield f"app {app.name}"
+    if DiscoveryField.DEPENDENCIES in app.withheld_fields:
+        for capability in app.capabilities:
+            yield _line(1, capability.id)
+        return
+    providers = {provider.provides.name: provider for provider in app.providers}
     for capability in app.capabilities:
         yield _line(1, capability.id)
-        if not visibility.publishes(DiscoveryField.DEPENDENCIES):
-            continue
         if not capability.dependencies:
             yield _line(2, "(no dependencies)")
             continue
@@ -121,24 +122,24 @@ def _app(app: ApplicationDescriptor, visibility: DiscoveryVisibility) -> Iterabl
 
 def run_graph(arguments: argparse.Namespace) -> str:
     """Render the relationship view, or say why there is none to render."""
-    view = resolve_view(arguments)
-    lines = [f"{view.snapshot.format} {view.snapshot.version} relationships"]
+    snapshot = resolve_view(arguments)
+    lines = [f"{snapshot.format} {snapshot.version} relationships"]
 
     withheld = [
         field.value
         for field in (DiscoveryField.DEPENDENCIES, DiscoveryField.PROVIDERS)
-        if not view.visibility.publishes(field)
+        if field in snapshot.withheld_fields
     ]
     if withheld:
         lines.append(f"withheld relationship sources: {', '.join(withheld)}")
     lines.append("")
 
-    if not view.snapshot.applications:
+    if not snapshot.applications:
         lines.append("No capabilities are visible.")
         return "\n".join(lines)
 
-    for app in view.snapshot.applications:
-        lines.extend(_app(app, view.visibility))
+    for app in snapshot.applications:
+        lines.extend(_app(app))
         lines.append("")
     while lines and not lines[-1]:
         lines.pop()

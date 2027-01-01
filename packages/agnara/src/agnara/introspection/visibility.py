@@ -17,7 +17,6 @@ invoking it (ADR 0008).
 from __future__ import annotations
 
 from collections.abc import Iterable
-from enum import StrEnum
 from typing import Protocol, runtime_checkable
 
 from agnara._frozen import frozen_slots_dataclass
@@ -26,6 +25,7 @@ from agnara.introspection.descriptors import (
     BoundedContextDescriptor,
     CapabilityDescriptor,
     DependencyDescriptor,
+    DiscoveryField,
     ExposureDescriptor,
     IntrospectionError,
     IntrospectionSnapshot,
@@ -35,45 +35,6 @@ from agnara.introspection.descriptors import (
 from agnara.policy.principal import Principal
 
 __all__: list[str] = []
-
-
-class DiscoveryField(StrEnum):
-    """One independently publishable part of a described capability.
-
-    Each member is its own decision. Nothing here is implied by anything else,
-    because RFC 0003 requires that no single flag grant several publication
-    decisions at once.
-    """
-
-    #: The capability's human description.
-    DESCRIPTION = "description"
-    #: Declared effect labels.
-    EFFECTS = "effects"
-    #: Declared scope labels. These name what a caller would need, not what
-    #: this viewer holds.
-    SCOPES = "scopes"
-    #: Declared risk, confirmation requirement and idempotency.
-    SAFETY = "safety"
-    #: Input names, whether they are required, and their JSON Schema.
-    INPUTS = "inputs"
-    #: Dependency parameter names and the types bound to them.
-    DEPENDENCIES = "dependencies"
-    #: The application's provider graph.
-    PROVIDERS = "providers"
-    #: The bounded contexts an application mounts, and their descriptions.
-    APPS = "apps"
-    #: The names of the policy types a capability's plan evaluates.
-    POLICIES = "policies"
-    #: Exposures, and therefore the derived transport availability: in this
-    #: model transport availability *is* the exposure list, so an adapter that
-    #: wants coarse availability without route names contributes a coarse
-    #: exposure name rather than having one fabricated here.
-    EXPOSURES = "exposures"
-    #: The namespaced detail an adapter attached to an exposure.
-    EXPOSURE_DETAIL = "exposure_detail"
-    #: The defining module of a referenced type, which describes internal
-    #: package structure rather than the contract.
-    TYPE_MODULES = "type_modules"
 
 
 @runtime_checkable
@@ -102,6 +63,10 @@ class ScopeVisible:
     """
 
     def visible(self, capability: CapabilityDescriptor, principal: Principal, /) -> bool:
+        # A detached descriptor with undisclosed requirements does not prove
+        # that the capability is unscoped.
+        if DiscoveryField.SCOPES in capability.withheld_fields:
+            return False
         return frozenset(capability.scopes).issubset(principal.scopes)
 
 
@@ -232,7 +197,7 @@ class DiscoveryVisibility:
 def _redacted_type(reference: TypeReference, visibility: DiscoveryVisibility) -> TypeReference:
     if visibility.publishes(DiscoveryField.TYPE_MODULES):
         return reference
-    return TypeReference(reference.name)
+    return TypeReference(reference.name, module_withheld=True)
 
 
 def _exposures(
@@ -244,13 +209,15 @@ def _exposures(
     if visibility.publishes(DiscoveryField.EXPOSURE_DETAIL):
         return capability.exposures
     return tuple(
-        ExposureDescriptor(exposure.transport, exposure.name) for exposure in capability.exposures
+        ExposureDescriptor(exposure.transport, exposure.name, detail_withheld=True)
+        for exposure in capability.exposures
     )
 
 
 def _capability(
     capability: CapabilityDescriptor,
     visibility: DiscoveryVisibility,
+    withheld: tuple[str, ...],
 ) -> CapabilityDescriptor:
     """Rebuild one descriptor from published fields only.
 
@@ -259,17 +226,17 @@ def _capability(
     could mistake for a fact about the capability.
     """
     safety = visibility.publishes(DiscoveryField.SAFETY)
-    defaults = CapabilityDescriptor(capability.id)
     return CapabilityDescriptor(
         id=capability.id,
+        withheld_fields=withheld,
         description=(
             capability.description if visibility.publishes(DiscoveryField.DESCRIPTION) else None
         ),
         effects=capability.effects if visibility.publishes(DiscoveryField.EFFECTS) else (),
         scopes=capability.scopes if visibility.publishes(DiscoveryField.SCOPES) else (),
-        risk=capability.risk if safety else defaults.risk,
-        confirmation=capability.confirmation if safety else defaults.confirmation,
-        idempotency=capability.idempotency if safety else defaults.idempotency,
+        risk=capability.risk if safety else None,
+        confirmation=capability.confirmation if safety else None,
+        idempotency=capability.idempotency if safety else None,
         inputs=capability.inputs if visibility.publishes(DiscoveryField.INPUTS) else (),
         dependencies=(
             tuple(
@@ -330,9 +297,9 @@ def filter_snapshot(
     from the exposures that survive, so it cannot describe a transport the
     viewer was not shown.
 
-    The result is marked filtered. That is a label for a consumer deciding
-    whether it is safe to serve, not a claim that the publication decision was
-    a good one.
+    Always start from the unfiltered model. A second visibility rule would
+    otherwise evaluate incomplete facts, such as an empty set of scopes
+    where a previous filter withheld a real requirement.
     """
     if not isinstance(snapshot, IntrospectionSnapshot):
         raise IntrospectionError(
@@ -346,11 +313,16 @@ def filter_snapshot(
         raise IntrospectionError(
             f"filter_snapshot requires a Principal, got {type(principal).__name__}"
         )
+    if snapshot.filtered:
+        raise IntrospectionError("filter_snapshot requires the original unfiltered snapshot")
 
+    withheld = tuple(
+        sorted(field.value for field in DiscoveryField if not visibility.publishes(field))
+    )
     apps: list[ApplicationDescriptor] = []
     for app in snapshot.applications:
         visible = tuple(
-            _capability(capability, visibility)
+            _capability(capability, visibility, withheld)
             for capability in app.capabilities
             if visibility.rule.visible(capability, principal)
         )
@@ -362,6 +334,7 @@ def filter_snapshot(
                 capabilities=visible,
                 providers=_providers(app, visibility),
                 apps=_mounted_apps(app, visibility),
+                withheld_fields=withheld,
             )
         )
     return IntrospectionSnapshot(
@@ -370,4 +343,5 @@ def filter_snapshot(
         format=snapshot.format,
         version=snapshot.version,
         filtered=True,
+        withheld_fields=withheld,
     )

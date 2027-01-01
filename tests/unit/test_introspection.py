@@ -218,7 +218,7 @@ def test_the_snapshot_is_versioned_and_deterministic() -> None:
     second = snapshot([described()], project="billing")
 
     assert first.format == INTROSPECTION_FORMAT == "agnara-introspection"
-    assert first.version == INTROSPECTION_VERSION == "1"
+    assert first.version == INTROSPECTION_VERSION == "2"
     assert first == second
     assert json.dumps(first.json_data(), sort_keys=True) == json.dumps(
         second.json_data(), sort_keys=True

@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
-from dataclasses import dataclass
 
 from agnara.introspection import (
     AllCapabilitiesVisible,
@@ -30,7 +29,7 @@ from agnara.introspection import (
 from agnara.policy import AnonymousPrincipal, Principal
 from agnara_cli._target import resolve_target
 
-__all__ = ["View", "add_view_arguments", "resolve_view"]
+__all__ = ["add_view_arguments", "resolve_view"]
 
 #: Named publication postures, so the decision is a word rather than a list of
 #: field names an operator has to keep in their head.
@@ -39,19 +38,6 @@ POSTURES = {
     "agent": DiscoveryVisibility.agent_safe,
     "identity": DiscoveryVisibility.identity_only,
 }
-
-
-@dataclass(frozen=True, slots=True)
-class View:
-    """One filtered snapshot and the decision that produced it.
-
-    Commands need both. The snapshot alone cannot say whether an absent value
-    was never declared or was withheld, and a renderer that guessed would
-    assert a fact the filter removed.
-    """
-
-    snapshot: IntrospectionSnapshot
-    visibility: DiscoveryVisibility
 
 
 def add_view_arguments(parser: argparse.ArgumentParser) -> None:
@@ -120,13 +106,11 @@ def _principal(scopes: Sequence[str]) -> Principal:
     return Principal("cli-viewer", metadata={"transport": "cli"}, scopes=scopes)
 
 
-def resolve_view(arguments: argparse.Namespace) -> View:
-    """Import the target, describe it once, and filter it once.
+def resolve_view(arguments: argparse.Namespace) -> IntrospectionSnapshot:
+    """Return one filtered snapshot carrying its own withheld field names.
 
-    Exposures are absent because the CLI imports an application, not a server:
-    no adapter is composed here, so nothing contributes them. A capability
-    therefore shows no transports, which is the truth about what these commands
-    can see rather than a claim that it is unexposed.
+    The CLI imports the application without composing any adapters. An empty
+    published transport list describes only what this command can see.
     """
     resolved = resolve_target(
         arguments.target,
@@ -142,7 +126,4 @@ def resolve_view(arguments: argparse.Namespace) -> View:
             )
         ]
     )
-    return View(
-        snapshot=filter_snapshot(described, visibility, _principal(arguments.as_scope)),
-        visibility=visibility,
-    )
+    return filter_snapshot(described, visibility, _principal(arguments.as_scope))

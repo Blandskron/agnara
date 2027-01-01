@@ -11,7 +11,7 @@ from pathlib import Path
 from examples.introspection import Ledger, bounded_demonstration
 
 from agnara.execution import Failure, FailureCode, Success
-from agnara.introspection import INTROSPECTION_FORMAT, INTROSPECTION_VERSION
+from agnara.introspection import INTROSPECTION_FORMAT, INTROSPECTION_VERSION, DiscoveryField
 
 
 def test_introspection_example_filters_before_publication_without_effects() -> None:
@@ -39,14 +39,26 @@ def test_introspection_example_filters_before_publication_without_effects() -> N
     for name, ids, transports in (
         ("anonymous", ["catalog.health"], ["http"]),
         ("reader", ["catalog.health", "catalog.lookup"], ["http", "mcp"]),
-        ("identity_only", ["catalog.health", "catalog.lookup"], []),
-        ("disabled", [], []),
+        ("identity_only", ["catalog.health", "catalog.lookup"], None),
+        ("disabled", [], None),
     ):
         document = documents[name]
         assert document["format"] == INTROSPECTION_FORMAT
-        assert document["version"] == INTROSPECTION_VERSION
+        assert document["version"] == INTROSPECTION_VERSION == "2"
         assert document["filtered"] is True
-        assert document["transports"] == transports
+        if transports is None:
+            assert document["withheld_fields"] == sorted(field.value for field in DiscoveryField)
+            assert "transports" not in document
+        else:
+            assert document["transports"] == transports
+            assert document["withheld_fields"] == [
+                "apps",
+                "dependencies",
+                "exposure_detail",
+                "policies",
+                "providers",
+                "type_modules",
+            ]
         assert [
             item["id"] for app in document["applications"] for item in app["capabilities"]
         ] == ids
@@ -55,10 +67,15 @@ def test_introspection_example_filters_before_publication_without_effects() -> N
         assert Ledger.secret not in serialized
         assert "Ledger" not in serialized and "ScopePolicy" not in serialized
         for app in document["applications"]:
-            assert app["providers"] == []
+            assert "providers" not in app and "apps" not in app
+            if transports is None:
+                assert "transports" not in app
             for capability in app["capabilities"]:
-                assert capability["dependencies"] == capability["policies"] == []
-                assert all(exposure["detail"] == {} for exposure in capability["exposures"])
+                if transports is None:
+                    assert set(capability) == {"id"}
+                else:
+                    assert "dependencies" not in capability and "policies" not in capability
+                    assert all("detail" not in exposure for exposure in capability["exposures"])
     assert "mcp" not in json.dumps(documents["anonymous"])
     assert documents["disabled"]["applications"] == []
     assert [
@@ -68,10 +85,10 @@ def test_introspection_example_filters_before_publication_without_effects() -> N
     lookup = documents["reader"]["applications"][0]["capabilities"][1]
     assert lookup["scopes"] == ["catalog:read"]
     assert lookup["inputs"] == [{"name": "sku", "required": True, "schema": {"type": "string"}}]
-    assert lookup["exposures"] == [{"transport": "mcp", "name": "catalog.lookup", "detail": {}}]
+    assert lookup["exposures"] == [{"transport": "mcp", "name": "catalog.lookup"}]
+    assert lookup["risk"] == "low" and lookup["confirmation"] == "never"
     identity = documents["identity_only"]["applications"][0]["capabilities"][1]
-    assert identity["description"] is None
-    assert identity["inputs"] == identity["scopes"] == identity["exposures"] == []
+    assert identity == {"id": "catalog.lookup"}
     assert outcome["discovery_effects"] == outcome["denied_effects"] == []
     assert isinstance(outcome["results"]["denied"], Failure)
     assert outcome["results"]["denied"].code is FailureCode.FORBIDDEN
@@ -89,13 +106,17 @@ def test_introspection_example_filters_before_publication_without_effects() -> N
     # must neither replace that model nor leave serialized containers shared.
     before = source.json_data()
     lookup["inputs"][0]["schema"]["type"] = "forged"
-    lookup["exposures"][0]["detail"]["surface"] = "forged"
+    lookup["exposures"][0]["name"] = "forged"
+    documents["reader"]["withheld_fields"].clear()
     documents["anonymous"]["applications"].clear()
     assert source.json_data() == before
     assert outcome["views"]["reader"].json_data()["applications"][0]["capabilities"][1]["inputs"][
         0
     ]["schema"] == {"type": "string"}
     assert outcome["views"]["anonymous"].json_data()["applications"]
+    reader = outcome["views"]["reader"].json_data()
+    assert "exposure_detail" in reader["withheld_fields"]
+    assert reader["applications"][0]["capabilities"][1]["exposures"][0]["name"] == "catalog.lookup"
 
 
 def test_introspection_example_runs_outside_checkout(tmp_path: Path) -> None:
@@ -107,8 +128,8 @@ def test_introspection_example_runs_outside_checkout(tmp_path: Path) -> None:
     assert completed.stdout.splitlines() == [
         "anonymous: ['catalog.health']; transports=['http']",
         "reader: ['catalog.health', 'catalog.lookup']; transports=['http', 'mcp']",
-        "identity_only: ['catalog.health', 'catalog.lookup']; transports=[]",
-        "disabled: []; transports=[]",
+        "identity_only: ['catalog.health', 'catalog.lookup']; transports=withheld",
+        "disabled: []; transports=withheld",
         "listed_without_authority: ['catalog.health', 'catalog.lookup', 'catalog.refresh']; "
         "transports=['http', 'mcp']",
         "denied: forbidden",

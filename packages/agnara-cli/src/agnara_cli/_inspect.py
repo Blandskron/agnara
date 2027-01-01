@@ -42,7 +42,7 @@ def add_inspect_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentP
 
 def run_inspect(arguments: argparse.Namespace) -> str:
     """Resolve, describe, filter and render. Returns the text to print."""
-    view = resolve_view(arguments)
+    snapshot = resolve_view(arguments)
     if arguments.json:
-        return json.dumps(view.snapshot.json_data(), indent=2, sort_keys=True)
-    return render_snapshot(view.snapshot, view.visibility)
+        return json.dumps(snapshot.json_data(), indent=2, sort_keys=True)
+    return render_snapshot(snapshot)

@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from agnara.introspection import DiscoveryField
 from agnara_cli import EXIT_FAILED, EXIT_OK, main
 
 APPLICATION = '''
@@ -110,20 +111,28 @@ def test_the_document_carries_its_format_and_version(
 ) -> None:
     _, out, _ = run(project, capsys=capsys)
 
-    assert "`agnara-introspection` version `1`" in out
+    assert "`agnara-introspection` version `2`" in out
 
 
 def test_a_withheld_field_is_named_rather_than_asserted_as_a_default(
     project: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    (project / "billing.py").write_text(
+        APPLICATION.replace("Risk.HIGH", "Risk.CRITICAL"), encoding="utf-8"
+    )
     _, out, _ = run(project, "--visibility", "identity", capsys=capsys)
 
     # A model reading "risk low" because the real value was withheld would be
     # misled about exactly the thing that matters.
     assert "- Safety:" not in out
     assert "This view is partial." in out
-    assert "safety" in out
+    assert ", ".join(sorted(field.value for field in DiscoveryField)) in out
+    assert "- Reachable through:" not in out
     assert "### `billing.refund`" in out
+    _, full, _ = run(project, "--visibility", "full", capsys=capsys)
+    assert "This view is partial." not in full
+    assert "- Safety: risk critical, idempotency no" in full
+    assert "- Safety: risk low, idempotency unknown" in full
 
 
 def test_a_capability_with_no_inputs_says_so_only_when_inputs_are_published(

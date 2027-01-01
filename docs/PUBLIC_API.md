@@ -98,6 +98,12 @@ deprecation includes a changelog entry, replacement and migration guidance.
 Security repairs may shorten this path only when the changelog records why
 without exposing embargoed details.
 
+The current checkout applies this exception to
+[introspection revision 2](CLI_SPEC.md#reading-snapshot-version-2). Revision 1
+could present withheld risk and confirmation as safe defaults. Consumers
+must check the snapshot version and publication decision before interpreting
+metadata. Rebuild each viewer's snapshot from the unfiltered source.
+
 Adapters retain their own contracts: HTTP status/problem/SSE projections and
 MCP result projections must remain compatible inside their major line. A
 transport adapter must not weaken an `agnara` core commitment. Schema contracts

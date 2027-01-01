@@ -28,6 +28,13 @@ full history are available through Git tags and GitHub Releases.
   non-printable keys use a bounded path marker. See the
   [schema guide](docs/SCHEMA_CONTRACTS.md) (#916).
 
+- Security repair for discovery consumers. Version 1 could describe a critical
+  operation as low risk when the viewer could not see its safety metadata.
+  Snapshot version 2 omits withheld keys and lists their groups in
+  `withheld_fields`. Regenerate views from the unfiltered source and
+  [update readers](docs/CLI_SPEC.md#reading-snapshot-version-2) before relying
+  on safety data. Invocation authorization is unchanged (#920).
+
 - Direct idempotency stores the value inside `Success`, checks replayed values
   against the current output contract and prevents a second effect after an
   unconfirmed write while callers share the same store instance. Reconcile

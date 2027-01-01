@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from agnara.introspection import DiscoveryField
 from agnara_cli import EXIT_FAILED, EXIT_OK, EXIT_USAGE, main
 
 APPLICATION = '''
@@ -122,7 +123,7 @@ def test_text_output_presents_the_compiled_application(
 
     assert code == EXIT_OK
     assert err == ""
-    assert "agnara-introspection 1" in out
+    assert "agnara-introspection 2" in out
     assert "app billing (2 capabilities)" in out
     assert "billing.refund" in out
     assert "Refund a captured payment." in out
@@ -198,8 +199,9 @@ def test_json_output_is_the_versioned_snapshot(
 
     assert code == EXIT_OK
     assert document["format"] == "agnara-introspection"
-    assert document["version"] == "1"
+    assert document["version"] == "2"
     assert document["filtered"] is True
+    assert document["withheld_fields"] == []
     assert [app["name"] for app in document["applications"]] == ["billing"]
     assert [item["id"] for item in document["applications"][0]["capabilities"]] == [
         "billing.refund",
@@ -231,9 +233,37 @@ def test_both_modes_describe_the_same_filtered_snapshot(
     assert identifiers == ["billing.refund", "billing.health"]
     for identifier in identifiers:
         assert identifier in text
-    # agent visibility withholds dependencies from both renderings.
-    assert document["applications"][0]["capabilities"][0]["dependencies"] == []
+    assert "dependencies" in document["withheld_fields"]
+    assert "dependencies" not in document["applications"][0]["capabilities"][0]
     assert "ledger: Ledger" not in text
+
+
+@pytest.mark.parametrize("posture", ["identity", "agent", "full"])
+def test_json_distinguishes_withheld_safety_from_real_defaults(
+    project: Path, capsys: pytest.CaptureFixture[str], posture: str
+) -> None:
+    (project / "billing.py").write_text(
+        APPLICATION.replace("Risk.HIGH", "Risk.CRITICAL"), encoding="utf-8"
+    )
+    code, out, err = run(
+        project, "--dependencies", "registry", "--visibility", posture, "--json", capsys=capsys
+    )
+    assert code == EXIT_OK and not err
+    document = json.loads(out)
+    app = document["applications"][0]
+    refund, health = app["capabilities"]
+    if posture == "identity":
+        assert document["withheld_fields"] == sorted(field.value for field in DiscoveryField)
+        assert "transports" not in document
+        assert set(app) == {"name", "capabilities"}
+        assert refund == {"id": "billing.refund"}
+        assert health == {"id": "billing.health"}
+    else:
+        assert "safety" not in document["withheld_fields"]
+        assert refund["risk"] == "critical"
+        assert health["risk"] == "low"
+        assert health["confirmation"] == "never"
+        assert health["idempotency"] == "unknown"
 
 
 def test_a_withheld_field_is_named_rather_than_shown_as_a_default(
@@ -243,9 +273,8 @@ def test_a_withheld_field_is_named_rather_than_shown_as_a_default(
         project, "--dependencies", "registry", "--visibility", "identity", capsys=capsys
     )
 
-    # Risk always has a value in the model, so printing it would assert a fact
-    # the visibility decision withheld.
     assert "risk " not in out
+    assert "transports:" not in out
     assert "withheld: " in out
     assert "safety" in out.splitlines()[1]
 

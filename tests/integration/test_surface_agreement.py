@@ -265,11 +265,19 @@ def test_every_surface_carries_the_snapshot_provenance(
 
     for document in (from_cli_json(project, capsys, scopes), from_http(scopes)):
         assert document["format"] == "agnara-introspection"
-        assert document["version"] == "1"
+        assert document["version"] == "2"
         assert document["filtered"] is True
+        assert document["withheld_fields"] == [
+            "apps",
+            "dependencies",
+            "exposure_detail",
+            "policies",
+            "providers",
+            "type_modules",
+        ]
 
     context = from_cli_command(project, capsys, scopes, "context")
-    assert "`agnara-introspection` version `1`" in context
+    assert "`agnara-introspection` version `2`" in context
 
 
 def test_no_surface_publishes_a_field_the_decision_withheld(
@@ -280,10 +288,10 @@ def test_no_surface_publishes_a_field_the_decision_withheld(
     encoded = from_cli_json(project, capsys, scopes)
 
     for app in encoded["applications"]:
-        assert app["providers"] == []
+        assert "providers" not in app
         for capability in app["capabilities"]:
-            assert capability["dependencies"] == []
-            assert capability["policies"] == []
+            assert "dependencies" not in capability
+            assert "policies" not in capability
     assert from_http(scopes) == encoded
 
     graph = from_cli_command(project, capsys, scopes, "graph")
@@ -404,7 +412,6 @@ def test_events_exposures_in_snapshot_agree_with_visibility_for_the_same_viewer(
             {
                 "transport": "events",
                 "name": binding.exposure.subscription_id,
-                "detail": {},
             }
         ]
     for cap_id, binding in event_by_capability.items():

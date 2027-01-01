@@ -721,8 +721,14 @@ explorer = HttpExplorer(
 asgi = http.compile(app.compile(), explorer=explorer)
 ```
 
-`HttpExplorer` does not authorize invocation; it only filters what a viewer
-may see. The JSON discovery endpoint and third-party documentation providers
+Supply the original unfiltered snapshot. The current checkout rejects an
+already filtered source at startup. Explorer filters for each viewer and
+names the withheld groups on partial pages. It omits safety and transport
+claims when those facts are unavailable. See the
+[version 2 discovery contract](CLI_SPEC.md#reading-snapshot-version-2).
+
+Viewing an operation grants no permission to invoke it.
+The JSON discovery endpoint and third-party documentation providers
 remain internal. `openapi_path` remains the legacy schema-only spelling and
 cannot be combined with `documentation`.
 

@@ -10,10 +10,8 @@ It comes from the shared view, so it cannot describe a capability
 ``agnara inspect`` would hide from the same viewer. There is no second
 discovery path here either.
 
-It never asserts a withheld field. Risk, confirmation and idempotency always
-carry a value in the model, so an unpublished one is omitted rather than
-printed as its declared default — a model that read "risk: low" because the
-real value was withheld would be misled about exactly the thing that matters.
+It never asserts a withheld field. The snapshot lists every field withheld
+by the filter, so the context can distinguish missing facts from defaults.
 
 It says what it is. The document states that it describes what a capability
 does, not what the reader may do: seeing a capability is not authorization to
@@ -30,7 +28,6 @@ from agnara.introspection import (
     ApplicationDescriptor,
     CapabilityDescriptor,
     DiscoveryField,
-    DiscoveryVisibility,
     IntrospectionSnapshot,
 )
 from agnara_cli._render import schema_summary
@@ -71,10 +68,8 @@ def add_context_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentP
     parser.set_defaults(handler=run_context)
 
 
-def _safety(capability: CapabilityDescriptor, visibility: DiscoveryVisibility) -> str | None:
-    """Describe what invoking this capability costs, or say nothing at all."""
-    if not visibility.publishes(DiscoveryField.SAFETY):
-        return None
+def _safety(capability: CapabilityDescriptor) -> str:
+    """Describe the published safety facts."""
     parts = [f"risk {capability.risk}"]
     if capability.confirmation != "never":
         parts.append(f"confirmation {capability.confirmation}")
@@ -82,19 +77,15 @@ def _safety(capability: CapabilityDescriptor, visibility: DiscoveryVisibility) -
     return ", ".join(parts)
 
 
-def _capability(
-    capability: CapabilityDescriptor,
-    visibility: DiscoveryVisibility,
-) -> Iterable[str]:
+def _capability(capability: CapabilityDescriptor) -> Iterable[str]:
     yield f"### `{capability.id}`"
     yield ""
     if capability.description:
         yield capability.description
         yield ""
 
-    safety = _safety(capability, visibility)
-    if safety is not None:
-        yield f"- Safety: {safety}"
+    if DiscoveryField.SAFETY not in capability.withheld_fields:
+        yield f"- Safety: {_safety(capability)}"
     if capability.effects:
         yield f"- Effects: {', '.join(capability.effects)}"
     if capability.scopes:
@@ -107,7 +98,7 @@ def _capability(
         for item in capability.inputs:
             requirement = "required" if item.required else "optional"
             yield f"  - `{item.name}` ({schema_summary(item.schema)}, {requirement})"
-    elif visibility.publishes(DiscoveryField.INPUTS):
+    elif DiscoveryField.INPUTS not in capability.withheld_fields:
         yield "- Inputs: none"
 
     if capability.exposures:
@@ -117,14 +108,14 @@ def _capability(
     yield ""
 
 
-def _app(app: ApplicationDescriptor, visibility: DiscoveryVisibility) -> Iterable[str]:
+def _app(app: ApplicationDescriptor) -> Iterable[str]:
     yield f"## Application `{app.name}`"
     yield ""
     for capability in app.capabilities:
-        yield from _capability(capability, visibility)
+        yield from _capability(capability)
 
 
-def render_context(snapshot: IntrospectionSnapshot, visibility: DiscoveryVisibility) -> str:
+def render_context(snapshot: IntrospectionSnapshot) -> str:
     """Render the filtered snapshot as Markdown, saying what it is and is not."""
     lines = ["# Available capabilities", ""]
     provenance = f"Generated from `{snapshot.format}` version `{snapshot.version}`"
@@ -135,14 +126,9 @@ def render_context(snapshot: IntrospectionSnapshot, visibility: DiscoveryVisibil
     lines.append(_NOT_AUTHORIZATION)
     lines.append("")
 
-    withheld = sorted(field.value for field in DiscoveryField if not visibility.publishes(field))
+    withheld = snapshot.withheld_fields
     if withheld:
-        # A model should be able to tell "not declared" from "not shown", and
-        # it cannot infer that from an absent line.
-        lines.append(
-            "This view is partial. The following was not published and is "
-            f"absent rather than empty: {', '.join(withheld)}."
-        )
+        lines.append(f"This view is partial. The visibility policy withheld {', '.join(withheld)}.")
         lines.append("")
 
     if not snapshot.applications:
@@ -150,7 +136,7 @@ def render_context(snapshot: IntrospectionSnapshot, visibility: DiscoveryVisibil
         return "\n".join(lines)
 
     for app in snapshot.applications:
-        lines.extend(_app(app, visibility))
+        lines.extend(_app(app))
     while lines and not lines[-1]:
         lines.pop()
     return "\n".join(lines)
@@ -158,8 +144,7 @@ def render_context(snapshot: IntrospectionSnapshot, visibility: DiscoveryVisibil
 
 def run_context(arguments: argparse.Namespace) -> str | None:
     """Render the context, to stdout or to a file."""
-    view = resolve_view(arguments)
-    document = render_context(view.snapshot, view.visibility)
+    document = render_context(resolve_view(arguments))
     if arguments.output is None:
         return document
     write_document(

@@ -1256,8 +1256,14 @@ explorer = HttpExplorer(
 asgi = http.compile(app.compile(), explorer=explorer)
 ```
 
-`HttpExplorer` does not authorize invocation; it only filters what a viewer
-may see. The JSON discovery endpoint and third-party documentation providers
+Supply the original unfiltered snapshot. The current checkout rejects an
+already filtered source at startup. Explorer filters for each viewer and
+names the withheld groups on partial pages. It omits safety and transport
+claims when those facts are unavailable. See the
+[version 2 discovery contract](docs/CLI_SPEC.md#reading-snapshot-version-2).
+
+Viewing an operation grants no permission to invoke it.
+The JSON discovery endpoint and third-party documentation providers
 remain internal. `openapi_path` remains the legacy schema-only spelling and
 cannot be combined with `documentation`.
 
@@ -2233,6 +2239,12 @@ A stable name deprecated in `1.n` may not be removed before `2.0`. A
 deprecation includes a changelog entry, replacement and migration guidance.
 Security repairs may shorten this path only when the changelog records why
 without exposing embargoed details.
+
+The current checkout applies this exception to
+[introspection revision 2](docs/CLI_SPEC.md#reading-snapshot-version-2). Revision 1
+could present withheld risk and confirmation as safe defaults. Consumers
+must check the snapshot version and publication decision before interpreting
+metadata. Rebuild each viewer's snapshot from the unfiltered source.
 
 Adapters retain their own contracts: HTTP status/problem/SSE projections and
 MCP result projections must remain compatible inside their major line. A

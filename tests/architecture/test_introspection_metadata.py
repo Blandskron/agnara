@@ -76,6 +76,11 @@ IDENTITY_FIELDS = {
     (IntrospectionSnapshot, "format"),
     (IntrospectionSnapshot, "version"),
     (IntrospectionSnapshot, "filtered"),
+    # View provenance is the same on every descriptor regardless of which
+    # declarations exist. It never grants access to the named fields.
+    (IntrospectionSnapshot, "withheld_fields"),
+    (ApplicationDescriptor, "withheld_fields"),
+    (CapabilityDescriptor, "withheld_fields"),
 }
 
 #: Every remaining descriptor field, and the decision that publishes it.
@@ -205,7 +210,8 @@ def test_provenance_is_part_of_the_model_rather_than_a_surface_decision() -> Non
     assert document["version"] == INTROSPECTION_VERSION
     # Every surface renders from `json_data`, so none of them can drop these
     # without removing them here first.
-    assert {"format", "version", "filtered"} <= set(document)
+    assert {"format", "version", "filtered", "withheld_fields"} <= set(document)
+    assert document["withheld_fields"] == []
 
 
 def test_the_identity_only_posture_publishes_no_described_field() -> None:
