@@ -54,6 +54,11 @@ full history are available through Git tags and GitHub Releases.
   the effect before choosing a new key. See the
   [direct invocation guide](docs/API_DESIGN.md#when-a-write-is-uncertain) (#915).
 
+- Reject handlers that request `CapabilityInvoker` when binding HTTP routes,
+  MCP tools, A2A skills or event subscriptions. MCP and A2A also reject
+  streaming handlers before discovery. Keep nested calls on a direct
+  `CapabilityRuntime` and use HTTP SSE or WebSocket for streams (#919).
+
 - Link the package pages to GitHub. Their relative links were broken on PyPI
   (#914).
 

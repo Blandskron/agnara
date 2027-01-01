@@ -147,6 +147,11 @@ class _HTTPBindingPlan:
     ) -> _HTTPBindingPlan:
         if not isinstance(execution_plan, ExecutionPlan):
             raise _BindingDefinitionError("execution_plan must be an ExecutionPlan")
+        if execution_plan.capability_invoker_parameters:
+            raise _BindingDefinitionError(
+                f"capability {execution_plan.definition.id} requires CapabilityInvoker, "
+                "which HTTP routes do not supply"
+            )
         if (
             isinstance(max_body_bytes, bool)
             or not isinstance(max_body_bytes, int)

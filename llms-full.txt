@@ -613,6 +613,13 @@ All fourteen names are stable public API for the 1.x line. Their canonical
 import path is `agnara_http`; `agnara_http.composition` remains an
 implementation module, not a second supported import path.
 
+Ordinary routes require a complete result. Use `Http.sse` or
+`Http.websocket` for a capability declared with `streaming=True`. None of
+these routes supplies a `CapabilityInvoker`. In the current checkout,
+`Http.compile()` raises `HttpDefinitionError` if a routed handler requests
+one. Keep [nested calls](docs/API_DESIGN.md#nested-invocation) on a direct
+`CapabilityRuntime` and expose only compatible handlers.
+
 ##### A complete application
 
 ```python
@@ -1532,6 +1539,14 @@ server = build_mcp_server(
 This excerpt uses the application, dependency registry, container and mapper
 explicitly defined in the example. All Agnara imports use governed public
 paths. MCP stays an adapter rather than the meaning of a capability.
+
+Each tool must return a complete result without an injected
+`CapabilityInvoker`. In the current checkout, `mcp.compile()` freezes tool
+declarations. When binding those declarations to plans, `project_mcp_tools`,
+`McpToolInvoker` and `build_mcp_server` raise `McpToolDefinitionError` for a
+streaming handler or one that requests an invoker. This happens before the
+SDK can list the tool. You can still pass the application's full plan set
+when only a compatible subset is exposed.
 
 ##### Inspect discovery and outcomes
 
