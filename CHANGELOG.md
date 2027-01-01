@@ -37,6 +37,13 @@ full history are available through Git tags and GitHub Releases.
 - Link the package pages to GitHub. Their relative links were broken on PyPI
   (#914).
 
+- The [inbound event consumer](docs/EVENTS_INBOUND.md#diagnostics-and-shutdown)
+  now returns the latest 256 diagnostics by default. Set `diagnostic_limit`
+  to tune retention and use `on_diagnostic` for every settlement. The
+  consumer releases and records deliveries received during shutdown and
+  accepts mixed-case CloudEvents media types with an optional UTF-8 charset
+  (#921).
+
 ## [1.1.0] - 2026-12-28
 
 ### Security

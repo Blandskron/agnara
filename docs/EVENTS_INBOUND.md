@@ -63,6 +63,47 @@ and no batches) and maps every canonical outcome:
 If settlement fails, consumption stops immediately and raises
 `SettlementUncertaintyError` with redacted correlation metadata.
 
+### Delivery media type
+
+The current checkout compares the delivery's media type without regard to
+ASCII case. It accepts `application/cloudevents+json` alone or with one
+`charset=utf-8` parameter. For example, `Application/CloudEvents+JSON` and
+`application/cloudevents+json; Charset="UTF-8"` both work. A different
+charset, a repeated parameter or any other parameter produces
+`unsupported_content_type` and `reject` before invocation. The CloudEvents
+attribute `datacontenttype` inside the body must still be absent or exactly
+`application/json`.
+
+### Diagnostics and shutdown
+
+In the current checkout, `consume_inbound_events` returns a tuple of the
+latest 256 diagnostics in delivery order by default. Set `diagnostic_limit`
+to an integer from zero to `sys.maxsize` to change the limit. Zero returns
+an empty tuple.
+For a complete stream, pass a synchronous `on_diagnostic` callback. It
+receives each record after successful settlement, even with a zero limit.
+The host owns any storage the callback uses. A long-running host should
+forward records to a bounded sink.
+
+Set `stop_event` and await the consumer before closing the broker connection
+and then the container. A stop requested before the first receive leaves
+queued deliveries with the source. The consumer calls `stop_receiving()`
+and joins any outstanding receive. If that receive hands back a delivery
+before invocation starts, even during shutdown or cancellation, the
+consumer requests `release` once and records `stopped_before_entry`.
+The handler does not run.
+
+An invocation already in progress has `shutdown_seconds` to finish. Its
+result follows the table above. On expiry, the consumer cancels and joins
+the invocation before releasing the delivery and recording `cancelled`.
+Caller cancellation propagates after cleanup, so use the callback to
+observe settlements when no tuple returns. A failed release never produces
+a success record. If cancellation coincides with that failure, the
+`CancelledError` carries the `SettlementUncertaintyError` as its cause.
+Treat settlement uncertainty as a channel failure and allow for redelivery.
+Set timeouts on the host's broker operations. The shutdown budget covers
+the invocation, and cleanup waits for settlement before returning.
+
 ## Opt-in AsyncAPI 3.1.0 projection
 
 `project_asyncapi` filters out private exposures (`public_address=None` or

@@ -91,6 +91,7 @@ _wire_bodies = st.one_of(
 _content_types = st.one_of(
     st.none(),
     st.just(CLOUDEVENTS_JSON_CONTENT_TYPE),
+    st.just('Application/CloudEvents+JSON; Charset="UTF-8"'),
     st.just("application/json"),
     st.text(max_size=24),
 )
@@ -211,10 +212,12 @@ def test_draft07_translator_never_raises_unhandled_and_outputs_valid_schema(
         st.tuples(_wire_bodies, _content_types),
         min_size=1,
         max_size=5,
-    )
+    ),
+    extra_parameter=st.text(max_size=24),
 )
+@example(deliveries=[], extra_parameter=f"profile={SECRET}")
 def test_consumer_settles_every_adversarial_delivery_once_without_leaks(
-    deliveries: list[tuple[bytes, str | None]],
+    deliveries: list[tuple[bytes, str | None]], extra_parameter: str
 ) -> None:
     async def run() -> None:
         acquisitions = 0
@@ -249,6 +252,13 @@ def test_consumer_settles_every_adversarial_delivery_once_without_leaks(
         )
 
         batch = [_AdversarialDelivery(body, content_type) for body, content_type in deliveries]
+        valid = (
+            b'{"specversion":"1.0","id":"1","source":"/s",'
+            b'"type":"evt.fuzz.v1","data":{"value":"ok"}}'
+        )
+        media_type = 'Application/CloudEvents+JSON; Charset="UTF-8"'
+        batch.append(_AdversarialDelivery(valid, media_type))
+        batch.append(_AdversarialDelivery(valid, f"{media_type};{extra_parameter}"))
         before = asyncio.all_tasks()
         try:
             diagnostics: tuple[ConsumerDiagnostic, ...] = await consume_inbound_events(
@@ -263,6 +273,9 @@ def test_consumer_settles_every_adversarial_delivery_once_without_leaks(
 
         assert asyncio.all_tasks() == before
         assert len(diagnostics) == len(batch)
+        accepted, rejected = diagnostics[-2:]
+        assert (accepted.outcome, accepted.settlement) == ("success", "acknowledge")
+        assert (rejected.outcome, rejected.settlement) == ("unsupported_content_type", "reject")
         for item, diag in zip(batch, diagnostics, strict=True):
             assert len(item.settlements) == 1
             assert item.settlements[0] in {"acknowledge", "reject", "release"}
