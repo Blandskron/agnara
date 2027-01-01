@@ -2,7 +2,7 @@ from collections.abc import AsyncGenerator, AsyncIterator, Generator, Iterator
 
 import pytest
 
-from agnara.core.di.provider import ProviderType, Scope, provider
+from agnara.di import ProviderDefinition, ProviderType, Scope, provider
 
 
 def test_sync_function_provider():
@@ -67,3 +67,34 @@ def test_provider_missing_return_type():
         @provider()
         def bad_provider():
             return 1
+
+
+def _provide_int() -> int:
+    return 1
+
+
+@pytest.mark.parametrize("scope", list(Scope))
+def test_string_scope_is_normalized_to_the_enum_member(scope):
+    assert provider(scope=scope.value)(_provide_int).scope is scope
+    assert ProviderDefinition.from_callable(_provide_int, scope.value).scope is scope
+
+
+@pytest.mark.parametrize(
+    ("value", "error"),
+    [("SINGLETON", ValueError), ("invocation ", ValueError), (None, TypeError), (1, TypeError)],
+)
+def test_invalid_scope_is_rejected_at_declaration(value, error):
+    with pytest.raises(error, match="scope"):
+        provider(scope=value)
+    with pytest.raises(error, match="scope"):
+        ProviderDefinition.from_callable(_provide_int, value)
+    with pytest.raises(error, match="scope"):
+        ProviderDefinition(_provide_int, value, ProviderType.SYNC_FUNCTION, int)
+
+
+def test_forward_reference_inside_an_iterator_is_resolved():
+    def values() -> Iterator[int]:
+        yield 1
+
+    values.__annotations__["return"] = Iterator["int"]
+    assert provider()(values).return_type is int

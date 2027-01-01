@@ -113,6 +113,26 @@ def test_registry_bind_invalid():
         registry.bind(Database, plain_func)
 
 
+def test_registry_requires_explicit_replacement_and_preserves_the_original_on_error():
+    @provider()
+    def replacement() -> Database:
+        return Database()
+
+    registry = DIRegistry()
+    registry.bind(Database, provide_db)
+    for duplicate in (provide_db, replacement):
+        with pytest.raises(DefinitionError, match=r"Database.*replace=True"):
+            registry.bind(Database, duplicate)
+    invalid: Any = "false"
+    with pytest.raises(TypeError, match="replace"):
+        registry.bind(Database, replacement, replace=invalid)
+    with pytest.raises(TypeError, match="ProviderDefinition"):
+        registry.bind(Database, lambda: Database(), replace=True)
+    assert registry.get_provider(Database) is provide_db
+    registry.bind(Database, replacement, replace=True)
+    assert registry.get_provider(Database) is replacement
+
+
 def test_dependency_errors_are_definition_errors():
     """Graph compilation is a startup step, so its failures are declaration
     failures an application can catch as `AgnaraError` like every other."""

@@ -99,9 +99,30 @@ providers. Defaults do not make a provider parameter optional for DI: its
 annotated type must still be bound, and the resolved dependency overrides the
 default. Unreachable provider bindings are not traversed by that graph.
 
+### Binding changes in the current checkout
+
+In 1.1.0, a second binding silently replaced the first. This undocumented
+behaviour could change which resource a handler received based on import order.
+For 1.x, the checkout keeps the two-argument form for new bindings and adds a
+keyword-only opt-in for intentional replacement. A duplicate raises
+`DefinitionError` and preserves the original binding. To substitute a test
+pool, call `dependencies.bind(Pool, test_pool, replace=True)` with a provider
+definition **before** compiling plans or constructing the container.
+On 1.1.0, select the provider first and bind the type once.
+
+The checkout resolves a postponed return annotation, including the yielded
+type of a generator, when declaring the provider. Make the referenced types
+available in the callable's defining module at that point. An unresolved name
+raises `TypeError`. The explicit binding still selects the injected type.
+
 ## Choose the implemented lifetime
 
-Only `Scope.SINGLETON` and `Scope.INVOCATION` are implemented.
+Use `Scope.SINGLETON` or `Scope.INVOCATION` (the default). In the current
+checkout, `provider(scope=...)` also accepts their exact string values
+`"singleton"` and `"invocation"` and converts them to the enum members.
+Other strings raise `ValueError` and other types raise `TypeError` at
+declaration. Use the enum members on 1.1.0, where a string such as
+`"singleton"` accidentally selected invocation scope.
 
 | Scope | Reuse | Generator cleanup owner |
 | --- | --- | --- |
@@ -118,8 +139,8 @@ session within each call. The next call receives a fresh session.
 A singleton must only depend on other singletons. Compilation rejects a
 singleton that would capture an invocation resource, which might already be
 closed on later calls. Invocation providers can depend on singletons.
-Dependency cycles, unbound provider parameters and unresolved annotations also
-fail at startup with a `DefinitionError` subtype. Existing
+Dependency cycles, unbound provider parameters and unresolved parameter
+annotations fail at startup with a `DefinitionError` subtype. Existing
 [DI compiler tests](../tests/unit/di/test_compiler.py) exercise these graph diagnostics.
 
 For `functools.partial` wrappers of ordinary functions, bound methods or callable instances,
@@ -167,6 +188,25 @@ invocation does not close its shared pool. The application awaits
 `container.aclose()` in `finally`, after invocation work has finished, to
 release singleton resources. Drain owned calls before application shutdown;
 this example does not race shutdown with active invocations.
+
+### Final shutdown in the current checkout
+
+Drain calls and streams on the owning event loop before awaiting
+`container.aclose()`. A close attempt during an active resolution raises
+`InvocationError` without starting shutdown. Finish that work and retry.
+An overlapping close during teardown also raises `InvocationError`.
+
+Once shutdown starts, the container clears its cache and refuses every
+new `resolve_dependencies` entry with `InvocationError`, even for a handler
+without dependencies. Each singleton generator gets a separate cleanup
+attempt in reverse acquisition order. One failure propagates unchanged and
+multiple ordinary failures raise an `ExceptionGroup`. Cancellation propagates
+after the remaining attempts, with any other failures chained as its cause.
+An interrupted cleanup may leave external work unfinished.
+
+After shutdown returns or raises, another `aclose()` does nothing. Create a
+fresh container for a new application lifetime. See the
+[shutdown tests](../tests/unit/di/test_shutdown.py) for the failure paths.
 
 ## Cancel active work before closing the container
 
@@ -224,4 +264,3 @@ child cancellation. Negative proofs reject fabricated cancellation, extra
 resources, broken aliases and missing or reordered cleanup. Owner-cancellation
 preservation remains separate checkout-test evidence. See the
 [coverage matrix](INTEROPERABILITY.md#installed-candidate-wheel-guide-coverage).
-No runtime contract or dependency is changed.
