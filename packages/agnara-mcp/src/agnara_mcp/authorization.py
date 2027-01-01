@@ -110,7 +110,11 @@ class McpAuthorization:
             principal = self._mapper(identity)
             if not isinstance(principal, Principal) or isinstance(principal, AnonymousPrincipal):
                 raise TypeError("authenticated MCP mapper must return a non-anonymous Principal")
-            if not isinstance(principal.identity, str) or not principal.identity.strip():
+            # A mapper's custom subclass can replace the kernel initializer.
+            # Keep the existing fail-closed identity check for that case only.
+            if type(principal) is not Principal and (
+                not isinstance(principal.identity, str) or not str.strip(principal.identity)
+            ):
                 raise TypeError("authenticated MCP mapper returned an invalid principal identity")
             return principal
         except Exception as error:

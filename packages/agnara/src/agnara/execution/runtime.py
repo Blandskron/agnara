@@ -487,11 +487,16 @@ async def _execute(
     ) as dependencies:
         arguments.update(dependencies)
         arguments.update(dict.fromkeys(plan.context_parameters, context))
-        arguments.update(dict.fromkeys(plan.capability_invoker_parameters, capability_invoker))
-
-        result = plan.definition.handler(**arguments)
-        if inspect.isawaitable(result):
-            result = await result
+        if capability_invoker is not None:
+            arguments.update(dict.fromkeys(plan.capability_invoker_parameters, capability_invoker))
+            capability_invoker._activate()
+        try:
+            result = plan.definition.handler(**arguments)
+            if inspect.isawaitable(result):
+                result = await result
+        finally:
+            if capability_invoker is not None:
+                capability_invoker._expire()
         # Validation, dependency teardown and publication can all fail after
         # the handler returned. Only an acknowledged write clears this flag.
         if attempt is not None and not isinstance(result, Failure):
@@ -557,7 +562,7 @@ class CapabilityRuntime:
             plan,
             context,
             input_materializer=None,
-            capability_invoker=CapabilityInvoker(self, context),
+            capability_invoker=self._invoker_for(plan, context),
         )
 
     async def invoke_result[T](
@@ -572,12 +577,19 @@ class CapabilityRuntime:
             plan,
             context,
             input_materializer=input_materializer,
-            capability_invoker=CapabilityInvoker(self, context),
+            capability_invoker=self._invoker_for(plan, context),
         )
 
     async def aclose(self) -> None:
         """Close application-owned singleton dependencies."""
         await self._container.aclose()
+
+    def _invoker_for(
+        self, plan: ExecutionPlan, context: ExecutionContext
+    ) -> CapabilityInvoker | None:
+        if not plan.capability_invoker_parameters:
+            return None
+        return CapabilityInvoker(self, context)
 
     def _plan_for(self, context: ExecutionContext) -> ExecutionPlan:
         if not isinstance(context, ExecutionContext):
@@ -631,5 +643,5 @@ class CapabilityRuntime:
             plan,
             child,
             input_materializer=None,
-            capability_invoker=CapabilityInvoker(self, child),
+            capability_invoker=self._invoker_for(plan, child),
         )

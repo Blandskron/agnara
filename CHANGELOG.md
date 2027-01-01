@@ -5,6 +5,19 @@ full history are available through Git tags and GitHub Releases.
 
 ## [Unreleased]
 
+### Security
+
+- Validate verified actor names in `Principal` and freeze nested policy
+  facts at construction. This takes effect immediately because a missing
+  actor name or a change to shared facts can affect later authorization.
+  Pass a nonblank string, project custom objects to supported scalar
+  facts and move per-call writes to `ExecutionContext.state`. See the
+  [compatibility notes](docs/PUBLIC_API.md#canonical-spelling-and-authority)
+  for accepted metadata (#918).
+- Use the injected `CapabilityInvoker` inside its owning handler. Retaining
+  the invoker could previously start work with a finished parent's authority.
+  Late calls now return a conflict without starting a child (#918).
+
 ### Changed
 
 - [ROADMAP.md](ROADMAP.md) is now the only plan. It covers 2027 to 2030, states
