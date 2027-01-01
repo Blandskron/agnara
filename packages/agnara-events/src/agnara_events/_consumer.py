@@ -5,11 +5,13 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import math
+import sys
 import uuid
-from collections.abc import Callable
+from collections import deque
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, Protocol
+from typing import Protocol
 
 from agnara.di import DIContainer
 from agnara.execution import (
@@ -130,11 +132,36 @@ class _SettlementUncertaintyError(RuntimeError):
         )
 
 
-async def _cancel_and_join(task: asyncio.Task[Any]) -> None:
+async def _cancel_and_join[T](task: asyncio.Task[T]) -> T | None:
+    """Stop owned work and keep any result it hands back during cancellation."""
     if not task.done():
         task.cancel()
-    with contextlib.suppress(BaseException):
-        await task
+        # Wait for the child without swallowing cancellation of the consumer.
+        await asyncio.wait((task,))
+    if task.cancelled() or task.exception() is not None:
+        return None
+    return task.result()
+
+
+async def _finish_shutdown(
+    cleanup: Coroutine[object, object, None], interrupted: Exception | asyncio.CancelledError | None
+) -> None:
+    """Join one settlement before surfacing a stop failure or caller cancellation."""
+    task = asyncio.create_task(cleanup)
+    while not task.done():
+        try:
+            # Cancelling the waiter must never interrupt or repeat a broker operation.
+            await asyncio.wait((task,))
+        except asyncio.CancelledError as cancelled:
+            interrupted = cancelled
+    try:
+        task.result()
+    except Exception as error:
+        if isinstance(interrupted, asyncio.CancelledError):
+            raise interrupted from error
+        raise
+    if interrupted is not None:
+        raise interrupted
 
 
 async def _settle(
@@ -171,20 +198,38 @@ async def _consume_inbound_events(
     budgets: _ConsumerBudgets,
     stop_event: asyncio.Event,
     on_diagnostic: Callable[[_ConsumerDiagnostic], None] | None = None,
+    diagnostic_limit: int = 256,
     input_materializer: Callable[[TypeSchema, object], object] | None = materialize_json,
 ) -> tuple[_ConsumerDiagnostic, ...]:
-    """Run one serial inbound consumer until stopped, drained, or settlement fails."""
+    """Return the latest diagnostic_limit settlements in delivery order.
+
+    Set the limit to zero to retain none. The synchronous on_diagnostic
+    callback still observes each successful settlement as it happens.
+    """
     if not isinstance(binding, _CompiledEventBinding):
         raise TypeError("binding must be a _CompiledEventBinding")
     if not isinstance(container, DIContainer):
         raise TypeError("container must be a DIContainer")
     if not isinstance(budgets, _ConsumerBudgets):
         raise TypeError("budgets must be a _ConsumerBudgets")
+    if type(diagnostic_limit) is not int or not 0 <= diagnostic_limit <= sys.maxsize:
+        raise ValueError("diagnostic_limit must be a non-negative integer up to sys.maxsize")
 
     subscription_id = binding.exposure.subscription_id
-    diagnostics: list[_ConsumerDiagnostic] = []
+    diagnostics: deque[_ConsumerDiagnostic] = deque(maxlen=diagnostic_limit)
 
-    def record(correlation_id: str, outcome: str, action: _SettlementAction) -> None:
+    async def settle_and_record(
+        delivery: _Delivery, correlation_id: str, outcome: str, action: _SettlementAction
+    ) -> None:
+        await _settle(
+            delivery,
+            action,
+            correlation_id=correlation_id,
+            subscription_id=subscription_id,
+            outcome=outcome,
+        )
+        if diagnostic_limit == 0 and on_diagnostic is None:
+            return
         entry = _ConsumerDiagnostic(
             correlation_id=correlation_id,
             subscription_id=subscription_id,
@@ -195,41 +240,41 @@ async def _consume_inbound_events(
         if on_diagnostic is not None:
             on_diagnostic(entry)
 
+    async def release_pending(receive_task: asyncio.Task[_Delivery | None]) -> None:
+        # A source may finish receive() during stop_receiving() or return a
+        # delivery in response to cancellation. Only the joined result is final.
+        unstarted = await _cancel_and_join(receive_task)
+        if unstarted is not None:
+            await settle_and_record(
+                unstarted, uuid.uuid4().hex, "stopped_before_entry", _SettlementAction.RELEASE
+            )
+
     async def next_delivery() -> _Delivery | None:
         if stop_event.is_set():
             await source.stop_receiving()
             return None
         receive_task = asyncio.create_task(source.receive())
         stop_task = asyncio.create_task(stop_event.wait())
+        interrupted: Exception | asyncio.CancelledError | None = None
         try:
             done, _ = await asyncio.wait(
                 (receive_task, stop_task),
                 return_when=asyncio.FIRST_COMPLETED,
             )
-            if stop_event.is_set():
-                await _cancel_and_join(stop_task)
-                await source.stop_receiving()
-                if receive_task in done and not receive_task.cancelled():
-                    if receive_task.exception() is None:
-                        unstarted = receive_task.result()
-                        if unstarted is not None:
-                            await _settle(
-                                unstarted,
-                                _SettlementAction.RELEASE,
-                                correlation_id=uuid.uuid4().hex,
-                                subscription_id=subscription_id,
-                                outcome="stopped_before_entry",
-                            )
-                    return None
-                await _cancel_and_join(receive_task)
-                return None
+            await _cancel_and_join(stop_task)
+            if stop_task not in done and not stop_event.is_set():
+                return receive_task.result()
+        except asyncio.CancelledError as cancelled:
+            interrupted = cancelled
+            await _cancel_and_join(stop_task)
 
-            await _cancel_and_join(stop_task)
-            return await receive_task
-        except asyncio.CancelledError:
-            await _cancel_and_join(stop_task)
-            await _cancel_and_join(receive_task)
-            raise
+        try:
+            await source.stop_receiving()
+        except (Exception, asyncio.CancelledError) as error:
+            if interrupted is None:
+                interrupted = error
+        await _finish_shutdown(release_pending(receive_task), interrupted)
+        return None
 
     while True:
         delivery = await next_delivery()
@@ -244,14 +289,9 @@ async def _consume_inbound_events(
                 expected_type=binding.exposure.event_type,
             )
         except _EnvelopeError as error:
-            await _settle(
-                delivery,
-                _SettlementAction.REJECT,
-                correlation_id=correlation_id,
-                subscription_id=subscription_id,
-                outcome=error.category,
+            await settle_and_record(
+                delivery, correlation_id, error.category, _SettlementAction.REJECT
             )
-            record(correlation_id, error.category, _SettlementAction.REJECT)
             continue
 
         deadline = asyncio.get_running_loop().time() + budgets.attempt_seconds
@@ -275,42 +315,39 @@ async def _consume_inbound_events(
         )
         stop_wait = asyncio.create_task(stop_event.wait())
         stopped_during_attempt = False
-        cancelled_for_shutdown = False
+        interrupted: Exception | asyncio.CancelledError | None = None
         result = None
         try:
             done, _ = await asyncio.wait(
                 (invoke_task, stop_wait),
                 return_when=asyncio.FIRST_COMPLETED,
             )
-            if invoke_task in done:
-                await _cancel_and_join(stop_wait)
-                result = await invoke_task
-                if stop_event.is_set():
-                    stopped_during_attempt = True
+            await _cancel_and_join(stop_wait)
+            stopped_during_attempt = stop_wait in done or stop_event.is_set()
+            if stopped_during_attempt:
+                try:
                     await source.stop_receiving()
+                except Exception as error:
+                    # The source failed, but we still own this invocation and delivery.
+                    interrupted = error
+            if invoke_task in done:
+                result = await invoke_task
             else:
-                await _cancel_and_join(stop_wait)
-                stopped_during_attempt = True
-                await source.stop_receiving()
                 try:
                     async with asyncio.timeout(budgets.shutdown_seconds):
                         result = await invoke_task
                 except TimeoutError:
-                    cancelled_for_shutdown = True
-                    if not invoke_task.done():
-                        invoke_task.cancel()
-                    with contextlib.suppress(asyncio.CancelledError):
-                        await invoke_task
-        except asyncio.CancelledError:
+                    result = await _cancel_and_join(invoke_task)
+        except asyncio.CancelledError as cancelled:
+            interrupted = cancelled
             await _cancel_and_join(stop_wait)
-            await _cancel_and_join(invoke_task)
-            with contextlib.suppress(Exception):
-                await source.stop_receiving()
-            with contextlib.suppress(Exception):
-                await delivery.release()
-            raise
+            result = await _cancel_and_join(invoke_task)
+            if not stopped_during_attempt:
+                stopped_during_attempt = True
+                with contextlib.suppress(Exception):
+                    await source.stop_receiving()
 
-        if cancelled_for_shutdown:
+        if result is None:
             outcome = "cancelled"
             action = _SettlementAction.RELEASE
         elif isinstance(result, Failure):
@@ -321,16 +358,10 @@ async def _consume_inbound_events(
             outcome = "success"
             action = _SettlementAction.ACKNOWLEDGE
 
-        await _settle(
-            delivery,
-            action,
-            correlation_id=correlation_id,
-            subscription_id=subscription_id,
-            outcome=outcome,
-        )
-        record(correlation_id, outcome, action)
-
+        settlement = settle_and_record(delivery, correlation_id, outcome, action)
         if stopped_during_attempt:
+            await _finish_shutdown(settlement, interrupted)
             break
+        await settlement
 
     return tuple(diagnostics)

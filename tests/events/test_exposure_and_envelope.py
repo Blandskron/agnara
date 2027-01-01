@@ -217,6 +217,53 @@ def test_decode_cloudevent_preserves_exact_integer_and_ignores_extensions() -> N
     assert "scope" not in decoded.data
 
 
+@pytest.mark.parametrize(
+    "content_type",
+    [
+        "Application/CloudEvents+JSON",
+        "application/cloudevents+json; charset=utf-8",
+        ' APPLICATION/CLOUDEVENTS+JSON\t;\tCharset="UTF-8" ',
+        "application/cloudevents+json;CHARSET = UtF-8",
+    ],
+)
+def test_decode_cloudevent_accepts_equivalent_delivery_types(content_type: str) -> None:
+    decoded = _decode_cloudevent(
+        _make_event_bytes(), content_type, expected_type="example.inventory.snapshot.v1"
+    )
+    assert decoded.event_id == "evt-1"
+
+
+@pytest.mark.parametrize(
+    "content_type",
+    [
+        "application/cloudevents+json;",
+        "application/cloudevents+json; charset",
+        "application/cloudevents+json; charset=latin-1",
+        'application/cloudevents+json; charset="utf-8',
+        "application/cloudevents+json; charset='utf-8'",
+        "application/cloudevents+json; charset=utf-8; CHARSET=utf-8",
+        "application/cloudevents+json; profile=secret",
+        "application/cloudevents+json; charset=utf-8; profile=secret",
+        "application/cloudevents+json; charset=utf-8\r\n",
+        "application/cloudevents+json;\x00charset=utf-8",
+        "application/cloudevent\u017f+json",
+    ],
+)
+def test_decode_cloudevent_refuses_bad_delivery_types_before_parsing(content_type: str) -> None:
+    with pytest.raises(_EnvelopeError, match=r"^unsupported_content_type$"):
+        _decode_cloudevent(b"\xff", content_type, expected_type="example.inventory.snapshot.v1")
+
+
+@pytest.mark.parametrize("inner_type", ["Application/JSON", "application/json; charset=utf-8"])
+def test_decode_cloudevent_retains_exact_data_content_type(inner_type: str) -> None:
+    with pytest.raises(_EnvelopeError, match=r"^unsupported_datacontenttype$"):
+        _decode_cloudevent(
+            _make_event_bytes({"datacontenttype": inner_type}),
+            "application/cloudevents+json; charset=utf-8",
+            expected_type="example.inventory.snapshot.v1",
+        )
+
+
 def test_decode_cloudevent_body_size_boundary_65536() -> None:
     prefix = b'{"specversion":"1.0","id":"1","source":"/s","type":"e.v1","data":{"pad":"'
     suffix = b'"}}'

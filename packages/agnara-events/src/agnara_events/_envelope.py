@@ -151,6 +151,22 @@ def _is_valid_uri_reference(value: object) -> bool:
     return True
 
 
+def _supports_content_type(value: str | None) -> bool:
+    """Accept the structured media type with at most one UTF-8 charset."""
+    if not isinstance(value, str) or not value.isascii():
+        return False
+    media_type, separator, parameters = value.partition(";")
+    if media_type.strip(" \t").lower() != CLOUDEVENTS_JSON_CONTENT_TYPE:
+        return False
+    if not separator:
+        return True
+    name, _, charset = parameters.partition("=")
+    return name.strip(" \t").lower() == "charset" and charset.strip(" \t").lower() in (
+        "utf-8",
+        '"utf-8"',
+    )
+
+
 def _decode_cloudevent(
     body: bytes,
     content_type: str | None,
@@ -160,7 +176,7 @@ def _decode_cloudevent(
     max_depth: int = MAX_JSON_DEPTH,
 ) -> _DecodedCloudEvent:
     """Decode one structured CloudEvents 1.0 JSON message matching ``expected_type``."""
-    if content_type != CLOUDEVENTS_JSON_CONTENT_TYPE:
+    if not _supports_content_type(content_type):
         raise _EnvelopeError("unsupported_content_type")
 
     parsed = _parse_strict_json(body, max_bytes=max_bytes, max_depth=max_depth)
