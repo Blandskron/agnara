@@ -5,6 +5,19 @@ full history are available through Git tags and GitHub Releases.
 
 ## [Unreleased]
 
+### Security
+
+- Validate verified actor names in `Principal` and freeze nested policy
+  facts at construction. This takes effect immediately because a missing
+  actor name or a change to shared facts can affect later authorization.
+  Pass a nonblank string, project custom objects to supported scalar
+  facts and move per-call writes to `ExecutionContext.state`. See the
+  [compatibility notes](docs/PUBLIC_API.md#canonical-spelling-and-authority)
+  for accepted metadata (#918).
+- Use the injected `CapabilityInvoker` inside its owning handler. Retaining
+  the invoker could previously start work with a finished parent's authority.
+  Late calls now return a conflict without starting a child (#918).
+
 ### Changed
 
 - [ROADMAP.md](ROADMAP.md) is now the only plan. It covers 2027 to 2030, states
@@ -21,6 +34,13 @@ full history are available through Git tags and GitHub Releases.
   published 1.1.0 API. The loader still accepts 1.0.3 and 1.0.4 snapshots (#914).
 
 ### Fixed
+
+- Make container shutdown final even if a singleton teardown fails. Drain
+  calls before closing and create a new container to restart. Providers now
+  resolve postponed return types and validate scopes. To replace a provider
+  intentionally, use `DIRegistry.bind(..., replace=True)` before compilation.
+  A second binding used to overwrite the first silently. See the
+  [dependency guide](docs/DEPENDENCIES.md) for 1.x migration details (#917).
 
 - Check JSON fields before running dataclass constructors. Invalid field
   types now report the input path, and a mismatched union member no longer
