@@ -40,7 +40,14 @@ def test_actual_guide_passes_repeatedly_without_mutating_publications(demonstrat
 
 @pytest.mark.parametrize("view", VIEWS)
 @pytest.mark.parametrize(
-    "field,value", [("format", "wrong"), ("filtered", 1), ("transports", ["wrong"])]
+    "field,value",
+    [
+        ("format", "wrong"),
+        ("version", "1"),
+        ("filtered", 1),
+        ("transports", ["wrong"]),
+        ("withheld_fields", []),
+    ],
 )
 def test_changed_publication_metadata_is_rejected(demonstrated, view, field, value) -> None:
     changed = clone(demonstrated)
@@ -72,10 +79,29 @@ def test_reader_internal_leaks_and_contract_changes_are_rejected(demonstrated, c
         validate(changed)
 
 
-@pytest.mark.parametrize("field", ["description", "inputs", "scopes", "exposures"])
-def test_identity_only_metadata_is_rejected(demonstrated, field) -> None:
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("description", None),
+        ("inputs", []),
+        ("scopes", []),
+        ("exposures", []),
+        ("transports", []),
+        ("risk", "low"),
+        ("confirmation", "never"),
+        ("idempotency", "unknown"),
+    ],
+)
+def test_identity_only_placeholders_are_rejected(demonstrated, field, value) -> None:
     changed = clone(demonstrated)
-    changed["documents"]["identity_only"]["applications"][0]["capabilities"][1][field] = "leaked"
+    changed["documents"]["identity_only"]["applications"][0]["capabilities"][1][field] = value
+    with pytest.raises(AssertionError):
+        validate(changed)
+
+
+def test_missing_withheld_marker_is_rejected_even_for_empty_publications(demonstrated) -> None:
+    changed = clone(demonstrated)
+    del changed["documents"]["disabled"]["withheld_fields"]
     with pytest.raises(AssertionError):
         validate(changed)
 
@@ -124,9 +150,7 @@ def test_serialization_aliases_are_rejected_before_mutation(demonstrated, case) 
     changed = clone(demonstrated)
     documents = changed["documents"]
     if case == "publications":
-        documents["reader"]["applications"][0]["providers"] = documents["anonymous"][
-            "applications"
-        ][0]["providers"]
+        documents["reader"]["withheld_fields"] = documents["anonymous"]["withheld_fields"]
     else:
         changed["views"]["reader"] = SimpleNamespace(
             filtered=True, json_data=lambda: documents["reader"]

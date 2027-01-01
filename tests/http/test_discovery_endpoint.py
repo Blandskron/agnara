@@ -10,14 +10,16 @@ from typing import Any
 
 import pytest
 
-from agnara import Agnara
+from agnara import Agnara, Risk
 from agnara.core.di import DIRegistry
 from agnara.execution import ExecutionPlan
 from agnara.introspection import (
+    DiscoveryField,
     DiscoveryVisibility,
     IntrospectionSnapshot,
     ScopeVisible,
     describe_app,
+    filter_snapshot,
     snapshot,
 )
 from agnara.policy import Principal
@@ -36,7 +38,9 @@ def built() -> IntrospectionSnapshot:
     app = Agnara("billing")
     registry = DIRegistry()
 
-    @app.capability(scopes={"billing:write"}, description="Refund a captured payment.")
+    @app.capability(
+        scopes={"billing:write"}, description="Refund a captured payment.", risk=Risk.CRITICAL
+    )
     def refund(payment_id: str) -> str:
         return "refunded"
 
@@ -206,6 +210,16 @@ def test_an_invalid_route_is_refused(overrides: dict[str, Any]) -> None:
         route(**overrides)
 
 
+def test_discovery_requires_an_unfiltered_source_for_each_viewer() -> None:
+    restricted = filter_snapshot(
+        built(),
+        DiscoveryVisibility.identity_only(ScopeVisible()),
+        Principal("viewer", scopes={"billing:write"}),
+    )
+    with pytest.raises(_DiscoveryDefinitionError, match="unfiltered"):
+        route(snapshot=restricted)
+
+
 # --- serving ---------------------------------------------------------------
 
 
@@ -219,12 +233,36 @@ def test_an_identified_viewer_receives_the_filtered_snapshot() -> None:
     assert headers[b"content-type"] == b"application/json"
     assert headers[b"content-length"] == str(len(body)).encode("ascii")
     assert payload["format"] == "agnara-introspection"
+    assert payload["version"] == "2"
     assert payload["filtered"] is True
+    assert "safety" not in payload["withheld_fields"]
+    assert [item["risk"] for item in payload["applications"][0]["capabilities"]] == [
+        "critical",
+        "low",
+    ]
     assert [item["id"] for item in payload["applications"][0]["capabilities"]] == [
         "billing.refund",
         "billing.health",
     ]
     assert fallback.paths == []
+
+
+def test_withheld_safety_is_absent_for_critical_and_default_risk_capabilities() -> None:
+    visibility = DiscoveryVisibility(ScopeVisible(), (DiscoveryField.DESCRIPTION,))
+    served, _ = dispatcher(route(visibility=visibility))
+    status, _, body = request(served)
+    assert status == 200
+    payload = document(body)
+    assert payload["withheld_fields"] == sorted(
+        field.value for field in DiscoveryField if field is not DiscoveryField.DESCRIPTION
+    )
+    assert "transports" not in payload
+    app = payload["applications"][0]
+    assert set(app) == {"name", "capabilities"}
+    assert app["capabilities"] == [
+        {"id": "billing.refund", "description": "Refund a captured payment."},
+        {"id": "billing.health", "description": "Report service health."},
+    ]
 
 
 def test_the_document_is_filtered_for_the_requesting_viewer() -> None:

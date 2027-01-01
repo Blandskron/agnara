@@ -498,12 +498,12 @@ class HttpDocumentation:
 
 @dataclass(frozen=True, slots=True)
 class HttpExplorer:
-    """Publish the read-only Explorer from an authorized filtered snapshot.
+    """Publish the read-only Explorer after filtering for each viewer.
 
     Explorer is deliberately separate from OpenAPI documentation. The caller
-    supplies the protocol-neutral snapshot, its visibility policy and the
-    application's principal resolver; this adapter never infers identity from
-    HTTP headers and viewing never authorizes invocation.
+    supplies an unfiltered protocol-neutral snapshot, its visibility policy and
+    the application's principal resolver. The adapter never infers identity
+    from HTTP headers and viewing never authorizes invocation.
     """
 
     snapshot: IntrospectionSnapshot

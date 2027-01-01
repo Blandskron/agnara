@@ -3,13 +3,8 @@
 Human output may evolve; the JSON form is the stable contract. Even so, this
 renderer follows two rules that are not cosmetic.
 
-It never invents. Most withheld fields are simply absent from the snapshot and
-print as nothing. Risk, confirmation and idempotency are the exception: a
-descriptor always carries a value for them, so a withheld one arrives as the
-declared default and would read as a fact. The renderer therefore takes the
-visibility decision that produced the snapshot and omits what that decision
-did not publish, then names the withheld fields once so a reader knows the
-view is partial.
+It never invents. The filtered snapshot names the withheld fields. Report
+those names once and omit any claims that would depend on them.
 
 It never decorates. `docs/CLI_SPEC.md` requires no ANSI, and a terminal is not
 the only consumer of a text stream.
@@ -24,7 +19,6 @@ from agnara.introspection import (
     ApplicationDescriptor,
     CapabilityDescriptor,
     DiscoveryField,
-    DiscoveryVisibility,
     IntrospectionSnapshot,
 )
 
@@ -57,16 +51,12 @@ def schema_summary(schema: str) -> str:
     return "schema"
 
 
-def _capability(
-    capability: CapabilityDescriptor,
-    depth: int,
-    visibility: DiscoveryVisibility,
-) -> Iterable[str]:
+def _capability(capability: CapabilityDescriptor, depth: int) -> Iterable[str]:
     yield _line(depth, capability.id)
     if capability.description:
         yield _line(depth + 1, capability.description)
 
-    if visibility.publishes(DiscoveryField.SAFETY):
+    if DiscoveryField.SAFETY not in capability.withheld_fields:
         safety = [
             f"risk {capability.risk}",
             f"confirmation {capability.confirmation}",
@@ -99,12 +89,13 @@ def _capability(
             yield _line(depth + 2, f"{exposure.transport}: {exposure.name}")
 
 
-def _app(app: ApplicationDescriptor, depth: int, visibility: DiscoveryVisibility) -> Iterable[str]:
-    transports = ", ".join(app.transports) if app.transports else "none published"
+def _app(app: ApplicationDescriptor, depth: int) -> Iterable[str]:
     count = len(app.capabilities)
     noun = "capability" if count == 1 else "capabilities"
     yield _line(depth, f"app {app.name} ({count} {noun})")
-    yield _line(depth + 1, f"transports: {transports}")
+    if DiscoveryField.EXPOSURES not in app.withheld_fields:
+        transports = ", ".join(app.transports) if app.transports else "none published"
+        yield _line(depth + 1, f"transports: {transports}")
     if app.providers:
         yield _line(depth + 1, "providers:")
         for item in app.providers:
@@ -113,14 +104,11 @@ def _app(app: ApplicationDescriptor, depth: int, visibility: DiscoveryVisibility
             yield _line(depth + 2, f"{item.provides.name}: {item.scope} {item.kind}{suffix}")
     yield ""
     for capability in app.capabilities:
-        yield from _capability(capability, depth + 1, visibility)
+        yield from _capability(capability, depth + 1)
         yield ""
 
 
-def render_snapshot(
-    snapshot: IntrospectionSnapshot,
-    visibility: DiscoveryVisibility,
-) -> str:
+def render_snapshot(snapshot: IntrospectionSnapshot) -> str:
     """Render a filtered snapshot, or say plainly that nothing is visible.
 
     An empty result is a legitimate answer, not an error: the viewer may
@@ -133,7 +121,7 @@ def render_snapshot(
     if not snapshot.filtered:
         header = f"{header} (unfiltered)"
     lines = [header]
-    withheld = sorted(field.value for field in DiscoveryField if not visibility.publishes(field))
+    withheld = snapshot.withheld_fields
     if withheld:
         lines.append(f"withheld: {', '.join(withheld)}")
     lines.append("")
@@ -141,7 +129,7 @@ def render_snapshot(
         lines.append("No capabilities are visible.")
         return "\n".join(lines)
     for app in snapshot.applications:
-        lines.extend(_app(app, 0, visibility))
+        lines.extend(_app(app, 0))
     while lines and not lines[-1]:
         lines.pop()
     return "\n".join(lines)

@@ -204,9 +204,8 @@ def _document(title: str, body: Iterable[str]) -> bytes:
     return "\n".join((*head, *body, "</main>", "</body>", "</html>", "")).encode("utf-8")
 
 
-def _withheld(visibility: DiscoveryVisibility) -> list[str]:
+def _withheld(names: tuple[str, ...]) -> list[str]:
     """Say what was not published, so absence is legible as withholding."""
-    names = sorted(field.value for field in DiscoveryField if not visibility.publishes(field))
     if not names:
         return []
     return [
@@ -242,19 +241,16 @@ def _app_path(base_path: str, name: str) -> str:
 def _app_section(base_path: str, app: ApplicationDescriptor) -> Iterable[str]:
     heading = _link(_app_path(base_path, app.name), f"Application {app.name}")
     yield f"<h2>{heading}</h2>"
-    transports = ", ".join(app.transports) if app.transports else "none published"
-    yield f"<p>Transports: {escape(transports)}</p>"
+    if DiscoveryField.EXPOSURES not in app.withheld_fields:
+        transports = ", ".join(app.transports) if app.transports else "none published"
+        yield f"<p>Transports: {escape(transports)}</p>"
     yield "<ul>"
     for capability in app.capabilities:
         yield _capability_summary(base_path, capability)
     yield "</ul>"
 
 
-def _render_index(
-    base_path: str,
-    snapshot: IntrospectionSnapshot,
-    visibility: DiscoveryVisibility,
-) -> bytes:
+def _render_index(base_path: str, snapshot: IntrospectionSnapshot) -> bytes:
     title = "Agnara Explorer"
     body: list[str] = [f"<h1>{escape(title)}</h1>"]
     provenance = f"{snapshot.format} version {snapshot.version}"
@@ -262,9 +258,10 @@ def _render_index(
         provenance = f"{provenance} — project {snapshot.project}"
     body.append(f"<p>{escape(provenance)}</p>")
     body.extend(_not_authorization())
-    body.extend(_withheld(visibility))
-    transports = ", ".join(snapshot.transports) if snapshot.transports else "none published"
-    body.append(f"<p>Transport availability: {escape(transports)}</p>")
+    body.extend(_withheld(snapshot.withheld_fields))
+    if DiscoveryField.EXPOSURES not in snapshot.withheld_fields:
+        transports = ", ".join(snapshot.transports) if snapshot.transports else "none published"
+        body.append(f"<p>Transport availability: {escape(transports)}</p>")
     if not snapshot.applications:
         body.append("<p>No capabilities are visible to you.</p>")
         return _document(title, body)
@@ -281,7 +278,6 @@ def _capability_body(
     base_path: str,
     app: ApplicationDescriptor,
     capability: CapabilityDescriptor,
-    visibility: DiscoveryVisibility,
 ) -> list[str]:
     body: list[str] = [f"<h1>{escape(capability.id)}</h1>"]
     owner = _link(_app_path(base_path, app.name), f"Application {app.name}")
@@ -289,25 +285,26 @@ def _capability_body(
     if capability.description:
         body.append(f"<p>{escape(capability.description)}</p>")
     body.extend(_not_authorization())
-    body.extend(_withheld(visibility))
+    body.extend(_withheld(capability.withheld_fields))
 
-    body.append("<h2>Facts</h2>")
-    body.append("<dl>")
-    if visibility.publishes(DiscoveryField.SAFETY):
-        body.append(_definition("Risk", capability.risk))
-        body.append(_definition("Confirmation", capability.confirmation))
-        body.append(_definition("Idempotency", capability.idempotency))
+    facts: list[str] = []
+    if DiscoveryField.SAFETY not in capability.withheld_fields:
+        for term, value in (
+            ("Risk", capability.risk),
+            ("Confirmation", capability.confirmation),
+            ("Idempotency", capability.idempotency),
+        ):
+            if value is not None:
+                facts.append(_definition(term, value))
     if capability.effects:
-        body.append(_definition("Effects", ", ".join(capability.effects)))
+        facts.append(_definition("Effects", ", ".join(capability.effects)))
     if capability.scopes:
-        body.append(_definition("Required scopes", ", ".join(capability.scopes)))
-    body.append(
-        _definition(
-            "Transports",
-            ", ".join(capability.transports) if capability.transports else "none published",
-        )
-    )
-    body.append("</dl>")
+        facts.append(_definition("Required scopes", ", ".join(capability.scopes)))
+    if DiscoveryField.EXPOSURES not in capability.withheld_fields:
+        transports = ", ".join(capability.transports) if capability.transports else "none published"
+        facts.append(_definition("Transports", transports))
+    if facts:
+        body.extend(("<h2>Facts</h2>", "<dl>", *facts, "</dl>"))
 
     if capability.inputs:
         body.append("<h2>Inputs</h2>")
@@ -315,7 +312,7 @@ def _capability_body(
         for item in capability.inputs:
             body.extend(_input_view(item))
         body.append("</ul>")
-    elif visibility.publishes(DiscoveryField.INPUTS):
+    elif DiscoveryField.INPUTS not in capability.withheld_fields:
         body.append("<h2>Inputs</h2><p>This capability takes no inputs.</p>")
 
     if capability.exposures:
@@ -401,7 +398,6 @@ def _input_view(item: InputDescriptor) -> Iterable[str]:
 def _render_app(
     base_path: str,
     snapshot: IntrospectionSnapshot,
-    visibility: DiscoveryVisibility,
     name: str,
 ) -> bytes | None:
     """Render one application, or ``None`` when this viewer has no such page."""
@@ -412,9 +408,10 @@ def _render_app(
         body: list[str] = [f"<h1>{escape(title)}</h1>"]
         body.append(f"<p>{_link(base_path, 'Back to the index')}</p>")
         body.extend(_not_authorization())
-        body.extend(_withheld(visibility))
-        transports = ", ".join(app.transports) if app.transports else "none published"
-        body.append(f"<p>Transports: {escape(transports)}</p>")
+        body.extend(_withheld(app.withheld_fields))
+        if DiscoveryField.EXPOSURES not in app.withheld_fields:
+            transports = ", ".join(app.transports) if app.transports else "none published"
+            body.append(f"<p>Transports: {escape(transports)}</p>")
 
         body.append("<h2>Capabilities</h2>")
         body.append("<ul>")
@@ -433,7 +430,7 @@ def _render_app(
                     f"{escape(provider.scope)} {escape(provider.kind)}{escape(suffix)}</li>"
                 )
             body.append("</ul>")
-        elif visibility.publishes(DiscoveryField.PROVIDERS):
+        elif DiscoveryField.PROVIDERS not in app.withheld_fields:
             body.append("<h2>Providers</h2><p>This application binds no providers.</p>")
         return _document(title, body)
     return None
@@ -442,7 +439,6 @@ def _render_app(
 def _render_capability(
     base_path: str,
     snapshot: IntrospectionSnapshot,
-    visibility: DiscoveryVisibility,
     capability_id: str,
 ) -> bytes | None:
     """Render one capability, or ``None`` when this viewer has no such page."""
@@ -451,7 +447,7 @@ def _render_capability(
             if capability.id == capability_id:
                 return _document(
                     capability.id,
-                    _capability_body(base_path, app, capability, visibility),
+                    _capability_body(base_path, app, capability),
                 )
     return None
 
@@ -512,7 +508,7 @@ class _ExplorerDispatcher:
         )
         rendered_base = _mounted_base(base, scope)
         if path == base:
-            body = _render_index(rendered_base, document, self._explorer.discovery.visibility)
+            body = _render_index(rendered_base, document)
         else:
             body = self._subpage(rendered_base, document, path)
         if body is None:
@@ -552,12 +548,11 @@ class _ExplorerDispatcher:
         application marker are an application. Anything else has no page,
         which is the same answer as a capability withheld from this viewer.
         """
-        visibility = self._explorer.discovery.visibility
         segments = path[len(self._explorer.prefix) :].split("/")
         if len(segments) == 1 and segments[0]:
-            return _render_capability(base, document, visibility, segments[0])
+            return _render_capability(base, document, segments[0])
         if len(segments) == 2 and segments[0] == _APP_SEGMENT and segments[1]:
-            return _render_app(base, document, visibility, segments[1])
+            return _render_app(base, document, segments[1])
         return None
 
     def _page(self, body: bytes) -> _SerializedResponse:

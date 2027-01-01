@@ -10,18 +10,18 @@ from pathlib import Path
 from typing import Any
 
 from agnara.execution import Failure, FailureCode, Success
-from agnara.introspection import INTROSPECTION_FORMAT, INTROSPECTION_VERSION
+from agnara.introspection import INTROSPECTION_FORMAT, INTROSPECTION_VERSION, DiscoveryField
 
-VIEWS = {
+VIEWS: dict[str, tuple[list[str], list[str] | None]] = {
     "anonymous": (["health"], ["http"]),
     "reader": (["health", "lookup"], ["http", "mcp"]),
-    "identity_only": (["health", "lookup"], []),
-    "disabled": ([], []),
+    "identity_only": (["health", "lookup"], None),
+    "disabled": ([], None),
     "listed_without_authority": (["health", "lookup", "refresh"], ["http", "mcp"]),
 }
 
 
-def expected_document(names: list[str], transports: list[str], *, identity: bool) -> dict:
+def expected_document(names: list[str], transports: list[str] | None) -> dict:
     descriptions = {
         "health": "Report catalog health.",
         "lookup": "Read one catalog item.",
@@ -29,48 +29,42 @@ def expected_document(names: list[str], transports: list[str], *, identity: bool
     }
     capabilities = []
     for name in names:
+        if transports is None:
+            capabilities.append({"id": f"catalog.{name}"})
+            continue
         transport = "http" if name == "health" else "mcp"
         capabilities.append(
             {
                 "id": f"catalog.{name}",
-                "description": None if identity else descriptions[name],
+                "description": descriptions[name],
                 "effects": [],
-                "scopes": ["catalog:read"] if name == "lookup" and not identity else [],
+                "scopes": ["catalog:read"] if name == "lookup" else [],
                 "risk": "low",
                 "confirmation": "never",
                 "idempotency": "unknown",
                 "inputs": [{"name": "sku", "required": True, "schema": {"type": "string"}}]
-                if name == "lookup" and not identity
+                if name == "lookup"
                 else [],
-                "dependencies": [],
-                "policies": [],
-                "exposures": []
-                if identity
-                else [
+                "exposures": [
                     {
                         "transport": transport,
                         "name": "GET /health" if name == "health" else f"catalog.{name}",
-                        "detail": {},
                     }
                 ],
-                "transports": [] if identity else [transport],
+                "transports": [transport],
             }
         )
+    availability = {} if transports is None else {"transports": transports}
     return {
         "format": INTROSPECTION_FORMAT,
         "version": INTROSPECTION_VERSION,
         "filtered": True,
         "project": None,
-        "transports": transports,
-        "applications": [
-            {
-                "name": "catalog",
-                "transports": transports,
-                "apps": [],
-                "capabilities": capabilities,
-                "providers": [],
-            }
-        ]
+        "withheld_fields": sorted(field.value for field in DiscoveryField)
+        if transports is None
+        else ["apps", "dependencies", "exposure_detail", "policies", "providers", "type_modules"],
+        **availability,
+        "applications": [{"name": "catalog", "capabilities": capabilities, **availability}]
         if names
         else [],
     }
@@ -95,6 +89,7 @@ def container_ids(value: Any) -> set[int]:
 
 def validate(demo: Any) -> None:
     source = demo["source"]
+    assert source.version == INTROSPECTION_VERSION == "2"
     assert source.filtered is False and len(source.applications) == 1
     app = source.applications[0]
     assert app.name == "catalog"
@@ -116,10 +111,7 @@ def validate(demo: Any) -> None:
     }
     documents, views = demo["documents"], demo["views"]
     assert list(documents) == list(views) == list(VIEWS)
-    expected = {
-        name: expected_document(names, transports, identity=name == "identity_only")
-        for name, (names, transports) in VIEWS.items()
-    }
+    expected = {name: expected_document(*spec) for name, spec in VIEWS.items()}
     assert canonical(documents) == canonical(expected)
     source_before = source.json_data()
     fresh = {name: view.json_data() for name, view in views.items()}
@@ -132,9 +124,8 @@ def validate(demo: Any) -> None:
         assert owned.isdisjoint(identifiers), "publication containers are shared"
         owned.update(identifiers)
     fresh["reader"]["applications"][0]["capabilities"][1]["inputs"][0]["schema"]["type"] = "forged"
-    fresh["reader"]["applications"][0]["capabilities"][1]["exposures"][0]["detail"]["surface"] = (
-        "forged"
-    )
+    fresh["reader"]["applications"][0]["capabilities"][1]["exposures"][0]["name"] = "forged"
+    fresh["reader"]["withheld_fields"].clear()
     fresh["anonymous"]["applications"].clear()
     assert canonical(source.json_data()) == canonical(source_before)
     assert canonical(documents) == canonical(expected)

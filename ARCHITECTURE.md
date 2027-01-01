@@ -531,16 +531,21 @@ The snapshot is a safe projection, not a dump of runtime objects. Publication
 policy removes private capabilities, sensitive dependency/policy details,
 secrets and unsafe examples before serialization.
 
-An empty filtered snapshot has the following wire shape. Run
+An empty snapshot filtered with `DiscoveryVisibility.identity_only` has the
+following wire shape. Run
 [the introspection example](examples/introspection.py) for populated viewer profiles.
 
 ```json
 {
   "format": "agnara-introspection",
-  "version": "1",
+  "version": "2",
   "filtered": true,
+  "withheld_fields": [
+    "apps", "dependencies", "description", "effects", "exposure_detail",
+    "exposures", "inputs", "policies", "providers", "safety", "scopes",
+    "type_modules"
+  ],
   "project": null,
-  "transports": [],
   "applications": []
 }
 ```
@@ -548,8 +553,12 @@ An empty filtered snapshot has the following wire shape. Run
 `agnara.introspection` implements this contract: frozen slotted descriptors
 whose fields are names, declared metadata and canonical JSON text, built from
 a compiled application by `describe_app` and assembled by `snapshot`. The
-format is `agnara-introspection`. Its first stable revision is `"1"`,
-independent of the package version. See the [descriptor contract](packages/agnara/src/agnara/introspection/descriptors.py).
+format is `agnara-introspection`. Its version is independent of the package
+version. Revision `"2"` records the publication decision once in
+`withheld_fields` and omits the corresponding values throughout the document.
+The list depends only on the selected field groups, even for an empty result.
+See the [consumer migration](docs/CLI_SPEC.md#reading-snapshot-version-2)
+and [descriptor contract](packages/agnara/src/agnara/introspection/descriptors.py).
 
 Exposures are derived from the frozen exposure registry rather than described
 a second time: `describe_app(..., exposures=<registry>)` reads the compiled

@@ -139,15 +139,18 @@ def test_hiding_a_capability_changes_which_providers_are_reachable(
     assert "providers no visible capability reaches: Audit, Config, Ledger, Unused" in out
 
 
+@pytest.mark.parametrize("posture", ["agent", "identity"])
 def test_withholding_the_relationship_source_is_reported_not_drawn_empty(
-    project: Path, capsys: pytest.CaptureFixture[str]
+    project: Path, capsys: pytest.CaptureFixture[str], posture: str
 ) -> None:
-    _, out, _ = run(project, "--dependencies", "registry", "--visibility", "agent", capsys=capsys)
+    _, out, _ = run(project, "--dependencies", "registry", "--visibility", posture, capsys=capsys)
 
+    assert "agnara-introspection 2 relationships" in out
     assert "withheld relationship sources: dependencies, providers" in out
     assert "billing.refund" in out
     # No tree is drawn, and no claim is made that there are no dependencies.
     assert "(no dependencies)" not in out
+    assert "providers no visible capability reaches" not in out
     assert "Ledger" not in out
 
 

@@ -17,6 +17,7 @@ model rather than repairing it.
 from __future__ import annotations
 
 import json
+from enum import StrEnum
 from typing import Any, Final
 
 from agnara._frozen import frozen_slots_dataclass
@@ -32,12 +33,62 @@ __all__: list[str] = []
 INTROSPECTION_FORMAT: Final = "agnara-introspection"
 
 #: The snapshot's own version, deliberately independent of the Agnara release
-#: version and of OpenAPI. ``"1"`` is the first stable contract revision.
-INTROSPECTION_VERSION: Final = "1"
+#: version and of OpenAPI. Revision 2 distinguishes withheld fields from defaults.
+INTROSPECTION_VERSION: Final = "2"
+
+
+class DiscoveryField(StrEnum):
+    """One independently publishable part of a described capability.
+
+    Each member is its own decision. Nothing here is implied by anything else,
+    because RFC 0003 requires that no single flag grant several publication
+    decisions at once.
+    """
+
+    #: The capability's human description.
+    DESCRIPTION = "description"
+    #: Declared effect labels.
+    EFFECTS = "effects"
+    #: Declared scope labels. These name what a caller would need, not what
+    #: this viewer holds.
+    SCOPES = "scopes"
+    #: Declared risk, confirmation requirement and idempotency.
+    SAFETY = "safety"
+    #: Input names, whether they are required, and their JSON Schema.
+    INPUTS = "inputs"
+    #: Dependency parameter names and the types bound to them.
+    DEPENDENCIES = "dependencies"
+    #: The application's provider graph.
+    PROVIDERS = "providers"
+    #: The bounded contexts an application mounts, and their descriptions.
+    APPS = "apps"
+    #: The names of the policy types a capability's plan evaluates.
+    POLICIES = "policies"
+    #: Exposures, and therefore the derived transport availability: in this
+    #: model transport availability *is* the exposure list, so an adapter that
+    #: wants coarse availability without route names contributes a coarse
+    #: exposure name rather than having one fabricated here.
+    EXPOSURES = "exposures"
+    #: The namespaced detail an adapter attached to an exposure.
+    EXPOSURE_DETAIL = "exposure_detail"
+    #: The defining module of a referenced type, which describes internal
+    #: package structure rather than the contract.
+    TYPE_MODULES = "type_modules"
 
 
 class IntrospectionError(DefinitionError):
     """A snapshot cannot be built from the supplied compiled surface."""
+
+
+def _check_withheld(fields: tuple[str, ...]) -> None:
+    if (
+        not isinstance(fields, tuple)
+        or any(type(name) is not str or name not in DiscoveryField for name in fields)
+        or tuple(sorted(set(fields))) != fields
+    ):
+        raise IntrospectionError(
+            "withheld_fields must be a sorted tuple of unique discovery fields"
+        )
 
 
 def _text(value: object, *, field: str) -> str:
@@ -75,10 +126,15 @@ class TypeReference:
 
     name: str
     module: str | None = None
+    module_withheld: bool = False
 
     def __post_init__(self) -> None:
         _text(self.name, field="type name")
         _optional_text(self.module, field="type module")
+        if not isinstance(self.module_withheld, bool) or (
+            self.module_withheld and self.module is not None
+        ):
+            raise IntrospectionError("a withheld type module must be absent")
 
     @classmethod
     def of(cls, annotation: type) -> TypeReference:
@@ -91,7 +147,7 @@ class TypeReference:
 
     def json_data(self) -> dict[str, Any]:
         document: dict[str, Any] = {"name": self.name}
-        if self.module is not None:
+        if not self.module_withheld:
             document["module"] = self.module
         return document
 
@@ -201,11 +257,16 @@ class ExposureDescriptor:
     transport: str
     name: str
     detail: str = "{}"
+    detail_withheld: bool = False
 
     def __post_init__(self) -> None:
         _text(self.transport, field="exposure transport")
         _text(self.name, field="exposure name")
         _text(self.detail, field="exposure detail")
+        if not isinstance(self.detail_withheld, bool) or (
+            self.detail_withheld and self.detail != "{}"
+        ):
+            raise IntrospectionError("a withheld exposure must not carry detail")
 
     @classmethod
     def of(cls, transport: str, name: str, detail: object = None) -> ExposureDescriptor:
@@ -216,7 +277,10 @@ class ExposureDescriptor:
         )
 
     def json_data(self) -> dict[str, Any]:
-        return {"transport": self.transport, "name": self.name, "detail": json.loads(self.detail)}
+        document: dict[str, Any] = {"transport": self.transport, "name": self.name}
+        if not self.detail_withheld:
+            document["detail"] = json.loads(self.detail)
+        return document
 
 
 @frozen_slots_dataclass
@@ -233,15 +297,18 @@ class CapabilityDescriptor:
     description: str | None = None
     effects: tuple[str, ...] = ()
     scopes: tuple[str, ...] = ()
-    risk: str = Risk.LOW.value
-    confirmation: str = Confirmation.NEVER.value
-    idempotency: str = Idempotency.UNKNOWN.value
+    risk: str | None = Risk.LOW.value
+    confirmation: str | None = Confirmation.NEVER.value
+    idempotency: str | None = Idempotency.UNKNOWN.value
     inputs: tuple[InputDescriptor, ...] = ()
     dependencies: tuple[DependencyDescriptor, ...] = ()
     policies: tuple[PolicyDescriptor, ...] = ()
     exposures: tuple[ExposureDescriptor, ...] = ()
+    #: The snapshot's publication decision travels with a detached descriptor.
+    withheld_fields: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
+        _check_withheld(self.withheld_fields)
         _text(self.id, field="capability id")
         try:
             CapabilityId.parse(self.id)
@@ -250,6 +317,8 @@ class CapabilityDescriptor:
                 f"introspection capability id {self.id!r} is not a valid capability identity"
             ) from error
         _optional_text(self.description, field="capability description")
+        if DiscoveryField.DESCRIPTION in self.withheld_fields and self.description is not None:
+            raise IntrospectionError("a withheld description must be absent")
         for field, values, expected in (
             ("effects", self.effects, str),
             ("scopes", self.scopes, str),
@@ -258,6 +327,8 @@ class CapabilityDescriptor:
             ("policies", self.policies, PolicyDescriptor),
             ("exposures", self.exposures, ExposureDescriptor),
         ):
+            if field in self.withheld_fields and values:
+                raise IntrospectionError(f"a withheld {field} collection must be empty")
             if not isinstance(values, tuple) or any(
                 not isinstance(item, expected) for item in values
             ):
@@ -265,12 +336,21 @@ class CapabilityDescriptor:
                     f"introspection capability {field} must be a tuple of "
                     f"{expected.__name__} values"
                 )
+        hide_detail = DiscoveryField.EXPOSURE_DETAIL in self.withheld_fields
+        if any(item.detail_withheld != hide_detail for item in self.exposures):
+            raise IntrospectionError("exposure detail disagrees with the publication decision")
+        hide_modules = DiscoveryField.TYPE_MODULES in self.withheld_fields
+        if any(item.type.module_withheld != hide_modules for item in self.dependencies):
+            raise IntrospectionError("dependency module disagrees with the publication decision")
         for field, value, enumeration in (
             ("risk", self.risk, Risk),
             ("confirmation", self.confirmation, Confirmation),
             ("idempotency", self.idempotency, Idempotency),
         ):
-            if value not in {member.value for member in enumeration}:
+            if DiscoveryField.SAFETY in self.withheld_fields:
+                if value is not None:
+                    raise IntrospectionError(f"withheld safety cannot include {field}")
+            elif value not in {member.value for member in enumeration}:
                 raise IntrospectionError(
                     f"introspection capability {field} must be one of "
                     f"{sorted(member.value for member in enumeration)}"
@@ -282,20 +362,27 @@ class CapabilityDescriptor:
         return tuple(dict.fromkeys(exposure.transport for exposure in self.exposures))
 
     def json_data(self) -> dict[str, Any]:
-        return {
-            "id": self.id,
-            "description": self.description,
-            "effects": list(self.effects),
-            "scopes": list(self.scopes),
-            "risk": self.risk,
-            "confirmation": self.confirmation,
-            "idempotency": self.idempotency,
-            "inputs": [item.json_data() for item in self.inputs],
-            "dependencies": [item.json_data() for item in self.dependencies],
-            "policies": [item.json_data() for item in self.policies],
-            "exposures": [item.json_data() for item in self.exposures],
-            "transports": list(self.transports),
-        }
+        document: dict[str, Any] = {"id": self.id}
+        if DiscoveryField.DESCRIPTION not in self.withheld_fields:
+            document["description"] = self.description
+        if DiscoveryField.EFFECTS not in self.withheld_fields:
+            document["effects"] = list(self.effects)
+        if DiscoveryField.SCOPES not in self.withheld_fields:
+            document["scopes"] = list(self.scopes)
+        if DiscoveryField.SAFETY not in self.withheld_fields:
+            document.update(
+                risk=self.risk, confirmation=self.confirmation, idempotency=self.idempotency
+            )
+        if DiscoveryField.INPUTS not in self.withheld_fields:
+            document["inputs"] = [item.json_data() for item in self.inputs]
+        if DiscoveryField.DEPENDENCIES not in self.withheld_fields:
+            document["dependencies"] = [item.json_data() for item in self.dependencies]
+        if DiscoveryField.POLICIES not in self.withheld_fields:
+            document["policies"] = [item.json_data() for item in self.policies]
+        if DiscoveryField.EXPOSURES not in self.withheld_fields:
+            document["exposures"] = [item.json_data() for item in self.exposures]
+            document["transports"] = list(self.transports)
+        return document
 
 
 @frozen_slots_dataclass
@@ -334,8 +421,10 @@ class ApplicationDescriptor:
     capabilities: tuple[CapabilityDescriptor, ...] = ()
     providers: tuple[ProviderDescriptor, ...] = ()
     apps: tuple[BoundedContextDescriptor, ...] = ()
+    withheld_fields: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
+        _check_withheld(self.withheld_fields)
         _text(self.name, field="app name")
         if not isinstance(self.capabilities, tuple) or any(
             not isinstance(item, CapabilityDescriptor) for item in self.capabilities
@@ -355,6 +444,19 @@ class ApplicationDescriptor:
             raise IntrospectionError(
                 "introspection apps must be a tuple of BoundedContextDescriptor values"
             )
+        if any(item.withheld_fields != self.withheld_fields for item in self.capabilities):
+            raise IntrospectionError("application and capability publication decisions disagree")
+        if DiscoveryField.APPS in self.withheld_fields and self.apps:
+            raise IntrospectionError("withheld apps must be absent")
+        if DiscoveryField.PROVIDERS in self.withheld_fields and self.providers:
+            raise IntrospectionError("withheld providers must be absent")
+        hide_modules = DiscoveryField.TYPE_MODULES in self.withheld_fields
+        for provider in self.providers:
+            if any(
+                ref.module_withheld != hide_modules
+                for ref in (provider.provides, *provider.requires)
+            ):
+                raise IntrospectionError("provider module disagrees with the publication decision")
         identifiers = [capability.id for capability in self.capabilities]
         if len(identifiers) != len(set(identifiers)):
             raise IntrospectionError(f"introspection app {self.name!r} repeats a capability id")
@@ -372,13 +474,17 @@ class ApplicationDescriptor:
         )
 
     def json_data(self) -> dict[str, Any]:
-        return {
+        document: dict[str, Any] = {
             "name": self.name,
-            "transports": list(self.transports),
-            "apps": [item.json_data() for item in self.apps],
             "capabilities": [item.json_data() for item in self.capabilities],
-            "providers": [item.json_data() for item in self.providers],
         }
+        if DiscoveryField.EXPOSURES not in self.withheld_fields:
+            document["transports"] = list(self.transports)
+        if DiscoveryField.APPS not in self.withheld_fields:
+            document["apps"] = [item.json_data() for item in self.apps]
+        if DiscoveryField.PROVIDERS not in self.withheld_fields:
+            document["providers"] = [item.json_data() for item in self.providers]
+        return document
 
 
 @frozen_slots_dataclass
@@ -398,8 +504,12 @@ class IntrospectionSnapshot:
     #: serves a snapshot to anyone should refuse an unfiltered one; a builder
     #: cannot set this, because building is not deciding.
     filtered: bool = False
+    #: Sorted DiscoveryField values withheld for this entire view, including
+    #: fields for which no data was declared. This reveals no hidden counts.
+    withheld_fields: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
+        _check_withheld(self.withheld_fields)
         if not isinstance(self.applications, tuple) or any(
             not isinstance(item, ApplicationDescriptor) for item in self.applications
         ):
@@ -417,6 +527,12 @@ class IntrospectionSnapshot:
         _text(self.version, field="version")
         if not isinstance(self.filtered, bool):
             raise IntrospectionError("introspection snapshot filtered must be a boolean")
+        if self.version != INTROSPECTION_VERSION:
+            raise IntrospectionError("unsupported introspection snapshot version")
+        if self.withheld_fields and not self.filtered:
+            raise IntrospectionError("an unfiltered snapshot cannot withhold fields")
+        if any(app.withheld_fields != self.withheld_fields for app in self.applications):
+            raise IntrospectionError("snapshot and application publication decisions disagree")
 
     @property
     def transports(self) -> tuple[str, ...]:
@@ -433,11 +549,14 @@ class IntrospectionSnapshot:
         redaction and authorization decisions belong upstream (E8.2), because
         filtering a serialized document leaves references and counts behind.
         """
-        return {
+        document: dict[str, Any] = {
             "format": self.format,
             "version": self.version,
             "filtered": self.filtered,
+            "withheld_fields": list(self.withheld_fields),
             "project": self.project,
-            "transports": list(self.transports),
             "applications": [app.json_data() for app in self.applications],
         }
+        if DiscoveryField.EXPOSURES not in self.withheld_fields:
+            document["transports"] = list(self.transports)
+        return document

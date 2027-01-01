@@ -70,7 +70,15 @@ def test_identity_only_view_withholds_metadata_on_every_page(path: str) -> None:
     status, _, body = request(served, path)
     assert status == 200
     assert "Partial view." in body
+    assert "exposures" in body
+    assert "safety" in body
     for withheld in (
+        "Transport availability",
+        "Transports",
+        "none published",
+        "<dt>Risk</dt>",
+        "<dt>Confirmation</dt>",
+        "<dt>Idempotency</dt>",
         "Refund a captured payment",
         "financial-write",
         "billing:write",

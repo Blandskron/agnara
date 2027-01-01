@@ -341,8 +341,8 @@ network calls and requires no credentials. Its output is:
 ```text
 anonymous: ['catalog.health']; transports=['http']
 reader: ['catalog.health', 'catalog.lookup']; transports=['http', 'mcp']
-identity_only: ['catalog.health', 'catalog.lookup']; transports=[]
-disabled: []; transports=[]
+identity_only: ['catalog.health', 'catalog.lookup']; transports=withheld
+disabled: []; transports=withheld
 listed_without_authority: ['catalog.health', 'catalog.lookup', 'catalog.refresh']; transports=['http', 'mcp']
 denied: forbidden
 hidden: refreshed
@@ -394,14 +394,15 @@ document = published.json_data()
 `Hiding` excludes `refresh` for every viewer. `ScopeVisible` requires the
 viewer to hold all declared scopes, so anonymous discovery excludes `lookup`.
 The reader fixture holds `catalog:read` and sees it. Each view is derived from
-the original snapshot; filtering an already restricted view cannot restore
-information for another viewer.
+the original snapshot. In the current checkout, `filter_snapshot` raises
+`IntrospectionError` if passed a filtered view. A second scope check would
+otherwise evaluate a requirement that might already have been removed.
+When called directly, `ScopeVisible` also refuses descriptors with withheld
+scopes, even if the stored tuple is empty.
 
 `agent_safe` publishes descriptions, effects, declared scopes, safety metadata,
 inputs and exposure names. It suppresses dependency/provider structure, policy
 names, type modules and exposure detail such as deployment surface names.
-The JSON shape retains empty collections or neutral defaults for suppressed
-fields. Those placeholders do not establish facts about the omitted metadata.
 
 The anonymous view reports only `http`: transport availability is derived from
 surviving exposures, so a hidden MCP capability leaves no MCP availability in
@@ -420,6 +421,42 @@ leave derived transports or other references behind. `json_data()` returns
 detached containers; changing them does not mutate either the source or a
 filtered view. Store any published response per viewer and publication policy;
 this example implements no response cache.
+
+### Reading snapshot version 2
+
+The current checkout emits `agnara-introspection` version `"2"`. The Python
+model, `agnara inspect --json` and HTTP discovery share one contract.
+`withheld_fields` is a sorted list of the `DiscoveryField` values the policy
+withheld, even when no capability is visible. It says nothing about which
+values actually exist. A filtered view can publish all groups and have an
+empty list. CLI text, generated context and Explorer name withheld groups.
+
+Check the format and version before reading a document. Version 1, shipped
+with 1.1.0, cannot distinguish a suppressed value from a default. Regenerate
+restricted documents from the original application. Treat missing or
+unverified safety data as unavailable and never infer permission to execute.
+
+| Withheld group | Keys omitted from version 2 JSON |
+| --- | --- |
+| `safety` | `risk`, `confirmation` and `idempotency` together |
+| `description`, `effects`, `scopes`, `inputs`, `dependencies`, `policies` | The corresponding capability key |
+| `apps`, `providers` | The corresponding application key |
+| `exposures` | Capability `exposures` and all derived `transports` keys |
+| `exposure_detail` | Each exposure's `detail` |
+| `type_modules` | The `module` of dependency and provider type references |
+
+For example, an identity-only view of a critical operation contains
+`{"id": "payments.refund"}` for that capability and lists `safety` among
+the withheld groups. A published default carries the actual values
+`"low"`, `"never"` and `"unknown"`. A type reference with no known module
+publishes `"module": null` when the group is visible and omits the key
+when the group is withheld.
+
+In Python, the snapshot, application and capability descriptors share an
+immutable `withheld_fields` tuple. Check membership before interpreting an
+empty collection or a missing description. Withheld safety values are
+`None`. The nested descriptors carry `module_withheld` or `detail_withheld`
+so a detached reference or exposure retains that distinction.
 
 ### Keep authorization independent
 

@@ -132,7 +132,10 @@ def main() -> None:
     outcome = asyncio.run(bounded_demonstration())
     for name, document in outcome["documents"].items():
         ids = [item["id"] for app in document["applications"] for item in app["capabilities"]]
-        print(f"{name}: {ids}; transports={document['transports']}")
+        transports = (
+            "withheld" if "exposures" in document["withheld_fields"] else document["transports"]
+        )
+        print(f"{name}: {ids}; transports={transports}")
     for name, result in outcome["results"].items():
         print(f"{name}: {result.code.value if isinstance(result, Failure) else result.value}")
     print(f"discovery_effects: {outcome['discovery_effects']}")

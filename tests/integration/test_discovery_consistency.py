@@ -21,6 +21,7 @@ import pytest
 
 from agnara.execution import ExecutionPlan
 from agnara.introspection import (
+    DiscoveryField,
     DiscoveryVisibility,
     ScopeVisible,
     describe_app,
@@ -157,7 +158,18 @@ def test_both_surfaces_publish_the_same_document_for_one_viewer(
 
     assert over_http == from_cli
     assert over_http["format"] == "agnara-introspection"
+    assert over_http["version"] == "2"
     assert over_http["filtered"] is True
+    assert over_http["withheld_fields"] == sorted(
+        field.value for field in DiscoveryField if not visibility.publishes(field)
+    )
+    capabilities = over_http["applications"][0]["capabilities"]
+    refund = next(item for item in capabilities if item["id"] == "billing.refund")
+    if flag == "identity":
+        assert refund == {"id": "billing.refund"}
+        assert "transports" not in over_http
+    else:
+        assert refund["risk"] == "high"
 
 
 def test_both_surfaces_hide_the_same_capability_from_an_unscoped_viewer(
