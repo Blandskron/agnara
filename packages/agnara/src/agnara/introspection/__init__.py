@@ -18,6 +18,7 @@ from .descriptors import (
     BoundedContextDescriptor,
     CapabilityDescriptor,
     DependencyDescriptor,
+    DiscoveryField,
     ExposureDescriptor,
     InputDescriptor,
     IntrospectionError,
@@ -28,7 +29,6 @@ from .descriptors import (
 )
 from .visibility import (
     AllCapabilitiesVisible,
-    DiscoveryField,
     DiscoveryVisibility,
     Hiding,
     NoCapabilityVisible,

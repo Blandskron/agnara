@@ -39,6 +39,13 @@ All fourteen names are stable public API for the 1.x line. Their canonical
 import path is `agnara_http`; `agnara_http.composition` remains an
 implementation module, not a second supported import path.
 
+Ordinary routes require a complete result. Use `Http.sse` or
+`Http.websocket` for a capability declared with `streaming=True`. None of
+these routes supplies a `CapabilityInvoker`. In the current checkout,
+`Http.compile()` raises `HttpDefinitionError` if a routed handler requests
+one. Keep [nested calls](API_DESIGN.md#nested-invocation) on a direct
+`CapabilityRuntime` and expose only compatible handlers.
+
 ## A complete application
 
 ```python
@@ -721,8 +728,14 @@ explorer = HttpExplorer(
 asgi = http.compile(app.compile(), explorer=explorer)
 ```
 
-`HttpExplorer` does not authorize invocation; it only filters what a viewer
-may see. The JSON discovery endpoint and third-party documentation providers
+Supply the original unfiltered snapshot. The current checkout rejects an
+already filtered source at startup. Explorer filters for each viewer and
+names the withheld groups on partial pages. It omits safety and transport
+claims when those facts are unavailable. See the
+[version 2 discovery contract](CLI_SPEC.md#reading-snapshot-version-2).
+
+Viewing an operation grants no permission to invoke it.
+The JSON discovery endpoint and third-party documentation providers
 remain internal. `openapi_path` remains the legacy schema-only spelling and
 cannot be combined with `documentation`.
 

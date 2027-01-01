@@ -27,7 +27,13 @@ from agnara.capability import CapabilityDefinition, CapabilityId
 from agnara.core.di import DIRegistry, Scope, provider
 from agnara.execution import ExecutionPlan, TelemetryHook
 from agnara.exposure import ExposureId, SurfaceId, compile_exposures
-from agnara.introspection import DiscoveryVisibility, ScopeVisible, describe_app, snapshot
+from agnara.introspection import (
+    DiscoveryVisibility,
+    ScopeVisible,
+    describe_app,
+    filter_snapshot,
+    snapshot,
+)
 from agnara_http import (
     Binding,
     BindingSource,
@@ -723,6 +729,20 @@ def test_schema_and_explorer_are_independently_configured_through_public_types(
     status, _, page = request(asgi, "GET", "/api/agnara", root_path="/api")
     assert status == 200
     assert b"Agnara Explorer" in page
+
+
+def test_explorer_refuses_a_previous_viewers_snapshot_at_startup(
+    app: Agnara, dependencies: DIRegistry
+) -> None:
+    visibility = DiscoveryVisibility.identity_only(ScopeVisible())
+    explorer = HttpExplorer(
+        snapshot=filter_snapshot(snapshot([], project="shop"), visibility, Principal("first")),
+        visibility=visibility,
+        principals=lambda _scope: Principal("second"),
+        challenge="Bearer",
+    )
+    with pytest.raises(HttpDefinitionError, match="unfiltered"):
+        compose(app, dependencies, explorer=explorer)
 
 
 # ---------------------------------------------------------------------------

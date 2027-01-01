@@ -5,6 +5,19 @@ full history are available through Git tags and GitHub Releases.
 
 ## [Unreleased]
 
+### Security
+
+- Validate verified actor names in `Principal` and freeze nested policy
+  facts at construction. This takes effect immediately because a missing
+  actor name or a change to shared facts can affect later authorization.
+  Pass a nonblank string, project custom objects to supported scalar
+  facts and move per-call writes to `ExecutionContext.state`. See the
+  [compatibility notes](docs/PUBLIC_API.md#canonical-spelling-and-authority)
+  for accepted metadata (#918).
+- Use the injected `CapabilityInvoker` inside its owning handler. Retaining
+  the invoker could previously start work with a finished parent's authority.
+  Late calls now return a conflict without starting a child (#918).
+
 ### Changed
 
 - [ROADMAP.md](ROADMAP.md) is now the only plan. It covers 2027 to 2030, states
@@ -22,17 +35,36 @@ full history are available through Git tags and GitHub Releases.
 
 ### Fixed
 
+- Make container shutdown final even if a singleton teardown fails. Drain
+  calls before closing and create a new container to restart. Providers now
+  resolve postponed return types and validate scopes. To replace a provider
+  intentionally, use `DIRegistry.bind(..., replace=True)` before compilation.
+  A second binding used to overwrite the first silently. See the
+  [dependency guide](docs/DEPENDENCIES.md) for 1.x migration details (#917).
+
 - Check JSON fields before running dataclass constructors. Invalid field
   types now report the input path, and a mismatched union member no longer
   prevents a later match. Literal errors omit rejected values and long or
   non-printable keys use a bounded path marker. See the
   [schema guide](docs/SCHEMA_CONTRACTS.md) (#916).
 
+- Security repair for discovery consumers. Version 1 could describe a critical
+  operation as low risk when the viewer could not see its safety metadata.
+  Snapshot version 2 omits withheld keys and lists their groups in
+  `withheld_fields`. Regenerate views from the unfiltered source and
+  [update readers](docs/CLI_SPEC.md#reading-snapshot-version-2) before relying
+  on safety data. Invocation authorization is unchanged (#920).
+
 - Direct idempotency stores the value inside `Success`, checks replayed values
   against the current output contract and prevents a second effect after an
   unconfirmed write while callers share the same store instance. Reconcile
   the effect before choosing a new key. See the
   [direct invocation guide](docs/API_DESIGN.md#when-a-write-is-uncertain) (#915).
+
+- Reject handlers that request `CapabilityInvoker` when binding HTTP routes,
+  MCP tools, A2A skills or event subscriptions. MCP and A2A also reject
+  streaming handlers before discovery. Keep nested calls on a direct
+  `CapabilityRuntime` and use HTTP SSE or WebSocket for streams (#919).
 
 - Link the package pages to GitHub. Their relative links were broken on PyPI
   (#914).

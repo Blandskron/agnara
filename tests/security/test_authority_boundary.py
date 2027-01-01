@@ -49,6 +49,8 @@ from agnara.policy import (
     AnonymousPrincipal,
     ConfirmationEvidence,
     ConfirmationVerdict,
+    PolicyFailure,
+    PolicySuccess,
     Principal,
 )
 
@@ -229,6 +231,56 @@ def test_the_kernel_refuses_a_credential_object_offered_as_a_principal() -> None
             container,
             principal=VerifiedToken(),  # ty: ignore[invalid-argument-type]
         )
+
+
+def test_shared_principal_keeps_the_same_policy_facts_across_invocations() -> None:
+    class TenantPolicy:
+        async def evaluate(self, context: ExecutionContext) -> PolicySuccess | PolicyFailure:
+            if context.principal.metadata["tenant"]["id"] == "b":
+                return PolicySuccess()
+            return PolicyFailure("wrong tenant")
+
+    async def run() -> None:
+        registry = DIRegistry()
+        container = DIContainer(registry)
+        transfers: list[str] = []
+
+        def report(execution: ExecutionContext) -> str:
+            with pytest.raises(TypeError):
+                execution.principal.metadata["tenant"]["id"] = "b"
+            return "reported"
+
+        def transfer() -> None:
+            transfers.append("moved")
+
+        plans = [
+            ExecutionPlan.compile(CapabilityDefinition(id=REPORT, handler=report), registry),
+            ExecutionPlan.compile(
+                CapabilityDefinition(id=TRANSFER, handler=transfer, policies=(TenantPolicy(),)),
+                registry,
+            ),
+        ]
+        runtime = runtime_for(plans, container)
+        tenant = {"id": "a"}
+        actor = Principal("svc", {"tenant": tenant})
+        denied = Failure(FailureCode.FORBIDDEN, "wrong tenant")
+        try:
+            assert await runtime.invoke_result(context(TRANSFER, container, actor)) == denied
+            assert await runtime.invoke_result(context(REPORT, container, actor)) == Success(
+                "reported"
+            )
+            tenant["id"] = "b"
+            assert await runtime.invoke_result(context(TRANSFER, container, actor)) == denied
+            assert transfers == []
+            verified = Principal("svc", {"tenant": tenant})
+            assert await runtime.invoke_result(context(TRANSFER, container, verified)) == Success(
+                None
+            )
+            assert transfers == ["moved"]
+        finally:
+            await runtime.aclose()
+
+    asyncio.run(run())
 
 
 def test_forged_principal_metadata_is_never_read_as_authority() -> None:

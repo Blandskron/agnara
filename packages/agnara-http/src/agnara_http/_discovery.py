@@ -131,6 +131,8 @@ class _DiscoveryRoute:
             raise _DiscoveryDefinitionError(f"discovery path must be static, got {self.path!r}")
         if not isinstance(self.snapshot, IntrospectionSnapshot):
             raise _DiscoveryDefinitionError("discovery snapshot must be an IntrospectionSnapshot")
+        if self.snapshot.filtered:
+            raise _DiscoveryDefinitionError("discovery requires an unfiltered source snapshot")
         if not isinstance(self.visibility, DiscoveryVisibility):
             raise _DiscoveryDefinitionError("discovery visibility must be a DiscoveryVisibility")
         if not callable(self.principals):

@@ -51,9 +51,9 @@ result. That result is a `Principal`, and it is the entire vocabulary:
 
 | Field | Meaning | Rule |
 | --- | --- | --- |
-| `identity` | Stable non-empty string naming the verified actor | Compared, never parsed for authority |
+| `identity` | Stable string naming the verified actor | The kernel rejects empty and whitespace-only names and preserves valid names exactly. |
 | `scopes` | The permission labels the verifier granted | The only grant channel |
-| `metadata` | Opaque facts a policy may read | Never authority by itself |
+| `metadata` | Read-only snapshot of verified facts a policy may read | Never authority by itself |
 
 Four consequences follow, and each is enforced rather than advised:
 
@@ -65,8 +65,10 @@ Four consequences follow, and each is enforced rather than advised:
   any name — `scopes`, `scp`, `roles`, `permissions` or otherwise.
 - **Authority is fixed for the execution.** `principal`,
   `confirmation_evidence` and `idempotency` cannot be reassigned once an
-  execution exists. A running capability is not its own authorization
-  authority.
+  execution exists. Copying and freezing nested principal metadata also
+  protects later evaluations when the host reuses a service principal.
+  Use `ExecutionContext.state` for temporary application data. See the
+  [compatibility notes](docs/PUBLIC_API.md#canonical-spelling-and-authority).
 - **Absence fails closed.** No verified identity resolves to
   `AnonymousPrincipal`, which holds no scopes, so every scoped capability
   refuses it. A capability that declares no scope declares no requirement and
@@ -76,7 +78,9 @@ There is no `subject`, actor/subject split, grant chain or attenuation to
 configure. RFC 0005 delegation is Draft and deliberately unimplemented, so a
 nested child receives a detached copy of the caller's own actor and its own
 policies are re-evaluated against it. Invocation metadata naming a subject or
-a delegation is inert data, never verified authority.
+a delegation is inert data, never verified authority. The injected
+[`CapabilityInvoker`](docs/API_DESIGN.md#ownership-and-limits) can start
+children only while its owning handler is active.
 
 `tests/security/test_authority_boundary.py` holds the regression evidence,
 including the confused-deputy case where a caller may run a privileged parent

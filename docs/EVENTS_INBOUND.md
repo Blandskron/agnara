@@ -39,8 +39,11 @@ never appears in `ConsumerDiagnostic`.
 At composition, `declare_inbound_event` binds a registered capability to a
 logical `subscription_id`, exact CloudEvents `type`, host-verified `Principal`,
 and optional logical `public_address` (without URL schemes or credentials).
-`compile_inbound_event` refuses streaming capabilities and capabilities requiring
-confirmation, then `compile_event_surface` emits the ADR 0070 surface record.
+Subscriptions require a complete result. In the current checkout,
+`compile_inbound_event` raises `EventsDefinitionError` if the handler
+streams, requires confirmation or requests a `CapabilityInvoker`.
+This check runs before the consumer reads a delivery.
+`compile_event_surface` emits the ADR 0070 surface record for a valid binding.
 
 Producer attributes, headers, and extension fields cannot select a capability,
 principal, tenant, or injected dependency. Decoded `data` passes to the
