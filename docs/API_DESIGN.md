@@ -245,6 +245,14 @@ at its host boundary and construct their authority from verified identity.
 
 ### Ownership and limits
 
+In the current checkout, await each nested call inside its owning handler.
+Use the injected invoker. Constructing one yourself does not open a handler
+scope. Once the handler returns, raises or is cancelled, an invocation
+started through a retained invoker returns `FailureCode.CONFLICT` before
+target lookup, policy, dependencies or effects. This includes a coroutine
+created inside the handler and first awaited after its exit. Reusing the
+same execution context for another call does not reactivate an old invoker.
+
 Each child receives a fresh execution context, identity and invocation DI
 scope, and evaluates its own policy. Parent confirmation evidence and
 idempotency configuration do not propagate. A child deadline can only shorten

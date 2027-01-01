@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import AsyncIterator
-from typing import Any
+from collections.abc import AsyncIterator, Awaitable
+from copy import copy
+from typing import Any, cast
 
 import pytest
 
@@ -153,6 +154,116 @@ def test_child_uses_compiled_plan_with_fresh_context_and_causal_telemetry() -> N
     asyncio.run(run())
 
 
+@pytest.mark.parametrize("exit_kind", ["return", "raise", "cancel"])
+def test_retained_invokers_cannot_start_children_after_handler_exit(exit_kind: str) -> None:
+    async def run() -> None:
+        registry = DIRegistry()
+        recorder = Recorder()
+        effects = []
+        retained: list[CapabilityInvoker] = []
+        deferred: list[Awaitable[object]] = []
+        started = asyncio.Event()
+
+        def child() -> str:
+            effects.append("child")
+            return "ok"
+
+        async def outer(invoker: CapabilityInvoker) -> str:
+            assert await invoker.invoke(CHILD, {}) == Success("ok")
+            retained.extend((invoker, copy(invoker)))
+            deferred.append(invoker.invoke(CHILD, {}))
+            if exit_kind == "raise":
+                raise RuntimeError("parent failed")
+            if exit_kind == "cancel":
+                started.set()
+                await asyncio.Event().wait()
+            return "done"
+
+        plans = [
+            ExecutionPlan.compile(CapabilityDefinition(id=OUTER, handler=outer), registry),
+            ExecutionPlan.compile(
+                CapabilityDefinition(id=CHILD, handler=child), registry, hooks=[recorder]
+            ),
+        ]
+        container = DIContainer(registry)
+        runtime = runtime_for(plans, container)
+        parent = context(OUTER, container)
+        try:
+            # Possessing a context cannot create an active handler scope.
+            manual = CapabilityInvoker(runtime, parent)
+            assert await manual.invoke(CHILD, {}) == Failure(
+                FailureCode.CONFLICT, "parent invocation has ended"
+            )
+            if exit_kind == "cancel":
+                task = asyncio.create_task(runtime.invoke_result(parent))
+                await asyncio.wait_for(started.wait(), timeout=5)
+                task.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+            elif exit_kind == "raise":
+                with pytest.raises(RuntimeError, match="parent failed"):
+                    await runtime.invoke(parent)
+            else:
+                assert await runtime.invoke(parent) == "done"
+
+            outcomes = await asyncio.gather(
+                *deferred, *(kept.invoke(CHILD, {}) for kept in retained)
+            )
+            for result in outcomes:
+                assert isinstance(result, Failure)
+                assert result == Failure(FailureCode.CONFLICT, "parent invocation has ended")
+                assert result.execution_id is None
+            # A stale handle must not even reveal whether the target exists.
+            assert await retained[0].invoke(FOREIGN, {}) == outcomes[0]
+            assert effects == ["child"]
+            assert len(recorder.starts) == len(recorder.terminals) == 1
+        finally:
+            await runtime.aclose()
+
+    asyncio.run(run())
+
+
+def test_invoker_lifetime_is_independent_for_children_and_reused_contexts() -> None:
+    async def run() -> None:
+        registry = DIRegistry()
+        leaf = CapabilityId.parse("composition.leaf")
+        parents: list[CapabilityInvoker] = []
+        children: list[CapabilityInvoker] = []
+        effects = []
+        expired = Failure(FailureCode.CONFLICT, "parent invocation has ended")
+
+        def record() -> None:
+            effects.append("leaf")
+
+        def child(invoker: CapabilityInvoker) -> None:
+            children.append(invoker)
+
+        async def outer(invoker: CapabilityInvoker) -> None:
+            if parents:
+                assert await parents[0].invoke(leaf, {}) == expired
+            parents.append(invoker)
+            assert await invoker.invoke(CHILD, {}) == Success(None)
+            assert await children[-1].invoke(leaf, {}) == expired
+            assert await invoker.invoke(leaf, {}) == Success(None)
+
+        plans = [
+            ExecutionPlan.compile(CapabilityDefinition(id=OUTER, handler=outer), registry),
+            ExecutionPlan.compile(CapabilityDefinition(id=CHILD, handler=child), registry),
+            ExecutionPlan.compile(CapabilityDefinition(id=leaf, handler=record), registry),
+        ]
+        container = DIContainer(registry)
+        runtime = runtime_for(plans, container)
+        parent = context(OUTER, container)
+        try:
+            assert await runtime.invoke_result(parent) == Success(None)
+            assert await runtime.invoke_result(parent) == Success(None)
+            assert effects == ["leaf", "leaf"]
+        finally:
+            await runtime.aclose()
+
+    asyncio.run(run())
+
+
 def test_child_uses_detached_direct_actor_and_bounded_correlation_only() -> None:
     async def run() -> None:
         registry = DIRegistry()
@@ -161,9 +272,8 @@ def test_child_uses_detached_direct_actor_and_bounded_correlation_only() -> None
         def child(execution: ExecutionContext) -> str:
             nonlocal child_context
             child_context = execution
-            # Principal metadata is deliberately detached together with the
-            # principal object; a child cannot mutate the parent policy input.
-            execution.principal.metadata["child-only"] = "value"
+            with pytest.raises(TypeError):
+                cast(Any, execution.principal.metadata)["authenticated-claim"] = "changed"
             return execution.principal.identity
 
         async def outer(invoker: CapabilityInvoker) -> str:
@@ -198,10 +308,7 @@ def test_child_uses_detached_direct_actor_and_bounded_correlation_only() -> None
         assert child_context.principal is not actor
         assert child_context.principal.identity == "actor"
         assert child_context.principal.scopes == actor.scopes
-        assert child_context.principal.metadata == {
-            "authenticated-claim": "safe-policy-input",
-            "child-only": "value",
-        }
+        assert child_context.principal.metadata == actor.metadata
         assert actor.metadata == {"authenticated-claim": "safe-policy-input"}
         assert child_context.invocation.metadata == {}
         assert not hasattr(child_context, "delegation")

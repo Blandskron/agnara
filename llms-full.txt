@@ -2242,6 +2242,21 @@ host session is not accepted as authority. `principal`,
 Supply them from the composition root that verified the caller. `state` and
 `tracking_id` are mutable but grant no authority.
 
+In the current checkout, `Principal` requires a string identity (`TypeError`)
+with at least one non-whitespace character (`ValueError`). It preserves
+the supplied spelling. Verify the identity before construction. A host
+without a verified actor should use `AnonymousPrincipal` for anonymous
+access or refuse the request.
+
+Principal metadata is a detached read-only mapping. Use plain string keys
+and facts of type `str`, `bytes`, `bool`, `int`, `float` or `None`. Nested
+mappings become read-only copies, lists and tuples become tuples, and sets
+become frozensets. The constructor refuses cycles, nesting beyond 64 levels
+and unsupported objects. Project application types to safe facts first,
+for example `str(tenant_id)` for a UUID or a string enum's `.value`.
+Keep working data in `ExecutionContext.state`. When verified facts change,
+construct a new principal. Scopes remain a `frozenset`.
+
 ##### Enforcement
 
 The architecture tests compare each literal `__all__` to the manifest, ensure
