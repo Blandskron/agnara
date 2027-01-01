@@ -39,6 +39,13 @@ All fourteen names are stable public API for the 1.x line. Their canonical
 import path is `agnara_http`; `agnara_http.composition` remains an
 implementation module, not a second supported import path.
 
+Ordinary routes require a complete result. Use `Http.sse` or
+`Http.websocket` for a capability declared with `streaming=True`. None of
+these routes supplies a `CapabilityInvoker`. In the current checkout,
+`Http.compile()` raises `HttpDefinitionError` if a routed handler requests
+one. Keep [nested calls](API_DESIGN.md#nested-invocation) on a direct
+`CapabilityRuntime` and expose only compatible handlers.
+
 ## A complete application
 
 ```python

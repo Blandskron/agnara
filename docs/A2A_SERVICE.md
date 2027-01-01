@@ -46,6 +46,12 @@ single capability. Freeze declarations with `app.compile()` and compile each
 with `a2a.compile()`, those plans and the owned container. There is no implicit
 handler discovery or dependency compilation inside the builder.
 
+The skill must produce one complete result without an injected
+`CapabilityInvoker`. In the current checkout, `build_a2a_app` raises
+`A2aDefinitionError` if the selected plan streams or requests an invoker.
+This check runs before the application can serve its Agent Card. Other plans
+in the same application can still use those features.
+
 Supply explicit public `A2aAgentCard` metadata and a host-owned absolute URL.
 The example's card is public at `/.well-known/agent-card.json`; its JSON-RPC
 endpoint is `/`. Card visibility grants no permission to execute. Each surface

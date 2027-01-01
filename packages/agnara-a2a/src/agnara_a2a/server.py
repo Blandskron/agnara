@@ -394,7 +394,18 @@ def _plan_for(exposure: A2aSkillExposure, plans: Iterable[ExecutionPlan]) -> Exe
         raise A2aDefinitionError(
             f"expected exactly one compiled plan for {exposure.definition.id}, got {len(matches)}"
         )
-    return matches[0]
+    plan = matches[0]
+    if plan.capability_invoker_parameters:
+        raise A2aDefinitionError(
+            f"capability {plan.definition.id} requires CapabilityInvoker, "
+            f"which A2A skill {exposure.id!r} does not supply"
+        )
+    if plan.streaming:
+        raise A2aDefinitionError(
+            f"capability {plan.definition.id} is streaming but A2A skill "
+            f"{exposure.id!r} requires a complete result"
+        )
+    return plan
 
 
 def build_a2a_app(
