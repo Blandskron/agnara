@@ -15,8 +15,13 @@ disagree with the real one. See ADR 0060.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from shutil import copymode
+from tempfile import TemporaryDirectory
+
+from agnara_cli._manifest import MANIFEST_FILENAME
 
 __all__ = [
     "FileAction",
@@ -151,6 +156,78 @@ def plan_json(plan: GenerationPlan) -> dict[str, object]:
     }
 
 
+def _replace_manifest(target: Path, contents: str) -> None:
+    """Finish writing beside the original before replacing it in one operation."""
+    destination = target.resolve(strict=True)
+    with TemporaryDirectory(dir=destination.parent, prefix=".agnara-") as directory:
+        staged = Path(directory) / MANIFEST_FILENAME
+        staged.write_text(contents, encoding="utf-8", newline="\n")
+        copymode(destination, staged)
+        staged.replace(destination)
+
+
+def _remove_empty_directory(directory: Path) -> None:
+    # A competing writer may have populated this directory meanwhile.
+    with suppress(OSError):
+        directory.rmdir()
+
+
+def _ensure_directory(directory: Path, rollback: ExitStack) -> None:
+    if directory.is_dir():
+        return
+    if directory.parent != directory:
+        _ensure_directory(directory.parent, rollback)
+    try:
+        directory.mkdir()
+    except FileExistsError:
+        if not directory.is_dir():
+            raise
+    else:
+        rollback.callback(_remove_empty_directory, directory)
+
+
+def _undo_write(
+    target: Path, generated: str, previous: bytes | None, *, interrupted: bool = False
+) -> None:
+    """Preserve edits made after our write. A failed stream may have written a prefix."""
+    if target.is_symlink() or not target.is_file():
+        return
+    current = target.read_bytes()
+    expected = generated.encode("utf-8")
+    if current != expected and not (interrupted and expected.startswith(current)):
+        return
+    if previous is None:
+        target.unlink()
+    else:
+        target.write_bytes(previous)
+
+
+def _write_action(target: Path, action: FileAction, overwrite: bool, rollback: ExitStack) -> None:
+    replace = overwrite or action.intended_update
+    _ensure_directory(target.parent, rollback)
+    if replace and action.exists and target.name == MANIFEST_FILENAME:
+        _replace_manifest(target, action.contents)
+        return
+
+    previous = target.read_bytes() if replace and action.exists else None
+    # Use exclusive creation for every new file, even when replacing other
+    # files in this plan. A late arrival belongs to the competing writer.
+    mode = "w" if previous is not None else "x"
+    try:
+        stream = target.open(mode, encoding="utf-8", newline="\n")
+    except FileExistsError as error:
+        raise GenerationError(
+            f"refusing to replace existing file {target}. Pass --overwrite to allow it."
+        ) from error
+    try:
+        with stream:
+            stream.write(action.contents)
+    except OSError:
+        _undo_write(target, action.contents, previous, interrupted=True)
+        raise
+    rollback.callback(_undo_write, target, action.contents, previous)
+
+
 def apply_plan(plan: GenerationPlan, *, overwrite: bool = False) -> GenerationPlan:
     """Reject planned conflicts before writing and apply metadata updates last."""
     conflicts = plan.conflicts
@@ -160,22 +237,17 @@ def apply_plan(plan: GenerationPlan, *, overwrite: bool = False) -> GenerationPl
             f"refusing to replace existing file(s) in {plan.root}: {listed}. "
             "Pass --overwrite to allow it."
         )
-    for action in sorted(plan.actions, key=lambda action: action.intended_update):
-        target = plan.resolve(action)
-        mode = "w" if overwrite or action.intended_update else "x"
-        try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            # newline="\n" so a generated file is byte-identical on every
-            # platform; a project is shared, and its line endings are its own
-            # decision rather than that of the machine that created it.
-            with target.open(mode, encoding="utf-8", newline="\n") as stream:
-                stream.write(action.contents)
-        except FileExistsError as error:
-            if mode == "x" and error.filename == str(target):
-                raise GenerationError(
-                    f"refusing to replace existing file {target}. Pass --overwrite to allow it."
-                ) from error
-            raise GenerationError(f"cannot write {target}: {error}") from error
-        except OSError as error:
-            raise GenerationError(f"cannot write {target}: {error}") from error
+
+    def metadata_last(action: FileAction) -> bool:
+        return action.intended_update or action.path.name == MANIFEST_FILENAME
+
+    target = plan.root
+    try:
+        with ExitStack() as rollback:
+            for action in sorted(plan.actions, key=metadata_last):
+                target = plan.resolve(action)
+                _write_action(target, action, overwrite, rollback)
+            rollback.pop_all()
+    except OSError as error:
+        raise GenerationError(f"cannot write {target}: {error}") from error
     return plan

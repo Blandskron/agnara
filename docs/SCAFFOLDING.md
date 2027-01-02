@@ -121,6 +121,23 @@ tool reads, so `agnara inspect commerce.bootstrap:app --path src` works
 immediately. `settings.py` reads no environment, because where configuration
 comes from is a security decision. See ADR 0060.
 
+### Project and app names
+
+Use a name such as `order_service`. Start with a lowercase ASCII letter and
+use only `a`–`z`, digits and underscores. Project names must also end in a
+letter or digit because they become distribution names. An app can end in
+an underscore, as in `class_`. Avoid Python keywords, Windows device names
+and names the generated code or layout reserves.
+
+The CLI uses the spelling you supply in imports, paths and TOML. It rejects
+names such as `café`, `東京` and `_demo` before creating files. Choose a
+valid spelling yourself, for example `cafe` or `demo`. Both commands validate
+the complete proposed `agnara.toml` during planning, including on `--dry-run`.
+If the new declaration would conflict with an existing module or path, the
+original manifest and project files stay untouched. The CLI replaces an
+existing manifest only after writing the other files. If replacement fails,
+it undoes its own writes and leaves files edited by another writer alone.
+
 ## Project manifest
 
 `agnara.toml` is an explicit, versionable description of a project for people,

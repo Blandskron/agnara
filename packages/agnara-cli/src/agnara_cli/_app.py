@@ -32,7 +32,8 @@ from agnara_cli._manifest import (
     MANIFEST_FILENAME,
     ProjectManifest,
     find_manifest,
-    load_manifest,
+    parse_manifest,
+    read_manifest_text,
 )
 from agnara_cli._minimal_template import minimal_app_files
 from agnara_cli._names import validated_identifier
@@ -92,7 +93,7 @@ def _add_create_arguments(parser: argparse.ArgumentParser, *, profile: str | Non
     ``agnara app-mcp tools --profile worker``, a command that contradicts
     itself and whose answer would only ever be arbitrary.
     """
-    parser.add_argument("name", help="the app name; a single lower-case Python identifier")
+    parser.add_argument("name", help="app name in lower_case ASCII starting with a letter")
     parser.add_argument(
         "--architecture",
         # The manifest vocabulary, not just what is implemented: a reserved
@@ -211,13 +212,13 @@ _RESERVED = frozenset(
 def _validated_name(name: str) -> str:
     return validated_identifier(
         name,
-        subject="app name",
+        kind="app",
         reserved=_RESERVED,
         reserved_because="the generated module already binds that name",
     )
 
 
-def _manifest(arguments: argparse.Namespace) -> tuple[ProjectManifest, Path]:
+def _manifest_path(arguments: argparse.Namespace) -> Path:
     start = Path(arguments.project) if arguments.project else Path.cwd()
     if arguments.project and not start.is_dir():
         raise GenerationError(f"{start}: is not a directory")
@@ -227,7 +228,7 @@ def _manifest(arguments: argparse.Namespace) -> tuple[ProjectManifest, Path]:
             f"no {MANIFEST_FILENAME} found in {start.resolve()} or any parent "
             "directory. Create a project first with 'agnara project create'."
         )
-    return load_manifest(found), found
+    return found
 
 
 def _declaration(name: str, project: str, architecture: str, exposures: tuple[str, ...]) -> str:
@@ -244,7 +245,7 @@ def _declaration(name: str, project: str, architecture: str, exposures: tuple[st
 
 def _updated_manifest(
     manifest: ProjectManifest,
-    source: Path,
+    existing: str,
     name: str,
     architecture: str,
     exposures: tuple[str, ...],
@@ -255,11 +256,6 @@ def _updated_manifest(
     comments and an ordering its author chose, and a generator that rewrote it
     from a parsed model would delete both without saying so.
     """
-    # Read without newline translation so the file keeps the line endings it
-    # already has: rewriting a CRLF manifest as LF would change every line an
-    # operator wrote, which is exactly what appending is meant to avoid.
-    with source.open(encoding="utf-8", newline="") as handle:
-        existing = handle.read()
     newline = "\r\n" if "\r\n" in existing else "\n"
     if not existing.endswith("\n"):
         existing += newline
@@ -352,7 +348,9 @@ def _resolved_exposures(
 
 def _plan(arguments: argparse.Namespace) -> tuple[GenerationPlan, ProjectManifest, str]:
     name = _validated_name(arguments.name)
-    manifest, source = _manifest(arguments)
+    source = _manifest_path(arguments)
+    existing = read_manifest_text(source, newline="")
+    manifest = parse_manifest(existing, source=source)
     if any(app.name == name for app in manifest.apps):
         raise GenerationError(
             f"{source}: app {name!r} is already declared. Remove it from the "
@@ -367,9 +365,11 @@ def _plan(arguments: argparse.Namespace) -> tuple[GenerationPlan, ProjectManifes
         architecture,
     )
 
+    updated = _updated_manifest(manifest, existing, name, architecture, exposures)
+    parse_manifest(updated, source=source)
     root = source.parent
     files = TEMPLATES[architecture](manifest.name, name, exposures)
-    files[MANIFEST_FILENAME] = _updated_manifest(manifest, source, name, architecture, exposures)
+    files[MANIFEST_FILENAME] = updated
     plan = build_plan(root, files, updates=(MANIFEST_FILENAME,))
     return plan, manifest, name
 

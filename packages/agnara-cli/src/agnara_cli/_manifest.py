@@ -30,6 +30,7 @@ __all__ = [
     "find_manifest",
     "load_manifest",
     "parse_manifest",
+    "read_manifest_text",
 ]
 
 MANIFEST_FILENAME = "agnara.toml"
@@ -296,17 +297,21 @@ def parse_manifest(text: str, *, source: Path | None = None) -> ProjectManifest:
     )
 
 
-def load_manifest(path: Path) -> ProjectManifest:
-    """Read and validate one manifest file."""
+def read_manifest_text(path: Path, *, newline: str | None = None) -> str:
+    """Read the source, allowing editors to preserve line endings with newline=""."""
     try:
-        text = path.read_text(encoding="utf-8")
+        return path.read_text(encoding="utf-8", newline=newline)
     except FileNotFoundError as error:
         raise ManifestError(f"{path}: no such file") from error
     except OSError as error:
         raise ManifestError(f"{path}: cannot be read: {error}") from error
     except UnicodeDecodeError as error:
         raise ManifestError(f"{path}: is not valid UTF-8: {error}") from error
-    return parse_manifest(text, source=path)
+
+
+def load_manifest(path: Path) -> ProjectManifest:
+    """Read and validate one manifest file."""
+    return parse_manifest(read_manifest_text(path), source=path)
 
 
 def find_manifest(start: Path | None = None) -> Path | None:
