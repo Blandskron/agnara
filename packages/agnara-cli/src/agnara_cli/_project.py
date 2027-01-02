@@ -21,6 +21,7 @@ from agnara_cli._generate import (
     plan_json,
     render_plan,
 )
+from agnara_cli._manifest import MANIFEST_FILENAME, parse_manifest
 from agnara_cli._names import validated_identifier
 from agnara_cli._templates import project_files
 
@@ -45,7 +46,10 @@ def add_project_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentP
             "writes anything. The command never prompts."
         ),
     )
-    create.add_argument("name", help="the project name; a single Python identifier")
+    create.add_argument(
+        "name",
+        help="lower_case ASCII name starting with a letter and ending in a letter or digit",
+    )
     create.add_argument(
         "--directory",
         metavar="DIR",
@@ -77,16 +81,10 @@ _RESERVED = frozenset({"agnara", "tests", "src"}) | frozenset(sys.stdlib_module_
 
 
 def _validated_name(name: str) -> str:
-    """Refuse a name that could not become a package, an app or a manifest.
-
-    The rule is the manifest's rule: a project name is a Python identifier,
-    because it becomes a package directory, an import path and the value of
-    ``[project] name``. Checking it here means a bad name fails before any
-    directory is created rather than producing a project that will not load.
-    """
+    """The same name identifies the distribution and its import package."""
     return validated_identifier(
         name,
-        subject="project name",
+        kind="project",
         reserved=_RESERVED,
         reserved_because=(
             "the generated package would shadow the framework, a standard-library "
@@ -103,7 +101,9 @@ def _plan(arguments: argparse.Namespace) -> GenerationPlan:
     root = parent / name
     if root.exists() and not root.is_dir():
         raise GenerationError(f"{root}: exists and is not a directory")
-    return build_plan(root, project_files(name))
+    files = project_files(name)
+    parse_manifest(files[MANIFEST_FILENAME], source=root / MANIFEST_FILENAME)
+    return build_plan(root, files)
 
 
 def run_project_create(arguments: argparse.Namespace) -> str:

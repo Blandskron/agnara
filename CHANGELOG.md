@@ -35,6 +35,11 @@ full history are available through Git tags and GitHub Releases.
 
 ### Fixed
 
+- Reject project and app names that would break installation, generated
+  Python or TOML. Both generators now validate the complete manifest before
+  writing any files, including during dry runs. See the
+  [scaffolding rules](docs/SCAFFOLDING.md#project-and-app-names) (#922).
+
 - Make container shutdown final even if a singleton teardown fails. Drain
   calls before closing and create a new container to restart. Providers now
   resolve postponed return types and validate scopes. To replace a provider
